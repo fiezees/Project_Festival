@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   Lock, User, LogOut, Search, RefreshCw, CheckCircle2, Clock, AlertCircle,
   Trash2, Eye, ExternalLink, ArrowLeft, X, Save, Database, Users, Sprout,
-  Compass, AlertTriangle, Newspaper, Pin, Archive, Plus, Edit, Upload, Tag
+  Compass, AlertTriangle, Newspaper, Pin, Archive, Plus, Edit, Upload, Tag, Camera
 } from 'lucide-react';
 import { 
   adminLogin, downloadDatabaseBackup,
@@ -792,8 +792,9 @@ export default function AdminPage({ onNavigateHome }) {
 
                       {/* Before / After Photos (Portrait 3:4) */}
                       <div className="grid grid-cols-2 gap-2">
+                        {pt.foto_before_url ? (
                         <div 
-                          onClick={() => pt.foto_before_url && setPreviewCurPhoto(pt.foto_before_url)}
+                          onClick={() => setPreviewCurPhoto(pt.foto_before_url)}
                           className="relative rounded-lg overflow-hidden bg-gray-100 aspect-[3/4] border border-gray-200 cursor-pointer group shadow-xs"
                           title="Klik untuk melihat foto saat pertama ditanam penuh"
                         >
@@ -809,6 +810,17 @@ export default function AdminPage({ onNavigateHome }) {
                           <span className="absolute bottom-1.5 left-1.5 bg-black/70 backdrop-blur-xs text-white text-[9px] font-bold px-1.5 py-0.5 rounded">Before · Awal</span>
                           <span className="absolute top-1.5 right-1.5 bg-black/50 text-white text-[8px] px-1 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity">🔍</span>
                         </div>
+                        ) : (
+                          <div className="relative rounded-lg bg-slate-50 aspect-[3/4] border-2 border-dashed border-slate-200 flex flex-col items-center justify-center p-2.5 text-center gap-1">
+                            <Camera className="w-5 h-5 text-slate-400" />
+                            <span className="text-[10px] font-bold text-slate-600 leading-tight">
+                              Before (Awal)
+                            </span>
+                            <span className="text-[9px] text-slate-500 leading-snug">
+                              Tidak diunggah oleh tim
+                            </span>
+                          </div>
+                        )}
                         {pt.foto_after_url ? (
                           <div
                             onClick={() => setPreviewCurPhoto(pt.foto_after_url)}

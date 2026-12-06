@@ -57,6 +57,12 @@ function handlePointPhotoUpload(req, res, next) {
   });
 }
 
+const MISSING_PHOTO_MESSAGE = 'Unggah minimal satu foto: foto Before (saat ditanam) atau foto After (setelah 6 bulan).';
+
+function isTruthyFlag(value) {
+  return value === true || value === 'true';
+}
+
 function removeLocalTanamFile(assetUrl) {
   if (!assetUrl || !String(assetUrl).startsWith('/uploads/tanam/')) return;
   const targetPath = resolveSafeFile(UPLOAD_DIR, String(assetUrl));
@@ -261,16 +267,17 @@ router.post(
       const beforeFile = req.files && req.files.foto_before ? req.files.foto_before[0] : null;
       const afterFile = req.files && req.files.foto_after ? req.files.foto_after[0] : null;
 
-      if (!beforeFile) {
+      if (!beforeFile && !afterFile) {
         cleanupUploadedFiles(req.files);
-        return res.status(400).json({
-          error: 'Foto awal saat pertama ditanam (Before) wajib diunggah. Foto After (6 bulan) boleh menyusul.',
-        });
+        return res.status(400).json({ error: MISSING_PHOTO_MESSAGE });
       }
 
-      const sanitizedBefore = await sanitizeUploadedImage(beforeFile.path, { maxDimension: 1600, quality: 85 });
-      savedBeforePath = sanitizedBefore.filePath;
-      const foto_before_url = `/uploads/tanam/${sanitizedBefore.filename}`;
+      let foto_before_url = null;
+      if (beforeFile) {
+        const sanitizedBefore = await sanitizeUploadedImage(beforeFile.path, { maxDimension: 1600, quality: 85 });
+        savedBeforePath = sanitizedBefore.filePath;
+        foto_before_url = `/uploads/tanam/${sanitizedBefore.filename}`;
+      }
 
       let foto_after_url = null;
       if (afterFile) {
@@ -376,18 +383,21 @@ router.put(
 
       const beforeFile = req.files && req.files.foto_before ? req.files.foto_before[0] : null;
       const afterFile = req.files && req.files.foto_after ? req.files.foto_after[0] : null;
-      const clearAfter = req.body.clear_foto_after === 'true' || req.body.clear_foto_after === true;
+      const clearBefore = isTruthyFlag(req.body.clear_foto_before);
+      const clearAfter = isTruthyFlag(req.body.clear_foto_after);
 
-      let nextBeforeUrl = existing.foto_before_url;
+      const keepsBefore = Boolean(beforeFile) || (!clearBefore && Boolean(existing.foto_before_url));
+      const keepsAfter = Boolean(afterFile) || (!clearAfter && Boolean(existing.foto_after_url));
+      if (!keepsBefore && !keepsAfter) {
+        cleanupUploadedFiles(req.files);
+        return res.status(400).json({ error: MISSING_PHOTO_MESSAGE });
+      }
+
+      let nextBeforeUrl = clearBefore ? null : existing.foto_before_url;
       if (beforeFile) {
         const sanitizedBefore = await sanitizeUploadedImage(beforeFile.path, { maxDimension: 1600, quality: 85 });
         savedBeforePath = sanitizedBefore.filePath;
         nextBeforeUrl = `/uploads/tanam/${sanitizedBefore.filename}`;
-      }
-
-      if (!nextBeforeUrl) {
-        cleanupUploadedFiles(req.files);
-        return res.status(400).json({ error: 'Foto awal saat pertama ditanam (Before) wajib tersedia.' });
       }
 
       let nextAfterUrl = clearAfter ? null : existing.foto_after_url;
@@ -425,7 +435,7 @@ router.put(
         req.tim.id,
       ]);
 
-      if (beforeFile && existing.foto_before_url && existing.foto_before_url !== nextBeforeUrl) {
+      if ((beforeFile || clearBefore) && existing.foto_before_url && existing.foto_before_url !== nextBeforeUrl) {
         removeLocalTanamFile(existing.foto_before_url);
       }
       if ((afterFile || clearAfter) && existing.foto_after_url && existing.foto_after_url !== nextAfterUrl) {

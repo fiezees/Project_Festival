@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   Sprout, MapPin, Camera, CheckCircle2, Clock, XCircle, 
   LogOut, Plus, Trash2, ArrowLeft, RefreshCw, AlertCircle,
@@ -54,9 +54,11 @@ export default function PortalTimPage({ onNavigateHome }) {
   // Add / Edit Point Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingPoint, setEditingPoint] = useState(null);
+  const [clearExistingBefore, setClearExistingBefore] = useState(false);
   const [clearExistingAfter, setClearExistingAfter] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+  const formErrorRef = useRef(null);
   const [gettingGps, setGettingGps] = useState(false);
   const [gpsAccuracy, setGpsAccuracy] = useState(null);
 
@@ -110,6 +112,13 @@ export default function PortalTimPage({ onNavigateHome }) {
 
   // Photo viewer modal
   const [previewPhotoUrl, setPreviewPhotoUrl] = useState(null);
+
+  // Pesan error form ada di atas modal yang panjang; gulirkan agar terlihat saat tombol kirim ditekan.
+  useEffect(() => {
+    if (formError && formErrorRef.current) {
+      formErrorRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [formError]);
 
   // Fetch data on login
   useEffect(() => {
@@ -201,6 +210,7 @@ export default function PortalTimPage({ onNavigateHome }) {
     if (!file) return;
 
     if (type === 'before') {
+      setClearExistingBefore(false);
       setOptimizingBefore(true);
       try {
         const result = await processAndCompressImage(file, 1280, 0.82);
@@ -239,6 +249,7 @@ export default function PortalTimPage({ onNavigateHome }) {
     setAfterStats(null);
     setOptimizingBefore(false);
     setOptimizingAfter(false);
+    setClearExistingBefore(false);
     setClearExistingAfter(false);
     setOverrideOutOfZone(false);
     setFormError('');
@@ -289,13 +300,23 @@ export default function PortalTimPage({ onNavigateHome }) {
       return;
     }
 
-    if (geofenceCheck && geofenceCheck.status === 'out_of_bounds' && !overrideOutOfZone) {
+    // Titik lama yang koordinatnya tidak diubah sudah pernah dikonfirmasi; jangan minta konfirmasi ulang
+    // hanya karena tim melengkapi foto.
+    const coordsUnchanged =
+      editingPoint &&
+      Number(formData.latitude) === Number(editingPoint.latitude) &&
+      Number(formData.longitude) === Number(editingPoint.longitude) &&
+      formData.lokasi_id === editingPoint.lokasi_id;
+
+    if (geofenceCheck && geofenceCheck.status === 'out_of_bounds' && !overrideOutOfZone && !coordsUnchanged) {
       setFormError(`🚨 Peringatan Geofence: Koordinat GPS Anda terdeteksi berjarak ${geofenceCheck.distanceFormatted} di luar area penanaman resmi ${geofenceCheck.zoneName}. Silakan centang kotak konfirmasi di bawah jika ini adalah lokasi khusus yang disetujui panitia.`);
       return;
     }
 
-    if (!fotoBeforeFile && (!editingPoint || !fotoBeforePreview)) {
-      setFormError('Foto awal saat pertama ditanam (Before) wajib diunggah. Foto After (setelah 6 bulan) boleh menyusul.');
+    const hasBefore = Boolean(fotoBeforeFile) || Boolean(editingPoint?.foto_before_url && !clearExistingBefore);
+    const hasAfter = Boolean(fotoAfterFile) || Boolean(editingPoint?.foto_after_url && !clearExistingAfter);
+    if (!hasBefore && !hasAfter) {
+      setFormError('Unggah minimal satu foto: foto Before (saat ditanam) atau foto After (setelah 6 bulan).');
       return;
     }
 
@@ -311,6 +332,8 @@ export default function PortalTimPage({ onNavigateHome }) {
       formPayload.append('jangka_hidup_tahun', formData.jangka_hidup_tahun);
       if (fotoBeforeFile) {
         formPayload.append('foto_before', fotoBeforeFile);
+      } else if (editingPoint && clearExistingBefore) {
+        formPayload.append('clear_foto_before', 'true');
       }
       if (fotoAfterFile) {
         formPayload.append('foto_after', fotoAfterFile);
@@ -594,7 +617,7 @@ export default function PortalTimPage({ onNavigateHome }) {
               Catat Titik Tanam Baru
             </div>
             <div className="text-[11px] text-gray-200">
-              Upload GPS &amp; foto pertama ditanam (Before); foto 6 bulan (After) bisa menyusul
+              Upload GPS &amp; foto tanaman: Before (saat ditanam) dan/atau After (6 bulan)
             </div>
           </div>
         </button>
@@ -672,8 +695,9 @@ export default function PortalTimPage({ onNavigateHome }) {
 
                   {/* Photos Thumbnail Before (Tanam Awal) & After (Setelah 6 Bulan) */}
                   <div className="grid grid-cols-2 gap-2.5 pt-1">
+                    {pt.foto_before_url ? (
                     <div 
-                      onClick={() => pt.foto_before_url && setPreviewPhotoUrl(pt.foto_before_url)}
+                      onClick={() => setPreviewPhotoUrl(pt.foto_before_url)}
                       className="relative rounded-xl overflow-hidden bg-gray-100 aspect-[3/4] border border-gray-200 cursor-pointer group shadow-xs"
                       title="Klik untuk melihat foto saat pertama ditanam penuh"
                     >
@@ -693,6 +717,13 @@ export default function PortalTimPage({ onNavigateHome }) {
                         🔍 Perbesar
                       </span>
                     </div>
+                    ) : (
+                      <div className="relative rounded-xl bg-gray-50 aspect-[3/4] border-2 border-dashed border-gray-200 flex flex-col items-center justify-center p-3 text-center gap-1.5">
+                        <Camera className="w-5 h-5 text-gray-400" />
+                        <span className="text-[11px] font-bold text-gray-600 leading-tight">Foto Before</span>
+                        <span className="text-[10px] text-gray-500 leading-snug">Tidak diunggah</span>
+                      </div>
+                    )}
 
                     {pt.foto_after_url ? (
                       <div
@@ -807,7 +838,7 @@ export default function PortalTimPage({ onNavigateHome }) {
                   <p className="text-[11px] text-gray-500">
                     {editingPoint
                       ? 'Perubahan menggunakan kode titik yang sama & memicu verifikasi ulang admin'
-                      : 'Rekam koordinat GPS dan foto pertama ditanam (Before)'}
+                      : 'Rekam koordinat GPS dan foto tanaman (Before / After)'}
                   </p>
                 </div>
               </div>
@@ -827,7 +858,7 @@ export default function PortalTimPage({ onNavigateHome }) {
             )}
 
             {formError && (
-              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs flex items-center gap-2">
+              <div ref={formErrorRef} className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />
                 <span>{formError}</span>
               </div>
@@ -1004,17 +1035,17 @@ export default function PortalTimPage({ onNavigateHome }) {
                     3. Unggah Bukti Foto Lapangan
                   </label>
                   <span className="text-[10px] text-emerald-700 font-medium">
-                    Foto After (6 bulan) boleh menyusul
+                    Kedua foto opsional, minimal unggah salah satu
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {/* Foto Before (Saat Pertama Ditanam — Wajib) */}
+                  {/* Foto Before (Saat Pertama Ditanam — Opsional) */}
                   <div className="p-3 border border-gray-200 rounded-xl space-y-2 bg-gray-50/50">
                     <div className="flex items-start justify-between gap-1">
                       <div>
                         <span className="font-semibold text-gray-800 block">📷 Foto Before</span>
-                        <span className="text-[10px] text-gray-500 block">Saat pertama ditanam (Wajib)</span>
+                        <span className="text-[10px] text-gray-500 block">Saat pertama ditanam</span>
                       </div>
                       {beforeStats ? (
                         <span className="inline-flex items-center text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full shrink-0">
@@ -1022,8 +1053,8 @@ export default function PortalTimPage({ onNavigateHome }) {
                           Hemat {beforeStats.savedPercentage}
                         </span>
                       ) : (
-                        <span className="text-[9px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded shrink-0">
-                          Wajib
+                        <span className="text-[9px] font-bold bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded shrink-0">
+                          Opsional
                         </span>
                       )}
                     </div>
@@ -1045,8 +1076,11 @@ export default function PortalTimPage({ onNavigateHome }) {
                               setFotoBeforeFile(null); 
                               setFotoBeforePreview(''); 
                               setBeforeStats(null);
+                              if (editingPoint?.foto_before_url) {
+                                setClearExistingBefore(true);
+                              }
                             }}
-                            title="Ganti foto Before"
+                            title="Hapus / ganti foto Before"
                             className="absolute top-1 right-1 bg-black/60 hover:bg-black text-white p-1 rounded-full text-[10px] cursor-pointer"
                           >
                             ✕
@@ -1148,6 +1182,13 @@ export default function PortalTimPage({ onNavigateHome }) {
                   </div>
                 </div>
               </div>
+
+              {formError && (
+                <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-[11px] flex items-start gap-2">
+                  <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+                  <span>{formError}</span>
+                </div>
+              )}
 
               {/* Submit Button */}
               <div className="pt-2 flex items-center justify-end gap-2">

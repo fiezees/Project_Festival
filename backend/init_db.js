@@ -152,7 +152,7 @@ async function initDatabase() {
         jenis_pohon VARCHAR(80) NOT NULL,
         umur_tanam_bulan SMALLINT UNSIGNED NOT NULL,
         jangka_hidup_tahun SMALLINT UNSIGNED NOT NULL,
-        foto_before_url VARCHAR(500) NOT NULL,
+        foto_before_url VARCHAR(500) NULL,
         foto_after_url VARCHAR(500) NULL,
         status_verifikasi ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'approved',
         catatan_verifikasi TEXT NULL,
@@ -171,6 +171,8 @@ async function initDatabase() {
     const alterTitikQueries = [
       'ALTER TABLE titik_tanam ADD COLUMN tim_id INT UNSIGNED NULL AFTER id',
       'ALTER TABLE titik_tanam MODIFY COLUMN foto_after_url VARCHAR(500) NULL',
+      // Foto Before kini opsional (minimal salah satu foto Before/After wajib ada)
+      'ALTER TABLE titik_tanam MODIFY COLUMN foto_before_url VARCHAR(500) NULL',
       // Portal Tim menyimpan nama spesies (mis. "Trembesi (Albizia saman)"), bukan hanya kelas A/B/C
       'ALTER TABLE titik_tanam MODIFY COLUMN jenis_pohon VARCHAR(80) NOT NULL',
       "ALTER TABLE titik_tanam ADD COLUMN status_verifikasi ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'approved' AFTER foto_after_url",

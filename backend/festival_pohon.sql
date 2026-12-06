@@ -23,7 +23,7 @@ CREATE TABLE titik_tanam (
   jenis_pohon ENUM('A', 'B', 'C') NOT NULL,
   umur_tanam_bulan SMALLINT UNSIGNED NOT NULL,
   jangka_hidup_tahun SMALLINT UNSIGNED NOT NULL,
-  foto_before_url VARCHAR(500) NOT NULL,
+  foto_before_url VARCHAR(500) NULL,
   foto_after_url VARCHAR(500) NULL,
   geom POINT NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

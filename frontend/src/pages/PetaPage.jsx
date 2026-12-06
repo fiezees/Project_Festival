@@ -95,7 +95,7 @@ function createPointPopupHtml(p) {
   const treeLabel = escapeHtml(TREE_LABELS[p.jenis_pohon] || p.jenis_pohon || 'Kelas A');
   const treeClass = escapeHtml(p.jenis_pohon || 'A');
   const treeColor = TREE_COLORS[p.jenis_pohon] || '#2E8068';
-  const beforeUrl = escapeHtml(getAssetUrl(p.foto_before_url));
+  const beforeUrl = p.foto_before_url ? escapeHtml(getAssetUrl(p.foto_before_url)) : '';
   const afterUrl = p.foto_after_url ? escapeHtml(getAssetUrl(p.foto_after_url)) : '';
   const pointIdLabel = escapeHtml(String(p.id ?? '').padStart(3, '0'));
   const pesertaName = escapeHtml(p.nama_peserta || 'Tim Penanam');
@@ -124,10 +124,17 @@ function createPointPopupHtml(p) {
 
       <!-- Side-by-side Portrait Thumbnails -->
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px;">
-        <div style="position: relative; border-radius: 6px; overflow: hidden; aspect-ratio: 3/4; background: #f1f5f9; border: 1px solid #e2e8f0;">
+        ${
+          beforeUrl
+            ? `<div style="position: relative; border-radius: 6px; overflow: hidden; aspect-ratio: 3/4; background: #f1f5f9; border: 1px solid #e2e8f0;">
           <img src="${beforeUrl}" alt="Before (Awal Tanam)" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'100\\' height=\\'133\\' fill=\\'%23f1f5f9\\'><text x=\\'50%\\' y=\\'50%\\' dominant-baseline=\\'middle\\' text-anchor=\\'middle\\' font-size=\\'10\\' fill=\\'%2394a3b8\\'>Before</text></svg>'" />
           <span style="position: absolute; bottom: 2px; left: 2px; background: rgba(0,0,0,0.68); color: #fff; font-size: 8px; font-weight: 700; padding: 1px 4px; border-radius: 3px;">Before · Awal</span>
-        </div>
+        </div>`
+            : `<div style="position: relative; border-radius: 6px; aspect-ratio: 3/4; background: #f8fafc; border: 1px dashed #cbd5e1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px; text-align: center;">
+                <span style="font-size: 9px; font-weight: 700; color: #475569; line-height: 1.2;">Before (Awal)</span>
+                <span style="font-size: 8px; color: #94a3b8; margin-top: 3px; line-height: 1.2;">Foto tidak diunggah</span>
+              </div>`
+        }
         ${
           afterUrl
             ? `<div style="position: relative; border-radius: 6px; overflow: hidden; aspect-ratio: 3/4; background: #f1f5f9; border: 1px solid #e2e8f0;">
@@ -239,7 +246,8 @@ function AdaptivePhotoPair({
         bothLandscape ? 'gap-2.5' : 'gap-3'
       }`}
     >
-      {/* Before Photo */}
+      {/* Before Photo (opsional) */}
+      {beforeUrl ? (
       <div
         onClick={onZoomBefore}
         className={`relative rounded-xl overflow-hidden bg-gray-100 border border-gray-200 cursor-pointer group shadow-2xs transition-all ${getCardClasses(
@@ -265,6 +273,16 @@ function AdaptivePhotoPair({
           <Eye className="w-2.5 h-2.5" /> Zoom
         </span>
       </div>
+      ) : (
+        <div
+          className={`relative rounded-xl bg-slate-50 border-2 border-dashed border-slate-200 flex flex-col items-center justify-center p-2.5 text-center gap-1 shadow-2xs ${getCardClasses(
+            beforeRatio
+          )}`}
+        >
+          <span className="text-[10px] font-bold text-slate-600 leading-tight">Before (Awal)</span>
+          <span className="text-[9px] text-slate-500 leading-snug">Foto tidak diunggah</span>
+        </div>
+      )}
 
       {/* After Photo (6 Bulan — opsional) */}
       {afterUrl ? (

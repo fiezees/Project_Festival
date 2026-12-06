@@ -51,6 +51,7 @@ const plantingPointSchema = z.object({
   jenis_pohon: z.string().trim().min(1).max(80).optional().default('Trembesi'),
   umur_tanam_bulan: z.coerce.number().int().min(0).max(1200).optional().default(1),
   jangka_hidup_tahun: z.coerce.number().int().min(1).max(1000).optional().default(40),
+  clear_foto_before: z.union([z.boolean(), z.string()]).optional(),
   clear_foto_after: z.union([z.boolean(), z.string()]).optional(),
 });
 
