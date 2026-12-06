@@ -15,14 +15,22 @@ if (typeof window !== 'undefined') {
   img2.src = FESTIVAL_FAVICON;
 }
 
-export function setTabBranding(page = 'yayasan') {
+const ORGANISASI_TITLES = {
+  yayasan: 'Yayasan Galapagos Lestari Indonesia — Galapagos',
+  perkumpulan: 'Perkumpulan Galapagos Lestari Indonesia — Galapagos',
+  sispala: 'SISPALA Galapagos SMAN 1 Padang — Galapagos',
+};
+
+export function setTabBranding(page = 'yayasan', section = null) {
   if (typeof document === 'undefined') return;
 
   const isYayasan = page === 'yayasan' || page === 'organisasi';
 
   // 1. Dynamic Tab Title
-  if (isYayasan) {
+  if (page === 'yayasan') {
     document.title = 'Perkumpulan Galapagos — Dari Ranah Minang untuk Bumi Sejak 1986';
+  } else if (page === 'organisasi') {
+    document.title = ORGANISASI_TITLES[section] || 'Struktur Organisasi — Galapagos';
   } else if (page === 'peta') {
     document.title = 'Peta WebGIS Titik Tanam — Festival Tanam Hulu 2026';
   } else if (page === 'berita') {

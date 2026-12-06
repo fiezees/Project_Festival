@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import YayasanPage from './pages/YayasanPage';
 import OrganisasiPage from './pages/OrganisasiPage';
 import { setTabBranding } from './utils/tabBranding';
+import { parseLocation, pathFor } from './utils/routes';
 
 // ─── WebGIS Festival Tanam Hulu ───────────────────────────────────────────────
 import Navbar from './components/Navbar';
@@ -23,37 +24,57 @@ const pageVariants = {
 const pageTransition = { duration: 0.35, ease: 'easeInOut' };
 
 export default function App() {
-  const [activePage, setActivePage] = useState('yayasan');
+  const [initialRoute] = useState(() => parseLocation());
+  const [activePage, setActivePage] = useState(initialRoute.page);
   const [isProposalOpen, setIsProposalOpen] = useState(false);
   const [selectedLocationMap, setSelectedLocationMap] = useState(null);
   const [selectedArticle, setSelectedArticle] = useState(null);
-  const [organizationSection, setOrganizationSection] = useState(null);
+  const [organizationSection, setOrganizationSection] = useState(initialRoute.section);
+  const isFirstSync = useRef(true);
 
-  // Check URL hash for direct links (e.g., /#admin)
+  // Browser back/forward → page state
   useEffect(() => {
-    const handleHash = () => {
-      const hash = window.location.hash.replace('#', '').toLowerCase();
-      const organizationMatch = hash.match(/^organisasi(?:-(yayasan|perkumpulan|sispala))?$/);
-      if (organizationMatch) {
-        setActivePage('organisasi');
-        setOrganizationSection(organizationMatch[1] || null);
-      } else if (hash === 'admin') {
-        setActivePage('admin');
-      } else if (hash === 'tim') {
-        setActivePage('tim');
-      } else if (['yayasan', 'home', 'peta', 'berita'].includes(hash)) {
-        setActivePage(hash);
-      }
+    const handlePopState = () => {
+      const route = parseLocation();
+      setActivePage(route.page);
+      setOrganizationSection(route.section);
     };
-    handleHash();
-    window.addEventListener('hashchange', handleHash);
-    return () => window.removeEventListener('hashchange', handleHash);
+    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('hashchange', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('hashchange', handlePopState);
+    };
   }, []);
+
+  // Page state → clean URL (/home, /festival-tanam-hulu, /sispala, …)
+  useEffect(() => {
+    const target = pathFor(activePage, organizationSection);
+    const current = window.location.pathname + window.location.hash;
+    if (current !== target) {
+      // First sync rewrites `/` or an old `#hash` link in place instead of adding history.
+      const method = isFirstSync.current ? 'replaceState' : 'pushState';
+      window.history[method](null, '', target);
+    }
+    isFirstSync.current = false;
+  }, [activePage, organizationSection]);
 
   // Dynamically sync browser tab favicon, title, & theme with zero delay
   useEffect(() => {
-    setTabBranding(activePage);
-  }, [activePage]);
+    setTabBranding(activePage, organizationSection);
+  }, [activePage, organizationSection]);
+
+  const openOrganisasi = (section = null) => {
+    setOrganizationSection(section);
+    setActivePage('organisasi');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const goToGalapagosHome = () => {
+    setOrganizationSection(null);
+    setActivePage('yayasan');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
 
   const handleSelectLocationMap = (loc) => {
     setSelectedLocationMap(loc);
@@ -127,9 +148,12 @@ export default function App() {
         >
           <YayasanPage
             onNavigateTo={(page) => {
-              setActivePage(page.startsWith('organisasi-') ? 'organisasi' : page);
-              window.location.hash = page;
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              if (page.startsWith('organisasi')) {
+                openOrganisasi(page.split('-')[1] || null);
+                return;
+              }
+              setActivePage(page);
+              window.scrollTo({ top: 0, behavior: 'auto' });
             }}
           />
         </motion.div>
@@ -149,11 +173,12 @@ export default function App() {
           transition={pageTransition}
         >
           <OrganisasiPage
-            initialSection={organizationSection}
-            onNavigateHome={() => {
-              setActivePage('yayasan');
-              window.location.hash = 'yayasan';
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+            section={organizationSection}
+            onSelectSection={openOrganisasi}
+            onNavigateHome={goToGalapagosHome}
+            onNavigateFestival={() => {
+              setActivePage('home');
+              window.scrollTo({ top: 0, behavior: 'auto' });
             }}
           />
         </motion.div>
@@ -168,11 +193,7 @@ export default function App() {
       {/* Back to Yayasan Profile button — with micro-interaction */}
       <div className="fixed bottom-5 left-5 z-[9999]">
         <button
-          onClick={() => {
-            setActivePage('yayasan');
-            window.location.hash = 'yayasan';
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
+          onClick={goToGalapagosHome}
           className="flex items-center gap-2 text-sm font-bold px-4 py-2.5 rounded-full shadow-lg transition-all duration-300 ease-in-out hover:-translate-y-1 hover:shadow-xl active:scale-95 cursor-pointer"
           style={{ background: '#1B3226', color: '#F7F3E8' }}
         >
