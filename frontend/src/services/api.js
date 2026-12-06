@@ -62,28 +62,6 @@ export function getStats() {
   return request('/stats');
 }
 
-// ── Proposal Submissions ───────────────────────────────────
-export async function submitProposal(formData) {
-  // When body is FormData, do not set Content-Type header
-  const response = await fetch(`${API_BASE}/proposals`, {
-    method: 'POST',
-    body: formData,
-  });
-
-  let data;
-  try {
-    data = await response.json();
-  } catch (err) {
-    data = null;
-  }
-
-  if (!response.ok) {
-    const errorMsg = data && data.error ? data.error : `Gagal mengirim proposal (${response.status})`;
-    throw new Error(errorMsg);
-  }
-
-  return data;
-}
 
 // ── Admin Authentication ───────────────────────────────────
 export function adminLogin(username, password) {
@@ -102,123 +80,6 @@ export function getAdminProfile(token) {
       Authorization: `Bearer ${token}`,
     },
   });
-}
-
-// ── Admin Proposal Management ──────────────────────────────
-export function getAdminProposals(token, params = {}) {
-  const searchParams = new URLSearchParams();
-  if (params.q) searchParams.append('q', params.q);
-  if (params.status && params.status !== 'Semua') searchParams.append('status', params.status);
-
-  const queryString = searchParams.toString();
-  const path = `/proposals${queryString ? `?${queryString}` : ''}`;
-
-  return request(path, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-}
-
-export function updateProposalStatus(token, id, status, catatanAdmin = undefined) {
-  const payload = { status };
-  if (catatanAdmin !== undefined) payload.catatan_admin = catatanAdmin;
-
-  return request(`/proposals/${id}/status`, {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(payload),
-  });
-}
-
-export function updateProposalNotes(token, id, catatanAdmin) {
-  return request(`/proposals/${id}/notes`, {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({ catatan_admin: catatanAdmin }),
-  });
-}
-
-export function bulkUpdateProposalStatus(token, ids, status) {
-  return request('/proposals/bulk-status', {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({ ids, status }),
-  });
-}
-
-export function trackProposal(regId) {
-  return request(`/proposals/track/${encodeURIComponent(regId.trim())}`);
-}
-
-export function deleteProposal(token, id) {
-  return request(`/proposals/${id}`, {
-    method: 'DELETE',
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-}
-
-export function getProposalDownloadUrl(id) {
-  return `${API_BASE}/proposals/${id}/download`;
-}
-
-export function getProposalPreviewUrl(id) {
-  return `${API_BASE}/proposals/${id}/preview`;
-}
-
-export async function fetchProposalPreviewBlobUrl(token, id) {
-  const res = await fetch(`${API_BASE}/proposals/${id}/preview`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-  if (!res.ok) {
-    throw new Error(`Gagal memuat pratinjau proposal (${res.status})`);
-  }
-  const blob = await res.blob();
-  return URL.createObjectURL(blob);
-}
-
-export async function downloadProposalFile(token, id, fallbackName = 'proposal.pdf') {
-  const res = await fetch(`${API_BASE}/proposals/${id}/download`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-  if (!res.ok) {
-    throw new Error(`Gagal mengunduh proposal (${res.status})`);
-  }
-  const blob = await res.blob();
-  const disposition = res.headers.get('Content-Disposition') || '';
-  let filename = fallbackName;
-  const match = disposition.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
-  if (match && match[1]) {
-    try {
-      filename = decodeURIComponent(match[1]);
-    } catch {
-      filename = match[1];
-    }
-  }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  return filename;
 }
 
 export async function downloadDatabaseBackup(token) {
@@ -260,19 +121,44 @@ export function triggerDatabaseBackup(token) {
 // ==========================================
 // Admin Team Accounts & Curation
 // ==========================================
-export function generateTeamAccount(token, proposal_id, target_pohon = 10, custom_password = '') {
-  return request('/admin/teams/generate-account', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({ proposal_id, target_pohon, custom_password }),
-  });
-}
+const adminJson = (token, method, body) => ({
+  method,
+  headers: {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  },
+  body: body === undefined ? undefined : JSON.stringify(body),
+});
 
 export function getAdminTeams(token) {
   return request('/admin/teams', {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+}
+
+/** Daftarkan satu kelompok peserta; respons memuat `credentials` (sandi hanya tampil sekali). */
+export function createAdminTeam(token, team) {
+  return request('/admin/teams', adminJson(token, 'POST', team));
+}
+
+/** Daftarkan banyak kelompok sekaligus (semua atau tidak sama sekali). */
+export function createAdminTeamsBulk(token, teams) {
+  return request('/admin/teams/bulk', adminJson(token, 'POST', { teams }));
+}
+
+export function updateAdminTeam(token, id, changes) {
+  return request(`/admin/teams/${id}`, adminJson(token, 'PUT', changes));
+}
+
+export function resetAdminTeamPassword(token, id, password = '') {
+  return request(`/admin/teams/${id}/reset-password`, adminJson(token, 'POST', password ? { password } : {}));
+}
+
+export function deleteAdminTeam(token, id) {
+  return request(`/admin/teams/${id}`, {
+    method: 'DELETE',
     headers: {
       Authorization: `Bearer ${token}`,
     },

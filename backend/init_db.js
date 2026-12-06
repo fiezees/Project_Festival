@@ -2,6 +2,52 @@ const fs = require('fs');
 const path = require('path');
 const pool = require('./db');
 const { hashPassword } = require('./utils/auth');
+const { getProposalsUploadDir } = require('./utils/storagePaths');
+const { performDatabaseBackup } = require('./utils/backupService');
+
+const LEGACY_PROPOSAL_TABLES = ['pendaftaran_proposal', 'proposals'];
+
+/**
+ * Removes the old proposal-registration tables and uploaded proposal files.
+ * A full database backup is written first whenever a legacy table still has
+ * rows; if that backup fails, the tables are kept so no data is lost silently.
+ */
+async function removeLegacyProposalData() {
+  const existing = [];
+  for (const table of LEGACY_PROPOSAL_TABLES) {
+    const [rows] = await pool.query('SHOW TABLES LIKE ?', [table]);
+    if (rows.length > 0) existing.push(table);
+  }
+
+  if (existing.length > 0) {
+    let totalRows = 0;
+    for (const table of existing) {
+      const [[{ n }]] = await pool.query(`SELECT COUNT(*) AS n FROM \`${table}\``);
+      totalRows += Number(n) || 0;
+    }
+
+    if (totalRows > 0) {
+      try {
+        const backup = await performDatabaseBackup();
+        console.log(`[DB] Backup sebelum menghapus tabel proposal: ${backup.filename}`);
+      } catch (err) {
+        console.warn('[DB] Backup gagal, tabel proposal TIDAK dihapus:', err.message);
+        return;
+      }
+    }
+
+    for (const table of existing) {
+      await pool.query(`DROP TABLE IF EXISTS \`${table}\``);
+      console.log(`[DB] Tabel lama ${table} dihapus.`);
+    }
+  }
+
+  const proposalsDir = getProposalsUploadDir();
+  if (fs.existsSync(proposalsDir)) {
+    fs.rmSync(proposalsDir, { recursive: true, force: true });
+    console.log('[DB] Folder berkas proposal lama dihapus.');
+  }
+}
 
 // Batas kecamatan resmi (BPS, via OCHA COD-AB). Lihat backend/data/README.md.
 const KECAMATAN_GEOJSON_PATH = path.join(__dirname, 'data', 'batas_kecamatan.geojson');
@@ -72,61 +118,66 @@ async function seedBatasKecamatan() {
 
 async function initDatabase() {
   try {
-    // 1. Create table pendaftaran_proposal
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS pendaftaran_proposal (
-        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-        nomor_registrasi VARCHAR(50) NOT NULL UNIQUE,
-        nama_tim VARCHAR(150) NOT NULL,
-        nama_ketua VARCHAR(150) NOT NULL,
-        email VARCHAR(150) NOT NULL,
-        telepon VARCHAR(50) NOT NULL,
-        nama_file VARCHAR(255) NULL,
-        file_path VARCHAR(255) NULL,
-        file_size INT UNSIGNED NULL,
-        catatan TEXT NULL,
-        catatan_admin TEXT NULL,
-        status ENUM('Menunggu', 'Ditinjau', 'Diterima', 'Ditolak') NOT NULL DEFAULT 'Menunggu',
-        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        PRIMARY KEY (id),
-        INDEX idx_pendaftaran_status (status),
-        INDEX idx_pendaftaran_email (email),
-        INDEX idx_pendaftaran_created (created_at)
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-    `);
-    console.log('[DB] Tabel pendaftaran_proposal siap.');
-
-    // Ensure column catatan_admin exists in pendaftaran_proposal (migration check)
-    try {
-      await pool.query('ALTER TABLE pendaftaran_proposal ADD COLUMN catatan_admin TEXT NULL AFTER catatan');
-      console.log('[DB] Kolom catatan_admin berhasil dipastikan.');
-    } catch (colErr) {
-      // Ignore if column already exists (ER_DUP_FIELDNAME)
-    }
-
-    // 2. Create table tim_users (Akun khusus 10 tim penanam terpilih)
+    // 1. Akun kelompok/tim peserta (didaftarkan langsung oleh admin)
     await pool.query(`
       CREATE TABLE IF NOT EXISTS tim_users (
         id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-        proposal_id INT UNSIGNED NOT NULL UNIQUE,
         username VARCHAR(60) NOT NULL UNIQUE,
         password_hash VARCHAR(255) NOT NULL,
         salt VARCHAR(64) NOT NULL,
         nama_tim VARCHAR(150) NOT NULL,
-        nama_ketua VARCHAR(150) NOT NULL,
-        telepon VARCHAR(50) NOT NULL,
+        lokasi VARCHAR(150) NULL,
+        nama_ketua VARCHAR(150) NULL,
+        telepon VARCHAR(50) NULL,
         target_pohon SMALLINT UNSIGNED NOT NULL DEFAULT 10,
+        catatan TEXT NULL,
         is_active TINYINT(1) NOT NULL DEFAULT 1,
         last_login DATETIME NULL,
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         PRIMARY KEY (id),
-        INDEX idx_tim_proposal (proposal_id),
         INDEX idx_tim_username (username)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
+
+    // Migrasi database lama: akun tim dulu wajib terhubung ke proposal.
+    const [legacyProposalCol] = await pool.query("SHOW COLUMNS FROM tim_users LIKE 'proposal_id'");
+    if (legacyProposalCol.length > 0) {
+      await pool.query('ALTER TABLE tim_users DROP COLUMN proposal_id');
+      console.log('[DB] Kolom tim_users.proposal_id dihapus (akun tim kini mandiri).');
+    }
+    const timUserMigrations = [
+      'ALTER TABLE tim_users ADD COLUMN lokasi VARCHAR(150) NULL AFTER nama_tim',
+      'ALTER TABLE tim_users ADD COLUMN catatan TEXT NULL AFTER target_pohon',
+      'ALTER TABLE tim_users MODIFY COLUMN nama_ketua VARCHAR(150) NULL',
+      'ALTER TABLE tim_users MODIFY COLUMN telepon VARCHAR(50) NULL',
+    ];
+    for (const q of timUserMigrations) {
+      try {
+        await pool.query(q);
+      } catch (err) {
+        // Kolom sudah ada / sudah sesuai
+      }
+    }
     console.log('[DB] Tabel tim_users siap.');
+
+    // 2. Daftar anggota tiap kelompok
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS tim_anggota (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        tim_id INT UNSIGNED NOT NULL,
+        nama VARCHAR(120) NOT NULL,
+        urutan SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        INDEX idx_tim_anggota_tim (tim_id, urutan),
+        CONSTRAINT fk_tim_anggota_tim FOREIGN KEY (tim_id) REFERENCES tim_users (id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+    console.log('[DB] Tabel tim_anggota siap.');
+
+    // 3. Pendaftaran lewat proposal sudah ditiadakan: buang tabel & berkasnya.
+    await removeLegacyProposalData();
 
     // 2b. Create spatial tables (batas_wilayah & titik_tanam) on a fresh database
     await pool.query(`
@@ -161,7 +212,7 @@ async function initDatabase() {
         jenis_pohon VARCHAR(80) NOT NULL,
         umur_tanam_bulan SMALLINT UNSIGNED NOT NULL,
         jangka_hidup_tahun SMALLINT UNSIGNED NOT NULL,
-        foto_before_url VARCHAR(500) NOT NULL,
+        foto_before_url VARCHAR(500) NULL,
         foto_after_url VARCHAR(500) NULL,
         status_verifikasi ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'approved',
         catatan_verifikasi TEXT NULL,
@@ -180,6 +231,8 @@ async function initDatabase() {
     const alterTitikQueries = [
       'ALTER TABLE titik_tanam ADD COLUMN tim_id INT UNSIGNED NULL AFTER id',
       'ALTER TABLE titik_tanam MODIFY COLUMN foto_after_url VARCHAR(500) NULL',
+      // Foto Before kini opsional (minimal salah satu foto Before/After wajib ada)
+      'ALTER TABLE titik_tanam MODIFY COLUMN foto_before_url VARCHAR(500) NULL',
       // Portal Tim menyimpan nama spesies (mis. "Trembesi (Albizia saman)"), bukan hanya kelas A/B/C
       'ALTER TABLE titik_tanam MODIFY COLUMN jenis_pohon VARCHAR(80) NOT NULL',
       "ALTER TABLE titik_tanam ADD COLUMN status_verifikasi ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'approved' AFTER foto_after_url",

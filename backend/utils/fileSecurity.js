@@ -142,35 +142,7 @@ async function sanitizeUploadedImage(filePath, { maxDimension = 1600, quality = 
   }
 }
 
-/**
- * Validates uploaded proposal documents (.pdf, .doc, .docx) against magic bytes.
- */
-function validateDocumentFile(filePath, originalName) {
-  const ext = path.extname(originalName || '').toLowerCase();
-  const header = readHeaderBytes(filePath, 8);
-
-  let valid = false;
-  if (ext === '.pdf') {
-    valid = header.length >= 5 && header.subarray(0, 5).toString('ascii') === '%PDF-';
-  } else if (ext === '.doc') {
-    const oleMagic = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
-    valid = header.length >= 8 && oleMagic.every((b, idx) => header[idx] === b);
-  } else if (ext === '.docx') {
-    valid =
-      header.length >= 4 &&
-      header[0] === 0x50 &&
-      header[1] === 0x4b &&
-      (header[2] === 0x03 || header[2] === 0x05 || header[2] === 0x07);
-  }
-
-  if (!valid) {
-    safeUnlink(filePath);
-    throw new Error('Isi berkas dokumen tidak sesuai dengan format PDF, DOC, atau DOCX yang sah.');
-  }
-}
-
 module.exports = {
   sanitizeUploadedImage,
-  validateDocumentFile,
   safeUnlink,
 };

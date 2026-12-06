@@ -2,7 +2,7 @@ import React from 'react';
 import { Sprout, MapPin, Mail, Phone } from 'lucide-react';
 import { FESTIVAL_INFO } from '../data/mockData';
 
-export default function Footer({ setActivePage, onOpenProposal }) {
+export default function Footer({ setActivePage }) {
   return (
     <footer className="bg-[#063F35] text-white pt-16 pb-8 border-t border-[#063F35]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
@@ -82,14 +82,6 @@ export default function Footer({ setActivePage, onOpenProposal }) {
                   className="hover:text-white transition-colors text-left"
                 >
                   Berita & Kegiatan
-                </button>
-              </li>
-              <li>
-                <button
-                  onClick={onOpenProposal}
-                  className="hover:text-white transition-colors text-left font-medium text-[#F4B91F]"
-                >
-                  Ajukan Proposal Tim
                 </button>
               </li>
               <li>

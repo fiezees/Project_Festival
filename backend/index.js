@@ -11,7 +11,6 @@ const { apiGlobalLimiter } = require('./middleware/rateLimiters');
 const wilayahRoutes = require('./routes/wilayah');
 const tanamRoutes = require('./routes/tanam');
 const statsRoutes = require('./routes/stats');
-const proposalsRoutes = require('./routes/proposals');
 const adminAuthRoutes = require('./routes/auth');
 const adminTeamsRoutes = require('./routes/adminTeams');
 const portalTimRoutes = require('./routes/portalTim');
@@ -84,6 +83,9 @@ app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 const uploadRoot = ensureDir(getUploadRoot());
 
+// Pendaftaran proposal sudah ditiadakan: berkas proposal lama tidak boleh lagi diakses publik.
+app.use('/uploads/proposals', (req, res) => res.status(404).json({ error: 'Berkas tidak ditemukan.' }));
+
 // Serve uploaded static assets safely with caching
 app.use(
   '/uploads',
@@ -121,7 +123,6 @@ app.use('/api', apiGlobalLimiter);
 app.use('/api/wilayah', wilayahRoutes);
 app.use('/api/tanam', tanamRoutes.router);
 app.use('/api/stats', statsRoutes);
-app.use('/api/proposals', proposalsRoutes);
 app.use('/api/admin', adminAuthRoutes);
 app.use('/api/admin', adminTeamsRoutes);
 app.use('/api/tim', portalTimRoutes);
@@ -139,10 +140,23 @@ app.use((err, req, res, next) => {
   return res.status(500).json({ error: 'Terjadi kesalahan internal pada server' });
 });
 
-// Auto initialize tables on server startup
-initDatabase().catch((err) => {
-  console.warn('[DB Init Warning] Auto init failed (MySQL mungkin belum siap):', err.message);
-});
+// Auto initialize tables on server startup. If MySQL is not up yet (e.g. XAMPP
+// started after the API), keep retrying so migrations still run once it is.
+const DB_INIT_RETRY_MS = 10000;
+function initDatabaseWithRetry(attempt = 1) {
+  initDatabase()
+    .then(() => {
+      if (attempt > 1) console.log(`[DB] Database terhubung & siap (percobaan ke-${attempt}).`);
+    })
+    .catch((err) => {
+      const reason = err.code || err.message;
+      if (attempt === 1) {
+        console.warn(`[DB Init Warning] Database belum siap (${reason}). Mencoba lagi tiap ${DB_INIT_RETRY_MS / 1000} detik...`);
+      }
+      setTimeout(() => initDatabaseWithRetry(attempt + 1), DB_INIT_RETRY_MS);
+    });
+}
+initDatabaseWithRetry();
 
 // Automated Daily Database Backup Scheduler
 function startBackupScheduler() {

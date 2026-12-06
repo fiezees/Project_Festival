@@ -245,3 +245,24 @@ textarea,
   box-shadow: none;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55));
 }
+
+/* ==========================================================================
+   GALAPAGOS CONTAINER — 72rem wide on screen at any fit-zoom.
+   When the page is scaled down by useFitZoom(), the container widens by the
+   same factor, so content keeps the same side margins (no empty gutters)
+   while text & spacing shrink to fit the screen.
+   ========================================================================== */
+.fit-container {
+  max-width: min(100%, calc(72rem / var(--fit-zoom, 1)));
+}
+
+/* ==========================================================================
+   GALAPAGOS HERO — fills exactly one desktop screen.
+   `--fit-zoom` is set by useFitZoom() on the page wrapper; dividing by it
+   cancels the CSS zoom so the hero is always 100% of the visible height.
+   ========================================================================== */
+@media (min-width: 1024px) {
+  .hero-fit {
+    min-height: calc(100svh / var(--fit-zoom, 1));
+  }
+}

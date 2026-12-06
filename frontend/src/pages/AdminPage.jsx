@@ -1,17 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Lock, User, LogOut, Search, Filter, RefreshCw, 
-  FileText, Download, CheckCircle2, Clock, XCircle, AlertCircle, 
-  Trash2, Eye, ExternalLink, ArrowLeft, Mail,
-  MessageCircle, X, FileSpreadsheet, CheckSquare, Save, ChevronDown,
-  Database, Key, Users, Sprout, Check, Copy, Compass, AlertTriangle,
-  Newspaper, Pin, Archive, Plus, Edit, BookOpen, Upload, Tag
+import {
+  Lock, User, LogOut, Search, RefreshCw, CheckCircle2, Clock, AlertCircle,
+  Trash2, Eye, ExternalLink, ArrowLeft, X, Save, Database, Users, Sprout,
+  Compass, AlertTriangle, Newspaper, Pin, Archive, Plus, Edit, Upload, Tag, Camera
 } from 'lucide-react';
 import { 
-  adminLogin, getAdminProposals, updateProposalStatus, 
-  deleteProposal, fetchProposalPreviewBlobUrl, downloadProposalFile,
-  updateProposalNotes, bulkUpdateProposalStatus, downloadDatabaseBackup,
-  generateTeamAccount, getAdminTeams, getAdminPlantingPoints, verifyPlantingPoint,
+  adminLogin, downloadDatabaseBackup,
+  getAdminPlantingPoints, verifyPlantingPoint,
   getAssetUrl,
   getAdminNews, createAdminNews, updateAdminNews, updateAdminNewsStatus,
   toggleAdminNewsFeature, deleteAdminNews, uploadAdminNewsImage,
@@ -19,56 +14,7 @@ import {
 } from '../services/api';
 import { validatePointGeofence } from '../utils/geofence';
 import { optimizeImageForWeb } from '../utils/imageOptimizer';
-
-// Dynamic WhatsApp Templates by Status (Energik, Natural, & Rapi)
-function getWhatsAppTemplate(proposal, type = null) {
-  if (!proposal) return '';
-  const ketua = proposal.nama_ketua || 'Kak';
-  const tim = proposal.nama_tim || '';
-  const regId = proposal.nomor_registrasi || '-';
-  const st = type || (proposal.status || 'Menunggu');
-
-  switch (st) {
-    case 'Diterima':
-      return `*KONFIRMASI PENDAFTARAN: DITERIMA*\n*Festival Tanam Hulu 2026 — Perkumpulan Galapagos*\n\nHalo Kak *${ketua}* & tim *"${tim}"*,\n\nSelamat! Setelah verifikasi kelengkapan berkas oleh panitia, pendaftaran tim Anda (No. Reg: *${regId}*) dinyatakan *DITERIMA* untuk mengikuti Festival Tanam Hulu 2026.\n\nMohon konfirmasi kesiapan tim Anda untuk tahap persiapan aksi lapangan dan technical meeting berikutnya. Terima kasih atas partisipasi dan komitmennya menjaga hulu sungai kita.\n\nSalam lestari,\n*Panitia Festival Tanam Hulu 2026*`;
-    case 'Ditinjau':
-      return `*INFORMASI VERIFIKASI BERKAS*\n*Festival Tanam Hulu 2026 — Perkumpulan Galapagos*\n\nHalo Kak *${ketua}* dari tim *"${tim}"*,\n\nBerkas pendaftaran tim Anda (No. Reg: *${regId}*) sedang diperiksa kelengkapannya oleh panitia.\n\nMohon pastikan kontak WhatsApp ini tetap aktif apabila panitia memerlukan informasi tambahan.\n\nSalam lestari,\n*Panitia Festival Tanam Hulu 2026*`;
-    case 'Ditolak':
-      return `*PEMBERITAHUAN STATUS PENDAFTARAN*\n*Festival Tanam Hulu 2026 — Perkumpulan Galapagos*\n\nHalo Kak *${ketua}* & seluruh tim *"${tim}"*,\n\nTerima kasih atas partisipasi tim Anda melalui pendaftaran No. Reg: *${regId}*. Setelah pemeriksaan persyaratan, pendaftaran tim Anda belum dapat diterima pada periode ini.\n\nMari terus bergerak bersama menjaga kelestarian lingkungan dan bumi kita.\n\nSalam lestari,\n*Panitia Festival Tanam Hulu 2026*`;
-    case 'Revisi':
-      return `*KONFIRMASI KELENGKAPAN BERKAS*\n*Festival Tanam Hulu 2026 — Perkumpulan Galapagos*\n\nHalo Kak *${ketua}* dari tim *"${tim}"*,\n\nTerkait pendaftaran tim Anda (No. Reg: *${regId}*), terdapat beberapa data atau berkas yang perlu dikonfirmasi atau dilengkapi.\n\nMohon membalas pesan ini agar panitia dapat memandu proses penyesuaian berkasnya. Terima kasih banyak.\n\nSalam hangat,\n*Panitia Festival Tanam Hulu 2026*`;
-    default:
-      return `Halo Kak *${ketua}* dari tim *"${tim}"*,\n\nKami dari Panitia Festival Tanam Hulu 2026 ingin mengonfirmasi terkait pendaftaran proposal tim Anda (No. Reg: *${regId}*). Mohon informasikan jika pesan ini telah diterima. Terima kasih.\n\nSalam lestari,\n*Panitia Festival Tanam Hulu 2026*`;
-  }
-}
-
-// Helper to format WhatsApp URL with country code & dynamic template
-function getWhatsAppLink(phone, proposal = null, templateType = null) {
-  if (!phone) return '#';
-  let cleaned = String(phone).replace(/[^0-9]/g, '');
-  if (cleaned.startsWith('0')) {
-    cleaned = '62' + cleaned.slice(1);
-  } else if (cleaned.startsWith('8')) {
-    cleaned = '62' + cleaned;
-  }
-  
-  const msg = proposal ? getWhatsAppTemplate(proposal, templateType) : '';
-  return `https://wa.me/${cleaned}${msg ? `?text=${encodeURIComponent(msg)}` : ''}`;
-}
-
-// Helper to format Email mailto link with pre-filled subject and body
-function getEmailMailto(email, proposal = null) {
-  if (!email) return '#';
-  let subject = 'Festival Tanam Hulu 2026 - Konfirmasi Pendaftaran Proposal';
-  let body = '';
-  
-  if (proposal) {
-    subject = `[Festival Tanam Hulu 2026] Pendaftaran Proposal: ${proposal.nama_tim || ''} (${proposal.nomor_registrasi || ''})`;
-    body = `Halo ${proposal.nama_ketua || 'Ketua Tim'},\n\nTerima kasih telah mendaftarkan proposal untuk Tim "${proposal.nama_tim || ''}" dalam ajang Festival Tanam Hulu 2026.\n\nDetail Pendaftaran:\n- Nomor Registrasi : ${proposal.nomor_registrasi || '-'}\n- Nama Tim         : ${proposal.nama_tim || '-'}\n- Status Saat Ini   : ${proposal.status || 'Menunggu'}\n\nJika ada dokumen perbaikan atau informasi yang ingin dikonfirmasi, silakan membalas email ini.\n\nSalam lestari,\nPanitia Festival Tanam Hulu 2026`;
-  }
-  
-  return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-}
+import TeamManager from '../components/admin/TeamManager';
 
 export default function AdminPage({ onNavigateHome }) {
   // Auth state
@@ -87,43 +33,12 @@ export default function AdminPage({ onNavigateHome }) {
   const [loginError, setLoginError] = useState('');
 
   // Dashboard state
-  const [proposals, setProposals] = useState([]);
-  const [stats, setStats] = useState({ total: 0, menunggu: 0, ditinjau: 0, diterima: 0, ditolak: 0 });
-  const [loadingData, setLoadingData] = useState(false);
-  const [dataError, setDataError] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('Semua');
-
-  // Detail Modal & Preview Modal state
-  const [selectedProposal, setSelectedProposal] = useState(null);
-  const [previewPdfProposal, setPreviewPdfProposal] = useState(null);
-  const [previewBlobUrl, setPreviewBlobUrl] = useState('');
-  const [previewBlobLoading, setPreviewBlobLoading] = useState(false);
-  const [previewBlobError, setPreviewBlobError] = useState('');
-  const [statusUpdatingId, setStatusUpdatingId] = useState(null);
-  const [deleteConfirmId, setDeleteConfirmId] = useState(null);
   const [actionSuccessMsg, setActionSuccessMsg] = useState('');
-
-  // Bulk actions & Admin internal notes
-  const [selectedIds, setSelectedIds] = useState([]);
-  const [bulkStatusUpdating, setBulkStatusUpdating] = useState(false);
-  const [adminNoteInput, setAdminNoteInput] = useState('');
-  const [isSavingNote, setIsSavingNote] = useState(false);
-  const [exportDropdownOpen, setExportDropdownOpen] = useState(false);
   const [backingUp, setBackingUp] = useState(false);
 
-  // Admin Tabs: 'proposals' | 'teams' | 'curation'
-  const [activeAdminTab, setActiveAdminTab] = useState('proposals');
-
-  // Team Account Generation State
-  const [teamModalProposal, setTeamModalProposal] = useState(null);
-  const [generatedAccount, setGeneratedAccount] = useState(null);
-  const [generatingAccount, setGeneratingAccount] = useState(false);
-  const [copiedAccount, setCopiedAccount] = useState(false);
-
-  // Teams list tab state
-  const [adminTeamsList, setAdminTeamsList] = useState([]);
-  const [loadingTeams, setLoadingTeams] = useState(false);
+  // Admin Tabs: 'teams' | 'curation' | 'news'
+  const [activeAdminTab, setActiveAdminTab] = useState('teams');
+  const [teamCount, setTeamCount] = useState(0);
 
   // Planting points curation tab state
   const [adminPointsList, setAdminPointsList] = useState([]);
@@ -172,79 +87,6 @@ export default function AdminPage({ onNavigateHome }) {
   const [previewNewsModal, setPreviewNewsModal] = useState(null);
   const [deleteNewsConfirmId, setDeleteNewsConfirmId] = useState(null);
 
-  // Close export dropdown when clicking outside
-  useEffect(() => {
-    if (!exportDropdownOpen) return;
-    const handleOutsideClick = () => setExportDropdownOpen(false);
-    window.addEventListener('click', handleOutsideClick);
-    return () => window.removeEventListener('click', handleOutsideClick);
-  }, [exportDropdownOpen]);
-
-  // Helper to open detail modal and sync note
-  const handleOpenDetail = (item) => {
-    setSelectedProposal(item);
-    setAdminNoteInput(item.catatan_admin || '');
-  };
-
-  // Helper to open PDF preview modal and sync note
-  const handleOpenPreview = (item) => {
-    setPreviewPdfProposal(item);
-    setAdminNoteInput(item.catatan_admin || '');
-  };
-
-  // Load authenticated blob URL for PDF preview and clean up on close/change
-  useEffect(() => {
-    let active = true;
-    let currentBlobUrl = '';
-
-    if (!previewPdfProposal || !token) {
-      setPreviewBlobUrl('');
-      setPreviewBlobError('');
-      setPreviewBlobLoading(false);
-      return;
-    }
-
-    const fileName = (previewPdfProposal.nama_file || previewPdfProposal.file_path || '').toLowerCase();
-    if (fileName.endsWith('.doc') || fileName.endsWith('.docx')) {
-      setPreviewBlobUrl('');
-      setPreviewBlobError('');
-      setPreviewBlobLoading(false);
-      return;
-    }
-
-    setPreviewBlobLoading(true);
-    setPreviewBlobError('');
-    fetchProposalPreviewBlobUrl(token, previewPdfProposal.id)
-      .then((url) => {
-        if (!active) {
-          URL.revokeObjectURL(url);
-          return;
-        }
-        currentBlobUrl = url;
-        setPreviewBlobUrl(url);
-      })
-      .catch((err) => {
-        if (active) setPreviewBlobError(err.message || 'Gagal memuat pratinjau berkas.');
-      })
-      .finally(() => {
-        if (active) setPreviewBlobLoading(false);
-      });
-
-    return () => {
-      active = false;
-      if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
-    };
-  }, [previewPdfProposal?.id, token]);
-
-  const handleDownloadProposal = async (item) => {
-    if (!item || !token) return;
-    try {
-      await downloadProposalFile(token, item.id, item.nama_file || `proposal_${item.id}.pdf`);
-    } catch (err) {
-      alert(err.message || 'Gagal mengunduh berkas proposal.');
-    }
-  };
-
   // Handle ESC key to close open modals
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -254,60 +96,17 @@ export default function AdminPage({ onNavigateHome }) {
         else if (categoryModalOpen) setCategoryModalOpen(false);
         else if (deleteNewsConfirmId) setDeleteNewsConfirmId(null);
         else if (previewCurPhoto) setPreviewCurPhoto(null);
-        else if (teamModalProposal) setTeamModalProposal(null);
-        else if (previewPdfProposal) setPreviewPdfProposal(null);
-        else if (selectedProposal) setSelectedProposal(null);
-        else if (deleteConfirmId) setDeleteConfirmId(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [
-    previewNewsModal, newsEditorModalOpen, categoryModalOpen, deleteNewsConfirmId,
-    previewCurPhoto, teamModalProposal, previewPdfProposal, selectedProposal, deleteConfirmId
-  ]);
+  }, [previewNewsModal, newsEditorModalOpen, categoryModalOpen, deleteNewsConfirmId, previewCurPhoto]);
 
   const handleLogout = () => {
     setToken('');
     setAdminUser(null);
     localStorage.removeItem('fth_admin_token');
     localStorage.removeItem('fth_admin_user');
-  };
-
-  const fetchProposals = async (customQuery = null) => {
-    setLoadingData(true);
-    setDataError('');
-    try {
-      const q = customQuery !== null ? customQuery : searchQuery;
-      const res = await getAdminProposals(token, { q, status: statusFilter });
-      setProposals(res.data || []);
-      if (res.stats) {
-        setStats(res.stats);
-      }
-    } catch (err) {
-      console.error('Fetch proposals error:', err);
-      if (err.status === 401) {
-        handleLogout();
-        setLoginError('Sesi login telah berakhir. Silakan masuk kembali.');
-      } else {
-        setDataError(err.message || 'Gagal memuat data pendaftar.');
-      }
-    } finally {
-      setLoadingData(false);
-    }
-  };
-
-  // Fetch admin teams
-  const fetchAdminTeams = async () => {
-    setLoadingTeams(true);
-    try {
-      const res = await getAdminTeams(token);
-      setAdminTeamsList(res.data || []);
-    } catch (err) {
-      console.error('Fetch teams error:', err);
-    } finally {
-      setLoadingTeams(false);
-    }
   };
 
   // Fetch curation points
@@ -322,13 +121,6 @@ export default function AdminPage({ onNavigateHome }) {
       setLoadingAdminPoints(false);
     }
   };
-
-  // Load proposals when logged in or filters change
-  useEffect(() => {
-    if (token) {
-      fetchProposals();
-    }
-  }, [token, statusFilter]);
 
   // Fetch news list & stats for admin
   const fetchAdminNews = async () => {
@@ -365,9 +157,7 @@ export default function AdminPage({ onNavigateHome }) {
   // Load data according to active tab
   useEffect(() => {
     if (token) {
-      if (activeAdminTab === 'teams') {
-        fetchAdminTeams();
-      } else if (activeAdminTab === 'curation') {
+      if (activeAdminTab === 'curation') {
         fetchAdminPoints(pointsFilter);
       } else if (activeAdminTab === 'news') {
         fetchAdminNews();
@@ -570,24 +360,6 @@ export default function AdminPage({ onNavigateHome }) {
     }
   };
 
-  // Open team account generator modal
-  const handleOpenTeamModal = async (proposal) => {
-    setTeamModalProposal(proposal);
-    setGeneratedAccount(null);
-    setCopiedAccount(false);
-    setGeneratingAccount(true);
-
-    try {
-      const res = await generateTeamAccount(token, proposal.id);
-      setGeneratedAccount(res.team);
-    } catch (err) {
-      alert(`Gagal membuat akun tim: ${err.message}`);
-      setTeamModalProposal(null);
-    } finally {
-      setGeneratingAccount(false);
-    }
-  };
-
   // Verify planting point
   const handleVerifyPoint = async (pointId, newStatus, note = '') => {
     setVerifyingPointId(pointId);
@@ -608,281 +380,6 @@ export default function AdminPage({ onNavigateHome }) {
     }
   };
 
-  // Save admin internal notes
-  const handleSaveAdminNote = async (proposalId) => {
-    if (!proposalId) return;
-    setIsSavingNote(true);
-    try {
-      await updateProposalNotes(token, proposalId, adminNoteInput);
-      setProposals((prev) =>
-        prev.map((p) => (p.id === proposalId ? { ...p, catatan_admin: adminNoteInput } : p))
-      );
-      if (selectedProposal && selectedProposal.id === proposalId) {
-        setSelectedProposal((prev) => ({ ...prev, catatan_admin: adminNoteInput }));
-      }
-      if (previewPdfProposal && previewPdfProposal.id === proposalId) {
-        setPreviewPdfProposal((prev) => ({ ...prev, catatan_admin: adminNoteInput }));
-      }
-      showNotification('Catatan reviewer berhasil disimpan.');
-    } catch (err) {
-      alert(`Gagal menyimpan catatan: ${err.message}`);
-    } finally {
-      setIsSavingNote(false);
-    }
-  };
-
-  // Bulk row selection
-  const toggleSelectAll = () => {
-    if (selectedIds.length === proposals.length && proposals.length > 0) {
-      setSelectedIds([]);
-    } else {
-      setSelectedIds(proposals.map((p) => p.id));
-    }
-  };
-
-  const toggleSelectRow = (id) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
-
-  const handleBulkStatusChange = async (newStatus) => {
-    if (selectedIds.length === 0) return;
-    if (!window.confirm(`Ubah status ${selectedIds.length} proposal terpilih menjadi "${newStatus}"?`)) return;
-
-    setBulkStatusUpdating(true);
-    try {
-      await bulkUpdateProposalStatus(token, selectedIds, newStatus);
-      setProposals((prev) =>
-        prev.map((p) => (selectedIds.includes(p.id) ? { ...p, status: newStatus } : p))
-      );
-      fetchProposals();
-      showNotification(`Berhasil mengubah status ${selectedIds.length} proposal menjadi "${newStatus}".`);
-      setSelectedIds([]);
-    } catch (err) {
-      alert(`Gagal mengubah status massal: ${err.message}`);
-    } finally {
-      setBulkStatusUpdating(false);
-    }
-  };
-
-  // Helper to escape HTML characters for XML/Spreadsheet
-  const escapeHtml = (val) => {
-    if (val === null || val === undefined) return '-';
-    return String(val)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  };
-
-  // Export to Native Excel (.xls) - Formats cleanly into separate columns in WPS Office & MS Excel
-  const handleExportExcel = (onlySelected = false) => {
-    const list = onlySelected
-      ? proposals.filter((p) => selectedIds.includes(p.id))
-      : proposals;
-
-    if (!list || list.length === 0) {
-      alert('Tidak ada data pendaftaran untuk diekspor.');
-      return;
-    }
-
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const dateFormatted = new Date().toLocaleDateString('id-ID', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-
-    const getStatusStyle = (status) => {
-      switch (status) {
-        case 'Diterima':
-          return 'background-color: #dcfce7; color: #166534; font-weight: bold; text-align: center;';
-        case 'Ditinjau':
-          return 'background-color: #e0f2fe; color: #075985; font-weight: bold; text-align: center;';
-        case 'Ditolak':
-          return 'background-color: #ffe4e6; color: #9f1239; font-weight: bold; text-align: center;';
-        default:
-          return 'background-color: #fef3c7; color: #92400e; font-weight: bold; text-align: center;';
-      }
-    };
-
-    const tableRows = list
-      .map(
-        (item, index) => `
-        <tr>
-          <td style="text-align: center; border: 1px solid #cbd5e1; padding: 6px 8px;">${index + 1}</td>
-          <td style="text-align: center; border: 1px solid #cbd5e1; padding: 6px 8px; mso-number-format: '\\@'; font-weight: bold; color: #063F35;">${escapeHtml(item.nomor_registrasi)}</td>
-          <td style="border: 1px solid #cbd5e1; padding: 6px 8px; font-weight: 600;">${escapeHtml(item.nama_tim)}</td>
-          <td style="border: 1px solid #cbd5e1; padding: 6px 8px;">${escapeHtml(item.nama_ketua)}</td>
-          <td style="border: 1px solid #cbd5e1; padding: 6px 8px; color: #1e40af;">${escapeHtml(item.email)}</td>
-          <td style="text-align: center; border: 1px solid #cbd5e1; padding: 6px 8px; mso-number-format: '\\@'; font-weight: 500;">${escapeHtml(item.telepon)}</td>
-          <td style="border: 1px solid #cbd5e1; padding: 6px 8px; ${getStatusStyle(item.status)}">${escapeHtml(item.status)}</td>
-          <td style="border: 1px solid #cbd5e1; padding: 6px 8px; color: #475569;">${escapeHtml(item.nama_file || '-')}</td>
-          <td style="border: 1px solid #cbd5e1; padding: 6px 8px;">${escapeHtml(item.catatan || '-')}</td>
-          <td style="border: 1px solid #cbd5e1; padding: 6px 8px; background-color: #fafaf9;">${escapeHtml(item.catatan_admin || '-')}</td>
-          <td style="text-align: center; border: 1px solid #cbd5e1; padding: 6px 8px; font-size: 9pt; color: #64748b;">${escapeHtml(formatDate(item.created_at))}</td>
-        </tr>`
-      )
-      .join('');
-
-    const excelTemplate = `
-      <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
-      <head>
-        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
-        <!--[if gte mso 9]>
-        <xml>
-          <x:ExcelWorkbook>
-            <x:ExcelWorksheets>
-              <x:ExcelWorksheet>
-                <x:Name>Data Pendaftar Festival</x:Name>
-                <x:WorksheetOptions>
-                  <x:DisplayGridlines/>
-                </x:WorksheetOptions>
-              </x:ExcelWorksheet>
-            </x:ExcelWorksheets>
-          </x:ExcelWorkbook>
-        </xml>
-        <![endif]-->
-        <style>
-          body { font-family: Calibri, 'Segoe UI', Arial, sans-serif; }
-          table { border-collapse: collapse; width: 100%; }
-          th {
-            background-color: #063F35;
-            color: #ffffff;
-            font-weight: bold;
-            font-size: 10.5pt;
-            padding: 9px 10px;
-            border: 1px solid #042822;
-            text-align: left;
-          }
-          th.center { text-align: center; }
-          td {
-            font-size: 9.5pt;
-            font-family: Calibri, 'Segoe UI', Arial, sans-serif;
-            vertical-align: middle;
-          }
-        </style>
-      </head>
-      <body>
-        <table>
-          <thead>
-            <tr>
-              <th colspan="11" style="background-color: #063F35; color: #F4B91F; font-size: 13pt; font-weight: bold; padding: 12px; text-align: center; border: 1px solid #042822;">
-                FESTIVAL POHON RIAU 2026 - REKAPITULASI PENDAFTARAN &amp; PROPOSAL
-              </th>
-            </tr>
-            <tr>
-              <td colspan="11" style="background-color: #f1f5f9; font-size: 9pt; color: #475569; padding: 6px 10px; border: 1px solid #cbd5e1; font-style: italic;">
-                Waktu Unduh: ${dateFormatted} WIB | Total: ${list.length} Tim Pendaftar | Filter: ${statusFilter}
-              </td>
-            </tr>
-            <tr>
-              <th class="center" style="width: 45px;">No</th>
-              <th class="center" style="width: 140px;">No. Registrasi</th>
-              <th style="width: 200px;">Nama Tim</th>
-              <th style="width: 160px;">Nama Ketua</th>
-              <th style="width: 220px;">Email Kontak</th>
-              <th class="center" style="width: 140px;">No. WhatsApp</th>
-              <th class="center" style="width: 110px;">Status</th>
-              <th style="width: 210px;">Nama File Proposal</th>
-              <th style="width: 230px;">Catatan Pendaftar</th>
-              <th style="width: 230px;">Catatan Reviewer / Admin</th>
-              <th class="center" style="width: 150px;">Waktu Pendaftaran</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${tableRows}
-          </tbody>
-        </table>
-      </body>
-      </html>
-    `;
-
-    const blob = new Blob([excelTemplate], { type: 'application/vnd.ms-excel;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `Pendaftar_Festival_Pohon_${todayStr}.xls`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-
-    showNotification(`Berhasil mengekspor ${list.length} data pendaftar ke file Excel (.xls).`);
-  };
-
-  // Export to CSV with semicolon separator and UTF-8 BOM (Windows Indonesian locale compatible)
-  const handleExportCsv = (onlySelected = false) => {
-    const list = onlySelected
-      ? proposals.filter((p) => selectedIds.includes(p.id))
-      : proposals;
-
-    if (!list || list.length === 0) {
-      alert('Tidak ada data pendaftaran untuk diekspor.');
-      return;
-    }
-
-    const headers = [
-      'No',
-      'No. Registrasi',
-      'Nama Tim',
-      'Nama Ketua',
-      'Email Kontak',
-      'No. WhatsApp / Telepon',
-      'Status Pendaftaran',
-      'Nama File Proposal',
-      'Catatan Pendaftar',
-      'Catatan Reviewer / Admin',
-      'Waktu Pendaftaran',
-    ];
-
-    const escapeCsv = (val, forceText = false) => {
-      if (val === null || val === undefined) return '""';
-      const clean = String(val).replace(/"/g, '""');
-      if (forceText) {
-        return `="""${clean}"""`;
-      }
-      return `"${clean}"`;
-    };
-
-    const csvRows = [
-      'sep=;',
-      headers.map((h) => `"${h}"`).join(';'),
-      ...list.map((item, index) =>
-        [
-          index + 1,
-          escapeCsv(item.nomor_registrasi, true),
-          escapeCsv(item.nama_tim),
-          escapeCsv(item.nama_ketua),
-          escapeCsv(item.email),
-          escapeCsv(item.telepon, true),
-          escapeCsv(item.status),
-          escapeCsv(item.nama_file || '-'),
-          escapeCsv(item.catatan || '-'),
-          escapeCsv(item.catatan_admin || '-'),
-          escapeCsv(formatDate(item.created_at)),
-        ].join(';')
-      ),
-    ];
-
-    const csvContent = '\uFEFF' + csvRows.join('\r\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `Pendaftar_Festival_Pohon_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-
-    showNotification(`Berhasil mengekspor ${list.length} data pendaftar ke file CSV (Pemisah Titik Koma).`);
-  };
-
   // Download database backup (.sql)
   const handleDownloadBackup = async () => {
     setBackingUp(true);
@@ -894,11 +391,6 @@ export default function AdminPage({ onNavigateHome }) {
     } finally {
       setBackingUp(false);
     }
-  };
-
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    fetchProposals();
   };
 
   const handleLogin = async (e) => {
@@ -920,90 +412,9 @@ export default function AdminPage({ onNavigateHome }) {
     }
   };
 
-  const handleFillDemoCreds = () => {
-    setLoginForm({ username: 'admin', password: 'adminfestival2026' });
-  };
-
-  const handleStatusChange = async (proposalId, newStatus) => {
-    setStatusUpdatingId(proposalId);
-    setActionSuccessMsg('');
-    try {
-      await updateProposalStatus(token, proposalId, newStatus);
-      // Update locally
-      setProposals((prev) =>
-        prev.map((p) => (p.id === proposalId ? { ...p, status: newStatus } : p))
-      );
-      if (selectedProposal && selectedProposal.id === proposalId) {
-        setSelectedProposal((prev) => ({ ...prev, status: newStatus }));
-      }
-      if (previewPdfProposal && previewPdfProposal.id === proposalId) {
-        setPreviewPdfProposal((prev) => ({ ...prev, status: newStatus }));
-      }
-      // Refresh stats
-      fetchProposals();
-      showNotification(`Status pendaftaran berhasil diubah menjadi "${newStatus}"`);
-    } catch (err) {
-      alert(`Gagal mengubah status: ${err.message}`);
-    } finally {
-      setStatusUpdatingId(null);
-    }
-  };
-
-  const handleDelete = async (proposalId) => {
-    try {
-      await deleteProposal(token, proposalId);
-      setProposals((prev) => prev.filter((p) => p.id !== proposalId));
-      if (selectedProposal && selectedProposal.id === proposalId) {
-        setSelectedProposal(null);
-      }
-      if (previewPdfProposal && previewPdfProposal.id === proposalId) {
-        setPreviewPdfProposal(null);
-      }
-      setDeleteConfirmId(null);
-      fetchProposals();
-      showNotification('Data pendaftaran berhasil dihapus');
-    } catch (err) {
-      alert(`Gagal menghapus pendaftaran: ${err.message}`);
-    }
-  };
-
   const showNotification = (msg) => {
     setActionSuccessMsg(msg);
     setTimeout(() => setActionSuccessMsg(''), 4000);
-  };
-
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case 'Diterima':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            Diterima
-          </span>
-        );
-      case 'Ditinjau':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-800 border border-sky-300">
-            <Clock className="w-3.5 h-3.5" />
-            Ditinjau
-          </span>
-        );
-      case 'Ditolak':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300">
-            <XCircle className="w-3.5 h-3.5" />
-            Ditolak
-          </span>
-        );
-      case 'Menunggu':
-      default:
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300">
-            <Clock className="w-3.5 h-3.5" />
-            Menunggu
-          </span>
-        );
-    }
   };
 
   const formatDate = (dateString) => {
@@ -1045,7 +456,7 @@ export default function AdminPage({ onNavigateHome }) {
               Panel Administrasi Panitia
             </h1>
             <p className="text-sm text-gray-600">
-              Masuk untuk mengelola pendaftar & dokumen proposal Festival Tanam Hulu 2026
+              Masuk untuk mengelola tim peserta, verifikasi titik tanam, dan berita Festival Tanam Hulu 2026
             </p>
           </div>
 
@@ -1103,23 +514,6 @@ export default function AdminPage({ onNavigateHome }) {
               {loginLoading ? 'Memverifikasi...' : 'Masuk ke Panel Admin'}
             </button>
           </form>
-
-          {/* Quick Demo Credentials Helper */}
-          <div className="bg-[#F7F5EF] border border-[#e5e7eb] rounded-xl p-4 text-xs text-gray-600 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-[#063F35]">Akun Pengelola Bawaan:</span>
-              <button
-                type="button"
-                onClick={handleFillDemoCreds}
-                className="text-xs text-[#2E8068] hover:text-[#063F35] font-bold underline cursor-pointer"
-              >
-                Gunakan Otomatis
-              </button>
-            </div>
-            <div className="font-mono text-[11px] bg-white p-2 rounded border border-gray-200">
-              Username: <span className="font-bold text-[#063F35]">admin</span> | Password: <span className="font-bold text-[#063F35]">adminfestival2026</span>
-            </div>
-          </div>
         </div>
       </div>
     );
@@ -1149,7 +543,7 @@ export default function AdminPage({ onNavigateHome }) {
                   </span>
                 </h1>
                 <p className="text-xs text-white/70">
-                  Data Pendaftar &amp; Berkas Proposal Tim
+                  Tim Peserta, Titik Tanam &amp; Berita
                 </p>
               </div>
             </div>
@@ -1212,24 +606,8 @@ export default function AdminPage({ onNavigateHome }) {
           </div>
         )}
 
-        {/* Navigation Tabs (Proposals / Teams / Curation) */}
+        {/* Navigation Tabs (Tim Peserta / Verifikasi / Berita) */}
         <div className="flex items-center gap-2 border-b border-gray-200 pb-2 overflow-x-auto text-xs sm:text-sm font-bold">
-          <button
-            type="button"
-            onClick={() => setActiveAdminTab('proposals')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
-              activeAdminTab === 'proposals'
-                ? 'bg-[#063F35] text-white shadow-md'
-                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100 bg-white border border-gray-200'
-            }`}
-          >
-            <FileText className="w-4 h-4 text-[#F4B91F]" />
-            <span>Proposal Pendaftar</span>
-            <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 text-white font-mono">
-              {stats.total}
-            </span>
-          </button>
-
           <button
             type="button"
             onClick={() => setActiveAdminTab('teams')}
@@ -1240,10 +618,10 @@ export default function AdminPage({ onNavigateHome }) {
             }`}
           >
             <Users className="w-4 h-4 text-[#F4B91F]" />
-            <span>Akun 10 Tim Penanam</span>
-            {adminTeamsList.length > 0 && (
+            <span>Tim Peserta</span>
+            {teamCount > 0 && (
               <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 text-white font-mono">
-                {adminTeamsList.length}
+                {teamCount}
               </span>
             )}
           </button>
@@ -1285,583 +663,17 @@ export default function AdminPage({ onNavigateHome }) {
           </button>
         </div>
 
-        {/* TAB 1: PROPOSALS */}
-        {activeAdminTab === 'proposals' && (
-          <div className="space-y-6">
-        {/* Stats Summary Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-          
-          <div 
-            onClick={() => setStatusFilter('Semua')}
-            className={`p-4 rounded-xl border transition-all cursor-pointer ${
-              statusFilter === 'Semua' 
-                ? 'bg-white border-[#063F35] shadow-md ring-2 ring-[#063F35]/20' 
-                : 'bg-white border-gray-200 hover:border-gray-300'
-            }`}
-          >
-            <div className="text-xs font-semibold text-gray-500 uppercase">Total Pendaftar</div>
-            <div className="text-2xl font-black text-[#063F35] mt-1">{stats.total}</div>
-            <div className="text-[11px] text-gray-400 mt-1">Semua Proposal Masuk</div>
-          </div>
-
-          <div 
-            onClick={() => setStatusFilter('Menunggu')}
-            className={`p-4 rounded-xl border transition-all cursor-pointer ${
-              statusFilter === 'Menunggu' 
-                ? 'bg-white border-amber-500 shadow-md ring-2 ring-amber-500/20' 
-                : 'bg-white border-gray-200 hover:border-gray-300'
-            }`}
-          >
-            <div className="text-xs font-semibold text-amber-600 uppercase flex items-center justify-between">
-              <span>Menunggu</span>
-              <Clock className="w-4 h-4" />
-            </div>
-            <div className="text-2xl font-black text-amber-700 mt-1">{stats.menunggu}</div>
-            <div className="text-[11px] text-gray-400 mt-1">Perlu diverifikasi</div>
-          </div>
-
-          <div 
-            onClick={() => setStatusFilter('Ditinjau')}
-            className={`p-4 rounded-xl border transition-all cursor-pointer ${
-              statusFilter === 'Ditinjau' 
-                ? 'bg-white border-sky-500 shadow-md ring-2 ring-sky-500/20' 
-                : 'bg-white border-gray-200 hover:border-gray-300'
-            }`}
-          >
-            <div className="text-xs font-semibold text-sky-600 uppercase flex items-center justify-between">
-              <span>Ditinjau</span>
-              <Eye className="w-4 h-4" />
-            </div>
-            <div className="text-2xl font-black text-sky-700 mt-1">{stats.ditinjau}</div>
-            <div className="text-[11px] text-gray-400 mt-1">Dalam proses review</div>
-          </div>
-
-          <div 
-            onClick={() => setStatusFilter('Diterima')}
-            className={`p-4 rounded-xl border transition-all cursor-pointer ${
-              statusFilter === 'Diterima' 
-                ? 'bg-white border-emerald-500 shadow-md ring-2 ring-emerald-500/20' 
-                : 'bg-white border-gray-200 hover:border-gray-300'
-            }`}
-          >
-            <div className="text-xs font-semibold text-emerald-600 uppercase flex items-center justify-between">
-              <span>Diterima</span>
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
-            <div className="text-2xl font-black text-emerald-700 mt-1">{stats.diterima}</div>
-            <div className="text-[11px] text-gray-400 mt-1">Proposal disetujui</div>
-          </div>
-
-          <div 
-            onClick={() => setStatusFilter('Ditolak')}
-            className={`col-span-2 sm:col-span-1 p-4 rounded-xl border transition-all cursor-pointer ${
-              statusFilter === 'Ditolak' 
-                ? 'bg-white border-rose-500 shadow-md ring-2 ring-rose-500/20' 
-                : 'bg-white border-gray-200 hover:border-gray-300'
-            }`}
-          >
-            <div className="text-xs font-semibold text-rose-600 uppercase flex items-center justify-between">
-              <span>Ditolak</span>
-              <XCircle className="w-4 h-4" />
-            </div>
-            <div className="text-2xl font-black text-rose-700 mt-1">{stats.ditolak}</div>
-            <div className="text-[11px] text-gray-400 mt-1">Belum memenuhi syarat</div>
-          </div>
-
-        </div>
-
-        {/* Filter and Search Bar */}
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-          
-          {/* Search Input */}
-          <form onSubmit={handleSearchSubmit} className="w-full md:w-96 relative">
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari tim, ketua, email, no. registrasi..."
-              className="w-full pl-10 pr-20 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm text-gray-900 focus:bg-white focus:outline-none focus:border-[#2E8068] focus:ring-1 focus:ring-[#2E8068]"
-            />
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
-              <Search className="w-4 h-4" />
-            </div>
-            <button
-              type="submit"
-              className="absolute right-1.5 top-1.5 px-2.5 py-1 bg-[#063F35] text-white text-xs font-semibold rounded-md hover:bg-[#084f43] transition-colors"
-            >
-              Cari
-            </button>
-          </form>
-
-          {/* Filters & Refresh */}
-          <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end">
-            <div className="flex items-center gap-2">
-              <Filter className="w-4 h-4 text-gray-500" />
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="bg-gray-50 border border-gray-300 rounded-lg px-3 py-1.5 text-sm text-gray-700 focus:bg-white focus:outline-none focus:border-[#2E8068]"
-              >
-                <option value="Semua">Semua Status</option>
-                <option value="Menunggu">Status: Menunggu</option>
-                <option value="Ditinjau">Status: Ditinjau</option>
-                <option value="Diterima">Status: Diterima</option>
-                <option value="Ditolak">Status: Ditolak</option>
-              </select>
-            </div>
-
-            {/* Export Dropdown Group */}
-            <div className="relative inline-flex items-center rounded-lg shadow-sm border border-emerald-300 bg-emerald-50">
-              <button
-                type="button"
-                onClick={() => handleExportExcel(false)}
-                disabled={loadingData || proposals.length === 0}
-                className="flex items-center gap-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 px-3 py-2 rounded-l-lg transition-colors cursor-pointer disabled:opacity-50"
-                title="Ekspor ke Excel (.xls) - Format rapi berkolom otomatis untuk WPS Office & MS Excel"
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-                <span className="hidden sm:inline">Ekspor Excel (.xls)</span>
-              </button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setExportDropdownOpen(!exportDropdownOpen);
-                }}
-                disabled={loadingData || proposals.length === 0}
-                className="px-2 py-2 hover:bg-emerald-100 border-l border-emerald-200 text-emerald-800 rounded-r-lg transition-colors cursor-pointer disabled:opacity-50"
-                title="Pilihan format ekspor lain (CSV)"
-              >
-                <ChevronDown className="w-3.5 h-3.5" />
-              </button>
-
-              {exportDropdownOpen && (
-                <div 
-                  className="absolute right-0 top-full mt-1.5 w-56 bg-white rounded-xl shadow-xl border border-gray-200 py-1.5 z-30 animate-fade-in text-xs"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className="px-3 py-1 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
-                    Pilih Format Ekspor
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleExportExcel(false);
-                      setExportDropdownOpen(false);
-                    }}
-                    className="w-full text-left px-3 py-2 hover:bg-emerald-50 text-gray-700 flex items-center gap-2.5 transition-colors cursor-pointer"
-                  >
-                    <div className="w-6 h-6 rounded-md bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0 font-bold text-[10px]">
-                      XLS
-                    </div>
-                    <div>
-                      <div className="font-semibold text-gray-900">Format Excel (.xls)</div>
-                      <div className="text-[10px] text-emerald-700 font-medium">★ Rekomendasi (WPS &amp; Excel Rapi)</div>
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleExportCsv(false);
-                      setExportDropdownOpen(false);
-                    }}
-                    className="w-full text-left px-3 py-2 hover:bg-gray-50 text-gray-700 flex items-center gap-2.5 transition-colors border-t border-gray-100 cursor-pointer"
-                  >
-                    <div className="w-6 h-6 rounded-md bg-gray-100 text-gray-600 flex items-center justify-center flex-shrink-0 font-bold text-[10px]">
-                      CSV
-                    </div>
-                    <div>
-                      <div className="font-semibold text-gray-900">Format CSV (.csv)</div>
-                      <div className="text-[10px] text-gray-500">Pemisah titik-koma (Windows ID)</div>
-                    </div>
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <button
-              onClick={() => fetchProposals()}
-              disabled={loadingData}
-              className="flex items-center gap-1.5 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 border border-gray-300 px-3 py-2 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
-              title="Refresh Data"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loadingData ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Segarkan</span>
-            </button>
-          </div>
-
-        </div>
-
-        {/* Floating Bulk Actions Bar */}
-        {selectedIds.length > 0 && (
-          <div className="bg-[#063F35] text-white p-3.5 rounded-xl shadow-lg flex flex-wrap items-center justify-between gap-3 animate-fade-in border border-[#F4B91F]/30">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold">
-              <CheckSquare className="w-4 h-4 text-[#F4B91F]" />
-              <span><strong>{selectedIds.length}</strong> proposal pendaftar dipilih</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-gray-300 text-[11px] hidden md:inline">Ubah Status Terpilih:</span>
-              {['Menunggu', 'Ditinjau', 'Diterima', 'Ditolak'].map((st) => (
-                <button
-                  key={st}
-                  type="button"
-                  disabled={bulkStatusUpdating}
-                  onClick={() => handleBulkStatusChange(st)}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-colors ${
-                    st === 'Diterima'
-                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                      : st === 'Ditinjau'
-                      ? 'bg-sky-600 hover:bg-sky-700 text-white'
-                      : st === 'Ditolak'
-                      ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                      : 'bg-amber-500 hover:bg-amber-600 text-white'
-                  }`}
-                >
-                  {st}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => handleExportExcel(true)}
-                className="flex items-center gap-1.5 px-3 py-1 bg-white/20 hover:bg-white/30 text-white rounded-md text-[11px] font-semibold cursor-pointer transition-colors"
-                title="Ekspor data proposal terpilih ke Excel (.xls)"
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5 text-[#F4B91F]" />
-                <span>Ekspor Terpilih (.xls)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedIds([])}
-                className="px-2.5 py-1 bg-black/40 hover:bg-black/60 text-gray-200 rounded-md text-[11px] cursor-pointer transition-colors"
-              >
-                Batal
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Proposals Data Table */}
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          
-          {dataError && (
-            <div className="p-4 bg-red-50 text-red-700 text-sm border-b border-red-200 flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
-              <span>{dataError}</span>
-            </div>
-          )}
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm border-collapse">
-              <thead>
-                <tr className="bg-gray-50/80 border-b border-gray-200 text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                  <th className="py-3.5 px-3 w-10 text-center">
-                    <input 
-                      type="checkbox"
-                      aria-label="Pilih semua proposal"
-                      checked={proposals.length > 0 && selectedIds.length === proposals.length}
-                      onChange={toggleSelectAll}
-                      className="rounded border-gray-300 text-[#063F35] focus:ring-[#063F35] cursor-pointer"
-                    />
-                  </th>
-                  <th className="py-3.5 px-4">No. Registrasi</th>
-                  <th className="py-3.5 px-4">Nama Tim & Catatan</th>
-                  <th className="py-3.5 px-4">Ketua & Kontak</th>
-                  <th className="py-3.5 px-4">Waktu Daftar</th>
-                  <th className="py-3.5 px-4">Dokumen</th>
-                  <th className="py-3.5 px-4">Status</th>
-                  <th className="py-3.5 px-4 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200">
-                {loadingData ? (
-                  <tr>
-                    <td colSpan="8" className="py-12 text-center text-gray-500">
-                      <div className="flex flex-col items-center justify-center gap-2">
-                        <RefreshCw className="w-6 h-6 animate-spin text-[#063F35]" />
-                        <span className="text-sm">Memuat data pendaftar proposal...</span>
-                      </div>
-                    </td>
-                  </tr>
-                ) : proposals.length === 0 ? (
-                  <tr>
-                    <td colSpan="8" className="py-12 text-center text-gray-500">
-                      <div className="flex flex-col items-center justify-center gap-2">
-                        <FileText className="w-10 h-10 text-gray-300" />
-                        <span className="font-semibold text-gray-700">Belum ada proposal pendaftar</span>
-                        <p className="text-xs text-gray-400">
-                          {searchQuery || statusFilter !== 'Semua' 
-                            ? 'Tidak ada data yang sesuai dengan filter pencarian.' 
-                            : 'Ketika peserta mendaftar melalui form proposal di website, datanya akan langsung muncul di sini.'}
-                        </p>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  proposals.map((item) => (
-                    <tr 
-                      key={item.id} 
-                      className={`transition-colors ${
-                        selectedIds.includes(item.id) 
-                          ? 'bg-emerald-50/60 hover:bg-emerald-50/80' 
-                          : 'hover:bg-gray-50/80'
-                      }`}
-                    >
-                      {/* Checkbox Kolom */}
-                      <td className="py-3.5 px-3 text-center">
-                        <input 
-                          type="checkbox"
-                          aria-label={`Pilih proposal ${item.nama_tim}`}
-                          checked={selectedIds.includes(item.id)}
-                          onChange={() => toggleSelectRow(item.id)}
-                          className="rounded border-gray-300 text-[#063F35] focus:ring-[#063F35] cursor-pointer"
-                        />
-                      </td>
-
-                      {/* Nomor Registrasi */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span className="font-mono text-xs font-bold bg-gray-100 text-[#063F35] px-2.5 py-1 rounded border border-gray-300">
-                          {item.nomor_registrasi}
-                        </span>
-                      </td>
-
-                      {/* Nama Tim */}
-                      <td className="py-3.5 px-4">
-                        <div className="font-bold text-gray-900">{item.nama_tim}</div>
-                        {item.catatan ? (
-                          <div className="text-xs text-gray-500 line-clamp-1 max-w-xs mt-0.5">
-                            "{item.catatan}"
-                          </div>
-                        ) : (
-                          <span className="text-[11px] text-gray-400 italic">Tanpa catatan</span>
-                        )}
-                        {item.catatan_admin && (
-                          <div className="text-[11px] text-amber-700 font-medium line-clamp-1 max-w-xs mt-0.5 flex items-center gap-1">
-                            <span>📝</span>
-                            <span>{item.catatan_admin}</span>
-                          </div>
-                        )}
-                      </td>
-
-                      {/* Ketua & Kontak */}
-                      <td className="py-3.5 px-4">
-                        <div className="font-semibold text-gray-900">{item.nama_ketua}</div>
-                        <div className="flex flex-wrap items-center gap-1.5 text-xs mt-1">
-                          <a 
-                            href={getEmailMailto(item.email, item)} 
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition-colors cursor-pointer group"
-                            title={`Klik untuk mengirim email langsung ke ${item.email}`}
-                          >
-                            <Mail className="w-3 h-3 text-blue-500 group-hover:scale-110 transition-transform" />
-                            <span className="truncate max-w-[120px] font-medium">{item.email}</span>
-                          </a>
-                          <a 
-                            href={getWhatsAppLink(item.telepon, item)} 
-                            target="_blank" 
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-mono font-medium transition-colors cursor-pointer group"
-                            title={`Klik untuk chat WhatsApp langsung ke ${item.telepon} (Pesan otomatis sesuai status: ${item.status})`}
-                          >
-                            <MessageCircle className="w-3 h-3 text-emerald-600 group-hover:scale-110 transition-transform" />
-                            <span>{item.telepon}</span>
-                          </a>
-                        </div>
-                      </td>
-
-                      {/* Waktu Daftar */}
-                      <td className="py-3.5 px-4 text-xs text-gray-600 whitespace-nowrap">
-                        {formatDate(item.created_at)}
-                      </td>
-
-                      {/* Dokumen Proposal */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        {item.file_path ? (
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenPreview(item)}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#063F35] text-xs font-bold border border-emerald-200 transition-all hover:shadow-2xs active:scale-95 cursor-pointer group"
-                              title="Klik untuk pratinjau (preview) pop-up langsung PDF dokumen ini"
-                            >
-                              <Eye className="w-3.5 h-3.5 text-[#2E8068] group-hover:scale-110 transition-transform" />
-                              <span className="max-w-[95px] truncate">{item.nama_file || 'Preview PDF'}</span>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => handleDownloadProposal(item)}
-                              className="p-1.5 text-gray-400 hover:text-[#063F35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
-                              title="Unduh file ke perangkat"
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        ) : (
-                          <span className="text-xs text-gray-400 italic">Tidak ada berkas</span>
-                        )}
-                      </td>
-
-                      {/* Status Dropdown */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="relative inline-block text-left">
-                          <select
-                            value={item.status}
-                            disabled={statusUpdatingId === item.id}
-                            onChange={(e) => handleStatusChange(item.id, e.target.value)}
-                            className="text-xs font-semibold rounded-lg pl-2 pr-6 py-1 bg-white border border-gray-300 shadow-sm cursor-pointer focus:outline-none focus:border-[#2E8068]"
-                          >
-                            <option value="Menunggu">🟡 Menunggu</option>
-                            <option value="Ditinjau">🔵 Ditinjau</option>
-                            <option value="Diterima">🟢 Diterima</option>
-                            <option value="Ditolak">🔴 Ditolak</option>
-                          </select>
-                        </div>
-                      </td>
-
-                      {/* Aksi */}
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5">
-                          
-                          {/* Detail button */}
-                          <button
-                            onClick={() => handleOpenDetail(item)}
-                            className="p-1.5 text-gray-600 hover:text-[#063F35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
-                            title="Lihat Detail Lengkap"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </button>
-
-                          {/* Team account button if accepted */}
-                          {item.status === 'Diterima' && (
-                            <button
-                              type="button"
-                              onClick={() => handleOpenTeamModal(item)}
-                              className="p-1.5 text-amber-600 hover:text-amber-800 hover:bg-amber-50 rounded-md transition-colors cursor-pointer"
-                              title="Buat / Kelola Akun Tim Penanaman"
-                            >
-                              <Key className="w-4 h-4" />
-                            </button>
-                          )}
-
-                          {/* Delete button */}
-                          <button
-                            onClick={() => setDeleteConfirmId(item.id)}
-                            className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors cursor-pointer"
-                            title="Hapus Pendaftaran"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-
-                        </div>
-                      </td>
-
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Table Footer */}
-          <div className="py-3 px-4 bg-gray-50/70 border-t border-gray-200 flex items-center justify-between text-xs text-gray-500">
-            <div>
-              Menampilkan <strong>{proposals.length}</strong> data pendaftaran
-            </div>
-            <div>
-              Diperbarui secara real-time dari database <code className="bg-gray-200 px-1 py-0.5 rounded text-gray-700">pendaftaran_proposal</code>
-            </div>
-          </div>
-
-        </div>
-        </div>
-        )}
-
-        {/* TAB 2: AKUN 10 TIM PENANAM */}
+        {/* TAB 1: TIM PESERTA (pendaftaran kelompok & akun Portal Tim) */}
         {activeAdminTab === 'teams' && (
-          <div className="space-y-6 animate-fade-in">
-            <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-black text-[#063F35]">
-                    Manajemen Akun 10 Tim Penanam Terpilih
-                  </h2>
-                  <p className="text-xs text-gray-500">
-                    Daftar tim yang telah diberikan kredensial login Portal Tim (#tim) untuk menginput koordinat GPS &amp; foto aksi di lapangan.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={fetchAdminTeams}
-                  disabled={loadingTeams}
-                  className="flex items-center gap-1.5 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg transition-colors cursor-pointer"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${loadingTeams ? 'animate-spin' : ''}`} />
-                  <span>Segarkan</span>
-                </button>
-              </div>
-
-              {adminTeamsList.length === 0 ? (
-                <div className="p-8 text-center border-2 border-dashed border-gray-200 rounded-xl space-y-2">
-                  <Users className="w-10 h-10 text-gray-400 mx-auto" />
-                  <h4 className="text-sm font-bold text-gray-700">Belum Ada Akun Tim yang Dibuat</h4>
-                  <p className="text-xs text-gray-500 max-w-md mx-auto">
-                    Untuk membuat akun tim, buka tab <strong>"Proposal Pendaftar"</strong>, ubah status proposal terpilih menjadi <strong>"Diterima"</strong>, lalu klik ikon kunci <Key className="w-3.5 h-3.5 inline text-amber-600" /> pada baris proposal.
-                  </p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
-                  {adminTeamsList.map((tm) => (
-                    <div key={tm.id} className="p-4 rounded-xl border border-gray-200 bg-gray-50/50 hover:bg-white transition-all space-y-3 shadow-xs">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <span className="text-[10px] font-mono font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">
-                            {tm.nomor_registrasi}
-                          </span>
-                          <h4 className="text-sm font-black text-[#063F35] mt-1">{tm.nama_tim}</h4>
-                          <p className="text-xs text-gray-500">Ketua: {tm.nama_ketua}</p>
-                        </div>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                          Aktif
-                        </span>
-                      </div>
-
-                      {/* Planting Progress */}
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between text-[11px] font-semibold text-gray-600">
-                          <span>Progres Penanaman</span>
-                          <span className="text-emerald-700 font-bold">{tm.total_approved || 0}/{tm.target_pohon} Pohon</span>
-                        </div>
-                        <div className="w-full bg-gray-200 h-2 rounded-full overflow-hidden">
-                          <div 
-                            className="bg-emerald-600 h-full rounded-full transition-all"
-                            style={{ width: `${Math.min(100, Math.round(((tm.total_approved || 0) / (tm.target_pohon || 10)) * 100))}%` }}
-                          />
-                        </div>
-                        <div className="flex items-center justify-between text-[10px] text-gray-400">
-                          <span>Menunggu verifikasi: {tm.total_pending || 0}</span>
-                          <span>Total input: {tm.total_planted || 0}</span>
-                        </div>
-                      </div>
-
-                      {/* Account Credentials / Action */}
-                      <div className="pt-2 border-t border-gray-200 flex items-center justify-between text-xs">
-                        <div className="font-mono text-[11px] text-gray-600">
-                          User: <strong className="text-gray-900">{tm.username}</strong>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenTeamModal(tm)}
-                          className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-md transition-colors cursor-pointer"
-                        >
-                          <Key className="w-3 h-3 text-amber-600" />
-                          <span>Kredensial</span>
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+          <TeamManager
+            token={token}
+            notify={showNotification}
+            onUnauthorized={() => {
+              handleLogout();
+              setLoginError('Sesi login telah berakhir. Silakan masuk kembali.');
+            }}
+            onCountChange={setTeamCount}
+          />
         )}
 
         {/* TAB 3: VERIFIKASI TITIK TANAM WEBGIS */}
@@ -1905,7 +717,7 @@ export default function AdminPage({ onNavigateHome }) {
                   <Sprout className="w-10 h-10 text-gray-400 mx-auto" />
                   <h4 className="text-sm font-bold text-gray-700">Tidak Ada Titik Tanam Ditemukan</h4>
                   <p className="text-xs text-gray-500 max-w-md mx-auto">
-                    Belum ada data titik tanam yang cocok dengan filter ini. Titik tanam akan masuk saat 10 tim menginput melalui Portal Tim (#tim).
+                    Belum ada data titik tanam yang cocok dengan filter ini. Titik tanam akan masuk saat kelompok peserta menginput melalui Portal Tim (/portal-tim).
                   </p>
                 </div>
               ) : (
@@ -1980,8 +792,9 @@ export default function AdminPage({ onNavigateHome }) {
 
                       {/* Before / After Photos (Portrait 3:4) */}
                       <div className="grid grid-cols-2 gap-2">
+                        {pt.foto_before_url ? (
                         <div 
-                          onClick={() => pt.foto_before_url && setPreviewCurPhoto(pt.foto_before_url)}
+                          onClick={() => setPreviewCurPhoto(pt.foto_before_url)}
                           className="relative rounded-lg overflow-hidden bg-gray-100 aspect-[3/4] border border-gray-200 cursor-pointer group shadow-xs"
                           title="Klik untuk melihat foto saat pertama ditanam penuh"
                         >
@@ -1997,6 +810,17 @@ export default function AdminPage({ onNavigateHome }) {
                           <span className="absolute bottom-1.5 left-1.5 bg-black/70 backdrop-blur-xs text-white text-[9px] font-bold px-1.5 py-0.5 rounded">Before · Awal</span>
                           <span className="absolute top-1.5 right-1.5 bg-black/50 text-white text-[8px] px-1 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity">🔍</span>
                         </div>
+                        ) : (
+                          <div className="relative rounded-lg bg-slate-50 aspect-[3/4] border-2 border-dashed border-slate-200 flex flex-col items-center justify-center p-2.5 text-center gap-1">
+                            <Camera className="w-5 h-5 text-slate-400" />
+                            <span className="text-[10px] font-bold text-slate-600 leading-tight">
+                              Before (Awal)
+                            </span>
+                            <span className="text-[9px] text-slate-500 leading-snug">
+                              Tidak diunggah oleh tim
+                            </span>
+                          </div>
+                        )}
                         {pt.foto_after_url ? (
                           <div
                             onClick={() => setPreviewCurPhoto(pt.foto_after_url)}
@@ -2446,611 +1270,6 @@ export default function AdminPage({ onNavigateHome }) {
         )}
 
       </main>
-
-      {/* ─────────────────────────────────────────────────────────────
-          MODAL: Detail Proposal Lengkap
-      ───────────────────────────────────────────────────────────── */}
-      {selectedProposal && (
-        <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSelectedProposal(null);
-          }}
-        >
-          <div className="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl flex flex-col max-h-[88vh] sm:max-h-[85vh] overflow-hidden text-left border border-gray-100 animate-scale-up">
-            
-            {/* Modal Header (Fixed) */}
-            <div className="flex items-start justify-between px-5 py-4 border-b border-gray-100 flex-shrink-0 bg-white">
-              <div>
-                <span className="font-mono text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded">
-                  {selectedProposal.nomor_registrasi}
-                </span>
-                <h3 className="text-lg sm:text-xl font-bold text-[#063F35] mt-1.5">
-                  {selectedProposal.nama_tim}
-                </h3>
-                <p className="text-xs text-gray-500">
-                  Diajukan pada {formatDate(selectedProposal.created_at)}
-                </p>
-              </div>
-
-              <button
-                onClick={() => setSelectedProposal(null)}
-                className="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg hover:bg-gray-100 transition-colors"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Modal Body (Scrollable) */}
-            <div className="overflow-y-auto flex-1 px-5 py-4 space-y-4 text-xs sm:text-sm">
-              
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-gray-50 p-3.5 rounded-xl border border-gray-200">
-                <div>
-                  <span className="text-[11px] text-gray-500 block uppercase font-semibold">Ketua / Penanggung Jawab</span>
-                  <span className="font-medium text-gray-900">{selectedProposal.nama_ketua}</span>
-                </div>
-                <div>
-                  <span className="text-[11px] text-gray-500 block uppercase font-semibold">Status Pendaftaran</span>
-                  <div className="mt-1">{getStatusBadge(selectedProposal.status)}</div>
-                </div>
-                <div>
-                  <span className="text-[11px] text-gray-500 block uppercase font-semibold mb-1">Email Kontak</span>
-                  <a 
-                    href={getEmailMailto(selectedProposal.email, selectedProposal)} 
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-medium transition-all group"
-                    title={`Klik untuk kirim email langsung ke ${selectedProposal.email}`}
-                  >
-                    <Mail className="w-3.5 h-3.5 text-blue-500 group-hover:scale-110 transition-transform" />
-                    <span className="break-all">{selectedProposal.email}</span>
-                  </a>
-                </div>
-                <div>
-                  <span className="text-[11px] text-gray-500 block uppercase font-semibold mb-1">WhatsApp / Telepon</span>
-                  <a 
-                    href={getWhatsAppLink(selectedProposal.telepon, selectedProposal)} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-mono text-xs font-bold transition-all group"
-                    title={`Klik untuk chat WhatsApp langsung ke ${selectedProposal.telepon} (Template otomatis sesuai status saat ini: ${selectedProposal.status})`}
-                  >
-                    <MessageCircle className="w-3.5 h-3.5 text-emerald-600 group-hover:scale-110 transition-transform" />
-                    <span>{selectedProposal.telepon}</span>
-                  </a>
-
-                  {/* Template Cepat WhatsApp Sesuai Status */}
-                  <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[10px]">
-                    <span className="text-gray-400 text-[10px]">Pesan Cepat:</span>
-                    <a
-                      href={getWhatsAppLink(selectedProposal.telepon, selectedProposal, 'Diterima')}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-1.5 py-0.5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-medium transition-colors"
-                      title="Kirim draf WhatsApp ucapan selamat lolos berkas (Diterima)"
-                    >
-                      ✓ Lolos
-                    </a>
-                    <a
-                      href={getWhatsAppLink(selectedProposal.telepon, selectedProposal, 'Ditinjau')}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-1.5 py-0.5 rounded bg-sky-100 hover:bg-sky-200 text-sky-800 font-medium transition-colors"
-                      title="Kirim draf WhatsApp info proses peninjauan"
-                    >
-                      ⏳ Ditinjau
-                    </a>
-                    <a
-                      href={getWhatsAppLink(selectedProposal.telepon, selectedProposal, 'Revisi')}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-800 font-medium transition-colors"
-                      title="Kirim draf WhatsApp permintaan perbaikan berkas"
-                    >
-                      ✏️ Revisi
-                    </a>
-                    <a
-                      href={getWhatsAppLink(selectedProposal.telepon, selectedProposal, 'Ditolak')}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-1.5 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 font-medium transition-colors"
-                      title="Kirim draf WhatsApp pemberitahuan penolakan santun"
-                    >
-                      ✕ Ditolak
-                    </a>
-                  </div>
-                </div>
-              </div>
-
-              {/* Catatan Tim */}
-              <div>
-                <span className="text-[11px] text-gray-500 block uppercase font-semibold mb-1">Catatan / Ringkasan Aksi Peserta</span>
-                <div className="p-3 bg-gray-50 rounded-lg border border-gray-200 text-gray-800 text-xs sm:text-sm whitespace-pre-line leading-relaxed">
-                  {selectedProposal.catatan || 'Tidak ada catatan tambahan yang dilampirkan oleh pendaftar.'}
-                </div>
-              </div>
-
-              {/* Catatan Internal Panitia / Reviewer */}
-              <div className="bg-amber-50/70 border border-amber-200 p-3.5 rounded-xl space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] text-amber-900 font-bold uppercase tracking-wider flex items-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5 text-amber-700" />
-                    <span>Catatan Internal Panitia / Reviewer</span>
-                  </span>
-                  {isSavingNote && <span className="text-[10px] text-amber-700 animate-pulse font-semibold">Menyimpan...</span>}
-                </div>
-                <textarea
-                  value={adminNoteInput}
-                  onChange={(e) => setAdminNoteInput(e.target.value)}
-                  placeholder="Tulis catatan tindak lanjut internal atau catatan perbaikan (hanya dapat dilihat oleh admin)..."
-                  className="w-full bg-white border border-amber-300 rounded-lg p-2.5 text-xs sm:text-sm text-gray-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/30 resize-none h-20 placeholder:text-gray-400"
-                />
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => handleSaveAdminNote(selectedProposal.id)}
-                    disabled={isSavingNote}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-[#063F35] hover:bg-[#084f43] text-[#F4B91F] rounded-lg text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer disabled:opacity-50"
-                  >
-                    <Save className="w-3.5 h-3.5" />
-                    <span>Simpan Catatan Reviewer</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Berkas Proposal */}
-              <div>
-                <span className="text-[11px] text-gray-500 block uppercase font-semibold mb-1">Berkas Dokumen Proposal</span>
-                {selectedProposal.file_path ? (
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl">
-                    <div className="flex items-center gap-2.5 overflow-hidden">
-                      <FileText className="w-8 h-8 text-[#2E8068] flex-shrink-0" />
-                      <div className="overflow-hidden">
-                        <div className="font-bold text-gray-900 text-xs sm:text-sm truncate" title={selectedProposal.nama_file}>
-                          {selectedProposal.nama_file || 'Proposal.pdf'}
-                        </div>
-                        <div className="text-[11px] text-gray-500">
-                          {selectedProposal.file_size ? `${(selectedProposal.file_size / 1024 / 1024).toFixed(2)} MB` : 'Dokumen Terlampir'}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-auto">
-                      <button
-                        type="button"
-                        onClick={() => setPreviewPdfProposal(selectedProposal)}
-                        className="flex items-center gap-1.5 bg-[#063F35] hover:bg-[#084f43] text-[#F4B91F] px-3.5 py-1.5 rounded-lg text-xs font-bold shadow-xs transition-all hover:-translate-y-0.5 active:scale-95 cursor-pointer"
-                        title="Buka pratinjau PDF langsung dalam bentuk jendela pop up"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>Preview PDF (Pop-up)</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDownloadProposal(selectedProposal)}
-                        className="flex items-center gap-1 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 px-2.5 py-1.5 rounded-lg text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-                        title="Unduh File Berkas"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Unduh</span>
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="p-3 bg-gray-50 rounded-lg border border-gray-200 text-gray-400 text-xs italic">
-                    Pendaftar tidak mengunggah file dokumen proposal.
-                  </div>
-                )}
-              </div>
-
-              {/* Status Action Selector */}
-              <div className="pt-1">
-                <span className="text-[11px] text-gray-500 block uppercase font-semibold mb-1.5">Ubah Status Pendaftaran Ini</span>
-                <div className="flex flex-wrap gap-2">
-                  {['Menunggu', 'Ditinjau', 'Diterima', 'Ditolak'].map((st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      onClick={() => handleStatusChange(selectedProposal.id, st)}
-                      disabled={selectedProposal.status === st}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                        selectedProposal.status === st
-                          ? 'bg-gray-200 text-gray-500 cursor-not-allowed border border-gray-300'
-                          : st === 'Diterima'
-                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                          : st === 'Ditinjau'
-                          ? 'bg-sky-600 hover:bg-sky-700 text-white'
-                          : st === 'Ditolak'
-                          ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                          : 'bg-amber-500 hover:bg-amber-600 text-white'
-                      }`}
-                    >
-                      {st}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-            </div>
-
-            {/* Modal Footer (Fixed) */}
-            <div className="px-5 py-3 border-t border-gray-100 bg-gray-50 flex justify-end flex-shrink-0">
-              <button
-                type="button"
-                onClick={() => setSelectedProposal(null)}
-                className="px-4 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-lg text-xs font-bold transition-colors"
-              >
-                Tutup
-              </button>
-            </div>
-
-          </div>
-        </div>
-      )}
-
-      {/* ─────────────────────────────────────────────────────────────
-          MODAL: Preview PDF Pop-up Langsung (Modal Dialog)
-      ───────────────────────────────────────────────────────────── */}
-      {previewPdfProposal && (
-        <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/75 backdrop-blur-xs"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setPreviewPdfProposal(null);
-          }}
-        >
-          <div className="relative w-full max-w-5xl h-[92vh] max-h-[96vh] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-200 animate-scale-up text-left">
-            
-            {/* Pop-up Header */}
-            <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-gray-200 bg-gray-50 flex-shrink-0">
-              <div className="flex items-center gap-3 overflow-hidden">
-                <div className="w-9 h-9 rounded-xl bg-emerald-100 text-[#063F35] flex items-center justify-center flex-shrink-0">
-                  <FileText className="w-5 h-5 text-[#2E8068]" />
-                </div>
-                <div className="overflow-hidden">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] font-bold bg-[#063F35] text-[#F4B91F] px-2 py-0.5 rounded">
-                      {previewPdfProposal.nomor_registrasi}
-                    </span>
-                    <h3 className="font-bold text-gray-900 text-sm sm:text-base truncate max-w-xs sm:max-w-md">
-                      {previewPdfProposal.nama_file || 'Dokumen Proposal'}
-                    </h3>
-                  </div>
-                  <p className="text-xs text-gray-500 truncate mt-0.5">
-                    Tim: <strong className="text-gray-700">{previewPdfProposal.nama_tim}</strong> • Ketua: {previewPdfProposal.nama_ketua}
-                    {previewPdfProposal.file_size ? ` • ${(previewPdfProposal.file_size / 1024 / 1024).toFixed(2)} MB` : ''}
-                  </p>
-                </div>
-              </div>
-
-              {/* Action Controls in Header */}
-              <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-                {/* Quick WA button */}
-                <a
-                  href={getWhatsAppLink(previewPdfProposal.telepon, previewPdfProposal)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-2xs transition-colors"
-                  title="Hubungi Ketua Tim via WhatsApp"
-                >
-                  <MessageCircle className="w-3.5 h-3.5" />
-                  <span>Hubungi WA</span>
-                </a>
-
-                {/* Quick Email button */}
-                <a
-                  href={getEmailMailto(previewPdfProposal.email, previewPdfProposal)}
-                  className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-2xs transition-colors"
-                  title="Kirim Email ke Kontak Pendaftar"
-                >
-                  <Mail className="w-3.5 h-3.5" />
-                  <span>Kirim Email</span>
-                </a>
-
-                {/* Open In New Tab */}
-                {previewBlobUrl && (
-                  <a
-                    href={previewBlobUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 rounded-lg text-xs font-medium transition-colors"
-                    title="Buka pratinjau di tab baru peramban"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Tab Baru</span>
-                  </a>
-                )}
-
-                {/* Download button */}
-                <button
-                  type="button"
-                  onClick={() => handleDownloadProposal(previewPdfProposal)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 rounded-lg text-xs font-medium transition-colors cursor-pointer"
-                  title="Unduh berkas fisik"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Unduh</span>
-                </button>
-
-                {/* Close button */}
-                <button
-                  type="button"
-                  onClick={() => setPreviewPdfProposal(null)}
-                  className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer ml-1"
-                  title="Tutup Pratinjau (Esc)"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Pop-up Body: PDF Iframe / Viewer */}
-            <div className="relative flex-1 w-full h-full bg-gray-100 flex flex-col overflow-hidden">
-              {(() => {
-                const fileName = (previewPdfProposal.nama_file || previewPdfProposal.file_path || '').toLowerCase();
-                const isDoc = fileName.endsWith('.doc') || fileName.endsWith('.docx');
-
-                if (isDoc) {
-                  return (
-                    <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-4 max-w-md mx-auto">
-                      <div className="w-16 h-16 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center">
-                        <FileText className="w-8 h-8" />
-                      </div>
-                      <div>
-                        <h4 className="text-base font-bold text-gray-900">Berkas Microsoft Word (.doc/.docx)</h4>
-                        <p className="text-xs text-gray-600 mt-1 leading-relaxed">
-                          Dokumen berformat Word tidak dapat dipratinjau langsung di peramban web tanpa pengaya. Anda dapat mengunduh berkas ini langsung ke komputer atau membukanya di Microsoft Office / Google Docs.
-                        </p>
-                      </div>
-                      <div className="flex gap-2.5 pt-2">
-                        <button
-                          type="button"
-                          onClick={() => handleDownloadProposal(previewPdfProposal)}
-                          className="flex items-center gap-1.5 bg-[#063F35] hover:bg-[#084f43] text-[#F4B91F] px-4 py-2 rounded-xl text-xs font-bold shadow-sm transition-all cursor-pointer"
-                        >
-                          <Download className="w-4 h-4" />
-                          <span>Unduh Dokumen Sekarang</span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                }
-
-                if (previewBlobLoading) {
-                  return (
-                    <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-xs text-gray-500">
-                      Memuat pratinjau dokumen PDF secara aman...
-                    </div>
-                  );
-                }
-
-                if (previewBlobError || !previewBlobUrl) {
-                  return (
-                    <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-3">
-                      <p className="text-xs text-rose-600 font-semibold">
-                        {previewBlobError || 'Pratinjau PDF belum tersedia.'}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => handleDownloadProposal(previewPdfProposal)}
-                        className="flex items-center gap-1.5 bg-[#063F35] hover:bg-[#084f43] text-[#F4B91F] px-4 py-2 rounded-xl text-xs font-bold shadow-sm transition-all cursor-pointer"
-                      >
-                        <Download className="w-4 h-4" />
-                        <span>Unduh Dokumen</span>
-                      </button>
-                    </div>
-                  );
-                }
-
-                return (
-                  <div className="w-full h-full flex flex-col bg-gray-100">
-                    <iframe
-                      src={`${previewBlobUrl}#toolbar=1&navpanes=0`}
-                      title={previewPdfProposal.nama_file || 'Pratinjau Proposal PDF'}
-                      className="w-full h-full flex-1 border-0"
-                    />
-                  </div>
-                );
-              })()}
-            </div>
-
-            {/* Catatan Reviewer dalam Pratinjau PDF */}
-            <div className="px-4 sm:px-6 py-2 bg-amber-50/90 border-t border-amber-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 text-xs">
-              <div className="flex items-center gap-1.5 font-bold text-amber-900 flex-shrink-0">
-                <FileText className="w-3.5 h-3.5 text-amber-700" />
-                <span>Catatan Reviewer:</span>
-              </div>
-              <input
-                type="text"
-                value={adminNoteInput}
-                onChange={(e) => setAdminNoteInput(e.target.value)}
-                placeholder="Tulis catatan tindak lanjut administratif untuk pendaftaran ini (hanya dapat dibaca admin)..."
-                className="flex-1 bg-white border border-amber-300 rounded-lg px-3 py-1 text-xs text-gray-800 focus:outline-none focus:border-amber-500 placeholder:text-gray-400"
-              />
-              <button
-                type="button"
-                onClick={() => handleSaveAdminNote(previewPdfProposal.id)}
-                disabled={isSavingNote}
-                className="flex items-center justify-center gap-1.5 px-3 py-1 bg-[#063F35] hover:bg-[#084f43] text-[#F4B91F] font-bold rounded-lg text-[11px] cursor-pointer flex-shrink-0 transition-all active:scale-95 disabled:opacity-50"
-              >
-                <Save className="w-3 h-3" />
-                <span>{isSavingNote ? 'Menyimpan...' : 'Simpan Catatan'}</span>
-              </button>
-            </div>
-
-            {/* Pop-up Footer: Quick Summary & Status Changer */}
-            <div className="px-4 sm:px-6 py-2.5 bg-gray-50 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3 text-xs text-gray-600 flex-shrink-0">
-              <div className="flex items-center gap-3">
-                <span className="font-semibold text-gray-700">Status Proposal:</span>
-                {getStatusBadge(previewPdfProposal.status)}
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] text-gray-500 hidden sm:inline">Ubah Status:</span>
-                {['Menunggu', 'Ditinjau', 'Diterima', 'Ditolak'].map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    onClick={() => handleStatusChange(previewPdfProposal.id, st)}
-                    disabled={previewPdfProposal.status === st}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
-                      previewPdfProposal.status === st
-                        ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                        : st === 'Diterima'
-                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                        : st === 'Ditinjau'
-                        ? 'bg-sky-600 hover:bg-sky-700 text-white'
-                        : st === 'Ditolak'
-                        ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                        : 'bg-amber-500 hover:bg-amber-600 text-white'
-                    }`}
-                  >
-                    {st}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setPreviewPdfProposal(null)}
-                  className="ml-2 px-3 py-1 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-md text-[11px] font-bold cursor-pointer transition-colors"
-                >
-                  Tutup
-                </button>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      )}
-
-      {/* ─────────────────────────────────────────────────────────────
-          MODAL: Konfirmasi Hapus Data
-      ───────────────────────────────────────────────────────────── */}
-      {deleteConfirmId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
-          <div className="bg-white rounded-xl shadow-2xl p-6 max-w-sm w-full text-center space-y-4">
-            <div className="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto">
-              <Trash2 className="w-6 h-6" />
-            </div>
-            <h4 className="text-base font-bold text-gray-900">Hapus Data Pendaftaran?</h4>
-            <p className="text-xs text-gray-600">
-              Tindakan ini akan menghapus data pendaftaran dan file proposal secara permanen dari server dan database.
-            </p>
-            <div className="flex gap-2 justify-center pt-2">
-              <button
-                type="button"
-                onClick={() => setDeleteConfirmId(null)}
-                className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-xs font-semibold"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDelete(deleteConfirmId)}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold"
-              >
-                Ya, Hapus
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ─────────────────────────────────────────────────────────────
-          MODAL: Generate / Kelola Akun Tim
-      ───────────────────────────────────────────────────────────── */}
-      {teamModalProposal && (
-        <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in"
-          onClick={() => setTeamModalProposal(null)}
-        >
-          <div 
-            className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-gray-200"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between pb-3 border-b border-gray-100">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-amber-50 text-amber-700 rounded-xl">
-                  <Key className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-[#063F35]">Akun Portal Tim Penanaman</h3>
-                  <p className="text-xs text-gray-500">{teamModalProposal.nama_tim}</p>
-                </div>
-              </div>
-              <button 
-                onClick={() => setTeamModalProposal(null)}
-                className="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 font-bold"
-              >
-                ✕
-              </button>
-            </div>
-
-            {generatingAccount ? (
-              <div className="py-8 text-center space-y-2">
-                <RefreshCw className="w-6 h-6 animate-spin text-emerald-600 mx-auto" />
-                <p className="text-xs text-gray-600">Menyiapkan kredensial akun tim...</p>
-              </div>
-            ) : generatedAccount ? (
-              <div className="space-y-4 text-xs">
-                <div className="bg-emerald-50/70 p-4 rounded-xl border border-emerald-200 space-y-2.5">
-                  <div>
-                    <span className="text-[10px] text-gray-500 uppercase font-bold block">Tautan Portal Tim:</span>
-                    <a 
-                      href={`${window.location.origin}/#tim`} 
-                      target="_blank" 
-                      rel="noreferrer"
-                      className="font-mono text-xs text-emerald-800 hover:text-emerald-950 font-bold underline flex items-center gap-1"
-                    >
-                      <span>{window.location.origin}/#tim</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 pt-1 border-t border-emerald-200/60 font-mono">
-                    <div>
-                      <span className="text-[10px] text-gray-500 uppercase font-bold block">Username:</span>
-                      <span className="text-sm font-black text-gray-900">{generatedAccount.username}</span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] text-gray-500 uppercase font-bold block">Kata Sandi:</span>
-                      <span className="text-sm font-black text-emerald-700">{generatedAccount.plainPassword}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* WhatsApp Message Preview */}
-                <div className="space-y-1">
-                  <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">
-                    Pratinjau Pesan WhatsApp (Energik &amp; Natural):
-                  </span>
-                  <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl font-mono text-[11px] text-gray-700 max-h-40 overflow-y-auto whitespace-pre-wrap leading-relaxed select-all">
-                    {generatedAccount.waMessage}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(generatedAccount.waMessage || `Username: ${generatedAccount.username}\nPassword: ${generatedAccount.plainPassword}`);
-                      setCopiedAccount(true);
-                      setTimeout(() => setCopiedAccount(false), 3000);
-                    }}
-                    className="flex-1 py-2.5 px-3 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    {copiedAccount ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-                    <span>{copiedAccount ? 'Pesan Tersalin!' : 'Salin Pesan WA'}</span>
-                  </button>
-
-                  <a
-                    href={generatedAccount.waLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex-1 py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center justify-center gap-1.5 shadow-sm transition-colors text-center"
-                  >
-                    <MessageCircle className="w-4 h-4 text-[#F4B91F]" />
-                    <span>Kirim ke WA</span>
-                  </a>
-                </div>
-              </div>
-            ) : null}
-          </div>
-        </div>
-      )}
 
       {/* MODAL: Fullsize Curation Photo Viewer */}
       {previewCurPhoto && (

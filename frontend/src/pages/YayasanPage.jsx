@@ -13,6 +13,7 @@ import watermark2 from '../assets/watermark2.png';
 import watermark3 from '../assets/watermark3.png';
 import watermark4 from '../assets/watermark4.png';
 import festivalLogo from '../assets/LogoFestival.png';
+import { useFitZoom, fitZoomStyle } from '../utils/useFitZoom';
 
 // ── Custom brand SVG icons (not in lucide-react v1.48) ────────────────────────
 const InstagramIcon = ({ size = 16, ...p }) => (
@@ -125,7 +126,7 @@ function Navbar({ onNavigateTo }) {
   };
 
   return (
-    <div className="fixed top-5 inset-x-0 mx-auto max-w-6xl z-50 px-4">
+    <div className="fixed top-5 inset-x-0 mx-auto fit-container z-50 px-4">
       <motion.nav
         initial={{ opacity: 0, y: -24 }} animate={{ opacity: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 80, damping: 20 }}
@@ -576,7 +577,7 @@ function FthLogoEnvelopingFrame() {
 // ═══════════════════════════════════════════════════════════════════════════════
 function HeroSection({ onNavigateTo }) {
   return (
-    <section className="relative flex items-center overflow-visible pt-24 pb-6 lg:pt-24 lg:pb-8"
+    <section className="hero-fit relative flex items-center overflow-visible pt-24 pb-6 lg:pt-24 lg:pb-8"
       style={{ background: C.bgCream }}>
       <WatermarkPattern opacity={0.34} />
 
@@ -596,7 +597,7 @@ function HeroSection({ onNavigateTo }) {
         height={1264}
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 left-0 z-[1] w-[110px] sm:w-[165px] lg:w-[195px] xl:w-[250px] 2xl:w-[295px] h-auto object-contain object-left-bottom select-none opacity-65 sm:opacity-75 lg:opacity-80"
+        className="pointer-events-none absolute bottom-0 left-0 z-[1] w-[110px] sm:w-[150px] lg:w-[175px] xl:w-[200px] 2xl:w-[260px] h-auto object-contain object-left-bottom select-none opacity-65 sm:opacity-75 lg:opacity-80 -translate-x-[18%]"
       />
 
       {/* Top-right balanced HD botanical fern framing (rotated 180deg to mirror bottom-left) */}
@@ -612,8 +613,8 @@ function HeroSection({ onNavigateTo }) {
 
       <FlyingDryLeaves />
 
-      <div className="relative z-20 max-w-6xl mx-auto px-4 sm:px-6 w-full overflow-visible">
-        <div className="grid grid-cols-1 lg:grid-cols-2 items-center gap-8 overflow-visible">
+      <div className="relative z-20 fit-container mx-auto px-4 sm:px-6 w-full overflow-visible">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] items-center gap-8 xl:gap-12 overflow-visible">
 
           {/* ── Left Column: Vertikal terpusat dengan lereng kanan, tanpa ruang kosong berlebih ── */}
           <div className="relative z-20 flex flex-col">
@@ -626,10 +627,10 @@ function HeroSection({ onNavigateTo }) {
 
             <FadeIn delay={0.2} className="relative z-20">
               <h1 className="mt-4 font-black tracking-tight" style={{ color: C.forest }}>
-                <span className="block text-3xl sm:text-4xl lg:text-[2.45rem] xl:text-[2.75rem] leading-[1.12] sm:whitespace-nowrap">
+                <span className="block text-3xl sm:text-4xl lg:text-[2.6rem] xl:text-[3.1rem] leading-[1.12] sm:whitespace-nowrap">
                   Halo! Kami
                 </span>
-                <span className="relative inline-block text-4xl sm:text-5xl lg:text-[2.75rem] xl:text-[3.15rem] leading-[1.1] mt-0.5">
+                <span className="relative inline-block text-4xl sm:text-5xl lg:text-[3rem] xl:text-[3.6rem] leading-[1.1] mt-0.5">
                   <span className="relative z-10">Galapagos.</span>
                   <svg className="absolute -bottom-1 left-0 w-full" viewBox="0 0 200 12" fill="none">
                     <path d="M4 8 Q50 2 100 7 Q150 12 196 5"
@@ -640,7 +641,7 @@ function HeroSection({ onNavigateTo }) {
             </FadeIn>
 
             <FadeIn delay={0.3} className="relative z-20">
-              <p className="mt-4 text-base sm:text-[17px] leading-relaxed max-w-xl" style={{ color: C.brown }}>
+              <p className="mt-4 text-base sm:text-[17px] xl:text-[19px] leading-relaxed max-w-xl xl:max-w-2xl" style={{ color: C.brown }}>
                 Berawal dari sekumpulan kawan pecinta alam di Padang yang hobi mendaki gunung, kini kami bergerak
                 bersama warga menjaga hutan hulu sungai, merawat lingkungan, dan bersiaga menghadapi bencana.
               </p>
@@ -665,10 +666,10 @@ function HeroSection({ onNavigateTo }) {
                 </div>
 
                 <div className="flex items-center gap-6">
-                  {[['38+','Tahun Berdiri'],['500+','Kawan Relawan']].map(([v,l]) => (
+                  {[['40','Tahun Berdiri'],['500+','Kawan Relawan']].map(([v,l]) => (
                     <div key={l} className="flex flex-col leading-tight">
-                      <span className="text-xl sm:text-2xl font-black" style={{ color: C.yellow }}>{v}</span>
-                      <span className="text-xs font-medium" style={{ color: C.brown }}>{l}</span>
+                      <span className="text-xl sm:text-2xl xl:text-3xl font-black" style={{ color: C.yellow }}>{v}</span>
+                      <span className="text-xs xl:text-sm font-medium" style={{ color: C.brown }}>{l}</span>
                     </div>
                   ))}
                 </div>
@@ -848,7 +849,7 @@ function BentoExplorer({ onNavigateTo }) {
 
   return (
     <section className="py-16 relative" style={{ background: C.bgCream }}>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+      <div className="fit-container mx-auto px-4 sm:px-6">
         <FadeIn>
           <div className="text-center mb-10">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold mb-3"
@@ -1002,7 +1003,7 @@ function StorySection() {
   return (
     <section id="cerita" className="scroll-mt-28 py-24 relative overflow-hidden" style={{ background: C.bgDark }}>
       <WatermarkPattern opacity={0.3} />
-      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6">
+      <div className="relative z-10 fit-container mx-auto px-4 sm:px-6">
         <FadeIn>
           <div className="text-center mb-16">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold mb-4"
@@ -1066,13 +1067,13 @@ function StorySection() {
 // ═══════════════════════════════════════════════════════════════════════════════
 function ImpactSection() {
   const stats = [
-    { value: '38+',     unit: 'Tahun',   desc: 'Mengabdi & Menjaga Alam (Sejak 1986)' },
+    { value: '40',      unit: 'Tahun',   desc: 'Mengabdi & Menjaga Alam (Sejak 1986)' },
     { value: '500+',    unit: 'Orang',   desc: 'Kawan Relawan & Siswa Tanggap Bencana' },
     { value: 'Puluhan', unit: 'Nagari',  desc: 'Komunitas Lokal Diberdayakan' },
   ];
   return (
     <section id="dampak" className="scroll-mt-28 py-24 px-4 sm:px-6" style={{ background: C.bgCream }}>
-      <div className="max-w-6xl mx-auto">
+      <div className="fit-container mx-auto">
         <FadeIn>
           <div className="relative overflow-hidden p-10 md:p-16"
             style={{ background: C.forest, borderRadius: '2.5rem' }}>
@@ -1126,7 +1127,7 @@ function ProgramsSection({ onNavigateTo }) {
   ];
   return (
     <section id="ruang-gerak" className="scroll-mt-28 py-24 relative overflow-hidden" style={{ background: C.bgDark }}>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+      <div className="fit-container mx-auto px-4 sm:px-6">
         <FadeIn>
           <div className="text-center mb-14">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold mb-4"
@@ -1213,7 +1214,7 @@ function CommunitySection() {
         <div style={{ background: C.forest, borderTopLeftRadius: '3rem', borderTopRightRadius: '3rem', height: '4rem' }} />
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-16 pt-6">
+      <div className="fit-container mx-auto px-4 sm:px-6 pb-16 pt-6">
         {/* ── Header ── */}
         <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 mb-4">
           <FadeIn>
@@ -1415,7 +1416,7 @@ function NewsSection() {
   ];
   return (
     <section id="kabar" className="scroll-mt-28 py-24 relative overflow-hidden" style={{ background: C.bgDark }}>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+      <div className="fit-container mx-auto px-4 sm:px-6">
         <FadeIn>
           <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 mb-14">
             <div>
@@ -1483,7 +1484,7 @@ function YayasanFooter({ onNavigateTo }) {
       <div style={{ background: C.bgDark }}>
         <div style={{ background: C.forest, borderTopLeftRadius: '3rem', borderTopRightRadius: '3rem', height: '4rem' }} />
       </div>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-16 pb-10">
+      <div className="fit-container mx-auto px-4 sm:px-6 pt-16 pb-10">
         <FadeIn>
           <h2 className="text-4xl sm:text-6xl font-black tracking-tight mb-14 leading-tight"
             style={{ color: C.yellow }}>
@@ -1586,9 +1587,12 @@ function YayasanFooter({ onNavigateTo }) {
 // ═══════════════════════════════════════════════════════════════════════════════
 // MAIN EXPORT
 // ═══════════════════════════════════════════════════════════════════════════════
+export { WatermarkPattern, FadeIn };
+
 export default function YayasanPage({ onNavigateTo }) {
+  const zoom = useFitZoom();
   return (
-    <div className="overflow-x-clip" style={{ background: C.bgCream, fontFamily: "'Plus Jakarta Sans','Inter',system-ui,sans-serif" }}>
+    <div className="overflow-x-clip" style={{ background: C.bgCream, fontFamily: "'Plus Jakarta Sans','Inter',system-ui,sans-serif", ...fitZoomStyle(zoom) }}>
       <Navbar onNavigateTo={onNavigateTo} />
       <HeroSection onNavigateTo={onNavigateTo} />
       <MarqueeBanner />

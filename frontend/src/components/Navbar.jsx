@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Sprout, Menu, X, Lock } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-export default function Navbar({ activePage, setActivePage, onOpenProposal }) {
+export default function Navbar({ activePage, setActivePage }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const navItems = [
@@ -13,7 +13,6 @@ export default function Navbar({ activePage, setActivePage, onOpenProposal }) {
 
   const handleNavClick = (id) => {
     setActivePage(id);
-    window.location.hash = id;
     setIsMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -79,7 +78,7 @@ export default function Navbar({ activePage, setActivePage, onOpenProposal }) {
             <button
               onClick={() => handleNavClick('tim')}
               className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-emerald-900/60 hover:bg-emerald-800 border border-emerald-400/30 text-emerald-100 transition-all duration-200 cursor-pointer"
-              title="Portal Khusus 10 Tim Penanam"
+              title="Portal Khusus Kelompok Peserta"
             >
               <Sprout className="w-4 h-4 text-[#F4B91F]" />
               <span className="hidden lg:inline">Portal Tim</span>
@@ -95,13 +94,6 @@ export default function Navbar({ activePage, setActivePage, onOpenProposal }) {
               <span className="hidden sm:inline">Admin</span>
             </button>
 
-            {/* Desktop CTA with micro-interaction */}
-            <button
-              onClick={onOpenProposal}
-              className="hidden sm:flex items-center justify-center bg-[#F4B91F] hover:bg-[#e3a918] text-[#063F35] px-5 py-2.5 rounded-lg font-bold text-sm transition-all duration-300 ease-in-out hover:-translate-y-1 hover:shadow-lg hover:shadow-brand-yellow/30 active:scale-95 cursor-pointer"
-            >
-              Ajukan Proposal
-            </button>
 
             {/* Mobile hamburger toggle */}
             <button
@@ -196,22 +188,6 @@ export default function Navbar({ activePage, setActivePage, onOpenProposal }) {
                 </motion.button>
               </nav>
 
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.25, duration: 0.25, ease: 'easeOut' }}
-                className="pt-2 px-4"
-              >
-                <button
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    onOpenProposal();
-                  }}
-                  className="w-full bg-[#F4B91F] text-[#063F35] px-5 py-3 rounded-lg font-bold text-sm transition-all duration-300 ease-in-out hover:-translate-y-1 hover:shadow-lg hover:shadow-brand-yellow/30 active:scale-95 cursor-pointer"
-                >
-                  Ajukan Proposal
-                </button>
-              </motion.div>
             </div>
           </motion.div>
         )}

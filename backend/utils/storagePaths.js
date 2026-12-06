@@ -13,6 +13,7 @@ function getTanamUploadDir() {
   return path.join(getUploadRoot(), 'tanam');
 }
 
+// Folder lama berkas proposal (fitur pendaftaran proposal sudah dihapus; hanya dipakai untuk membersihkannya).
 function getProposalsUploadDir() {
   return path.join(getUploadRoot(), 'proposals');
 }
