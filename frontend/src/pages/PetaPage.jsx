@@ -19,21 +19,64 @@ import { getStats, getTanam, getWilayah, getAssetUrl } from '../services/api';
 import { LOCATIONS_DATA } from '../data/mockData';
 import ScrollReveal from '../components/ScrollReveal';
 
-const TREE_TYPES = ['A', 'B', 'C'];
-const TREE_COLORS = {
-  A: '#2a9d8f',
-  B: '#e9c46a',
-  C: '#e4572e',
+// ── Warna & label jenis pohon (satu sumber untuk marker, filter, dan legenda) ──
+// Lima warna pertama mengikuti palet PANDUAN_REPLIKASI_PETA.md.
+const SPECIES_COLORS = {
+  trembesi: '#22C55E',
+  mahoni: '#3B82F6',
+  beringin: '#F97316',
+  gaharu: '#EAB308',
+  'ketapang kencana': '#EF4444',
+  'pohon asli das lokal': '#8B5CF6',
+  // Data lama yang masih memakai kelas A/B/C
+  'kelas a': '#14B8A6',
+  'kelas b': '#EC4899',
+  'kelas c': '#A16207',
 };
-const TREE_SHAPES = {
-  A: 'circle',
-  B: 'square',
-  C: 'triangle',
-};
-const TREE_LABELS = {
-  A: 'Kelas A',
-  B: 'Kelas B',
-  C: 'Kelas C',
+const LEGACY_CLASS_LABELS = { A: 'Kelas A', B: 'Kelas B', C: 'Kelas C' };
+const FALLBACK_COLOR = '#6B7280';
+
+function getTreeLabel(jenis) {
+  const key = String(jenis ?? '').trim();
+  if (!key) return 'Tidak diketahui';
+  // "Trembesi (Albizia saman)" -> "Trembesi"
+  return LEGACY_CLASS_LABELS[key] || key.replace(/\s*\(.*\)\s*$/, '') || key;
+}
+
+function getTreeColor(jenis) {
+  return SPECIES_COLORS[getTreeLabel(jenis).toLowerCase()] || FALLBACK_COLOR;
+}
+
+// ── Konfigurasi peta (bagian 7 panduan, disesuaikan ke Kec. Pauh & Kuranji) ──
+const DEFAULT_CENTER = [-0.9065, 100.4355];
+const DEFAULT_ZOOM = 13;
+// Zoom 11 agar seluruh batas Kec. Pauh + Kuranji (±21 × 18 km) muat di layar
+const MIN_ZOOM = 11;
+const MAX_ZOOM = 19;
+// Bounding box kedua kecamatan (lng 100.371–100.564, lat -0.951 – -0.789) + margin
+const MAX_BOUNDS = [
+  [-0.99, 100.33],
+  [-0.75, 100.61],
+];
+
+const BOUNDARY_STYLE = { color: '#15803D', weight: 2, fillColor: '#22C55E', fillOpacity: 0.12 };
+const BOUNDARY_DIM_STYLE = { color: '#9ca3af', weight: 1, fillColor: '#d1d5db', fillOpacity: 0.04 };
+
+function markerStyle(jenis) {
+  const color = getTreeColor(jenis);
+  return { radius: 6, color, fillColor: color, fillOpacity: 0.9, weight: 1 };
+}
+
+const SELECTED_MARKER_STYLE = { radius: 10, color: '#059669', weight: 3, fillOpacity: 1 };
+const HIGHLIGHT_STYLE = {
+  radius: 14,
+  color: '#059669',
+  fillColor: '#10b981',
+  fillOpacity: 0.3,
+  weight: 2,
+  dashArray: '4',
+  className: 'highlight-pulse',
+  interactive: false,
 };
 
 const BASEMAP_OPTIONS = [
@@ -71,17 +114,6 @@ const BASEMAP_OPTIONS = [
   },
 ];
 
-function markerIcon(treeClass) {
-  const color = TREE_COLORS[treeClass] || '#2E8068';
-  const shape = TREE_SHAPES[treeClass] || 'circle';
-  return L.divIcon({
-    className: 'webgis-marker-icon',
-    html: `<span class="webgis-marker webgis-marker-${shape}" style="--marker-color:${color}"></span>`,
-    iconSize: [18, 18],
-    iconAnchor: [9, 9],
-  });
-}
-
 function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -92,9 +124,8 @@ function escapeHtml(value) {
 }
 
 function createPointPopupHtml(p) {
-  const treeLabel = escapeHtml(TREE_LABELS[p.jenis_pohon] || p.jenis_pohon || 'Kelas A');
-  const treeClass = escapeHtml(p.jenis_pohon || 'A');
-  const treeColor = TREE_COLORS[p.jenis_pohon] || '#2E8068';
+  const treeLabel = escapeHtml(getTreeLabel(p.jenis_pohon));
+  const treeColor = getTreeColor(p.jenis_pohon);
   const beforeUrl = escapeHtml(getAssetUrl(p.foto_before_url));
   const afterUrl = p.foto_after_url ? escapeHtml(getAssetUrl(p.foto_after_url)) : '';
   const pointIdLabel = escapeHtml(String(p.id ?? '').padStart(3, '0'));
@@ -107,7 +138,7 @@ function createPointPopupHtml(p) {
     <div style="font-family: system-ui, -apple-system, sans-serif; padding: 4px 2px; min-width: 210px; max-width: 250px; color: #1e293b;">
       <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px;">
         <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; background: ${treeColor}20; color: ${treeColor}; padding: 2px 6px; border-radius: 4px;">
-          Kelas ${treeClass} · ${treeLabel}
+          ${treeLabel}
         </span>
         <span style="font-size: 10px; font-weight: 700; color: #94a3b8;">
           #TP-${pointIdLabel}
@@ -171,9 +202,9 @@ function FocusLocation({ location }) {
   const map = useMap();
   useEffect(() => {
     if (location?.coordinates) {
-      map.setView(location.coordinates, 14, { animate: true });
+      map.setView(location.coordinates, 15, { animate: true });
     } else {
-      map.setView([-0.9124, 100.435], 12, { animate: true });
+      map.setView(DEFAULT_CENTER, DEFAULT_ZOOM, { animate: true });
     }
   }, [location, map]);
   return null;
@@ -322,7 +353,7 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
   const [tanam, setTanam] = useState(null);
   const [stats, setStats] = useState(null);
   const [error, setError] = useState('');
-  const [activeBasemap, setActiveBasemap] = useState('google_hybrid');
+  const [activeBasemap, setActiveBasemap] = useState('osm');
   const [legendOpen, setLegendOpen] = useState(true);
   const [previewModalPhoto, setPreviewModalPhoto] = useState(null);
 
@@ -335,8 +366,8 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
   const listContainerRef = useRef(null);
 
   const currentBasemap = BASEMAP_OPTIONS.find((b) => b.id === activeBasemap) || BASEMAP_OPTIONS[0];
-  const defaultCenter = selectedLocation ? selectedLocation.coordinates : [-0.9124, 100.435];
-  const defaultZoom = selectedLocation ? 14 : 12;
+  const defaultCenter = selectedLocation ? selectedLocation.coordinates : DEFAULT_CENTER;
+  const defaultZoom = selectedLocation ? 15 : DEFAULT_ZOOM;
   const selectedArea = LOCATIONS_DATA.find((l) => l.id === selectedAreaId) || null;
 
   useEffect(() => {
@@ -363,7 +394,7 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
         [p.id, p.nama_peserta, p.jenis_pohon, p.lokasi_nama, p.lokasi_id].some((v) =>
           String(v ?? '').toLowerCase().includes(query)
         );
-      const matchesType = filterJenis === 'Semua' || p.jenis_pohon === filterJenis;
+      const matchesType = filterJenis === 'Semua' || getTreeLabel(p.jenis_pohon) === filterJenis;
       const matchesArea =
         !selectedAreaId ||
         String(p.lokasi_id || '').toLowerCase() === String(selectedAreaId).toLowerCase() ||
@@ -373,11 +404,26 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
   }, [filterJenis, searchTerm, selectedAreaId, selectedArea, tanam]);
 
   const filteredData = tanam ? { ...tanam, features: filteredFeatures } : null;
+  const pointsLayerKey = `points-${selectedAreaId}-${filterJenis}-${searchTerm}`;
 
-  // Clear marker layer references on filter change to avoid stale layers
-  useEffect(() => {
-    markerLayersRef.current.clear();
-  }, [selectedAreaId, filterJenis, searchTerm]);
+  // Jenis pohon yang ada di data, untuk filter dan legenda
+  const treeTypes = useMemo(() => {
+    const counts = new Map();
+    for (const f of tanam?.features || []) {
+      const label = getTreeLabel(f.properties.jenis_pohon);
+      counts.set(label, (counts.get(label) || 0) + 1);
+    }
+    return [...counts.entries()]
+      .map(([label, count]) => ({ label, count, color: getTreeColor(label) }))
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  }, [tanam]);
+
+  // Layer marker dibuat ulang saat filter berubah; ref menyimpan layer terbaru per id.
+  // Layer lama yang sudah dilepas dari peta diabaikan lewat hasLayer().
+  const getLiveLayer = (id) => {
+    const layer = markerLayersRef.current.get(id);
+    return layer && mapInstance?.hasLayer(layer) ? layer : null;
+  };
 
   // Two-way Selection Handler: Synchronizes Map, Popup, and List
   const handleSelectPoint = (feature, { fly = true, openPopup = true } = {}) => {
@@ -392,18 +438,34 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
 
     const coords = feature.geometry?.coordinates; // [lng, lat]
     if (coords && mapInstance && fly) {
-      mapInstance.flyTo([coords[1], coords[0]], 15, { animate: true, duration: 0.8 });
+      mapInstance.flyTo([coords[1], coords[0]], 18, { duration: 1.2 });
     }
 
     if (openPopup) {
-      const layer = markerLayersRef.current.get(feature.properties.id);
-      if (layer) {
-        setTimeout(() => {
-          layer.openPopup();
-        }, 320);
-      }
+      setTimeout(() => {
+        getLiveLayer(feature.properties.id)?.openPopup();
+      }, fly ? 1250 : 0);
     }
   };
+
+  // Tandai marker terpilih + lingkaran highlight berdenyut (bagian 10 panduan)
+  useEffect(() => {
+    if (!selectedFeature || !mapInstance) return undefined;
+    const p = selectedFeature.properties;
+    const layer = getLiveLayer(p.id);
+    const coords = selectedFeature.geometry?.coordinates;
+    if (!layer || !coords) return undefined;
+
+    layer.setStyle(SELECTED_MARKER_STYLE);
+    const highlight = L.circleMarker([coords[1], coords[0]], HIGHLIGHT_STYLE).addTo(mapInstance);
+    layer.bringToFront();
+
+    return () => {
+      highlight.remove();
+      layer.setStyle(markerStyle(p.jenis_pohon));
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedFeature, mapInstance, pointsLayerKey]);
 
   // Auto-scroll the Point List to keep active item in view without page scrolling
   useEffect(() => {
@@ -510,15 +572,15 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
             <div className="flex items-center gap-2">
               <Filter className="w-4 h-4 text-[#9ca3af] shrink-0" />
               <select
-                aria-label="Pilih kelas pohon"
+                aria-label="Pilih jenis pohon"
                 value={filterJenis}
                 onChange={(e) => setFilterJenis(e.target.value)}
                 className="w-full border border-[#e5e7eb] rounded-xl px-3 py-2 text-xs sm:text-sm text-[#1a1a1a] focus:outline-none focus:border-[#2E8068] transition-colors bg-white cursor-pointer"
               >
-                <option value="Semua">Semua Kelas Pohon</option>
-                {TREE_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    Kelas {t} ({TREE_LABELS[t]})
+                <option value="Semua">Semua Jenis Pohon</option>
+                {treeTypes.map((t) => (
+                  <option key={t.label} value={t.label}>
+                    {t.label} ({t.count})
                   </option>
                 ))}
               </select>
@@ -566,9 +628,9 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
 
             <div className="bg-white border border-[#e5e7eb] px-3.5 py-2.5 rounded-xl shadow-xs flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">Kelas Indikator</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">Jenis Pohon</span>
                 <span className="text-xs font-bold text-[#063F35] block truncate max-w-[125px]">
-                  {filterJenis === 'Semua' ? 'Semua (A, B, C)' : `Kelas ${filterJenis}`}
+                  {filterJenis === 'Semua' ? `Semua (${treeTypes.length} jenis)` : filterJenis}
                 </span>
               </div>
               <div className="w-8 h-8 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center">
@@ -597,6 +659,10 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
               zoom={defaultZoom}
               scrollWheelZoom={true}
               className="w-full h-full"
+              minZoom={MIN_ZOOM}
+              maxZoom={MAX_ZOOM}
+              maxBounds={MAX_BOUNDS}
+              maxBoundsViscosity={0.9}
             >
               <MapController setMapInstance={setMapInstance} />
 
@@ -613,19 +679,23 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                     key={`wilayah-${selectedAreaId}`}
                     data={wilayah}
                     style={(feature) => {
+                      // Poligon = batas kecamatan; sorot kecamatan tempat lokasi terpilih berada
                       const isMatch =
-                        !selectedAreaId ||
-                        feature.properties.nama_wilayah
-                          ?.toLowerCase()
-                          .includes(selectedArea?.name?.toLowerCase());
-                      return {
-                        color: isMatch ? '#2E8068' : '#9ca3af',
-                        weight: isMatch ? 2 : 1,
-                        fillColor: isMatch ? '#2E8068' : '#d1d5db',
-                        fillOpacity: isMatch ? 0.18 : 0.04,
-                      };
+                        !selectedArea ||
+                        String(feature.properties.kecamatan || '').toLowerCase() ===
+                          String(selectedArea.kecamatan || '').toLowerCase();
+                      return isMatch ? BOUNDARY_STYLE : BOUNDARY_DIM_STYLE;
                     }}
                     onEachFeature={(feature, layer) => {
+                      const w = feature.properties;
+                      layer.bindPopup(
+                        `<div style="font-family: system-ui, sans-serif; min-width: 160px;">
+                          <div style="font-weight: 800; font-size: 13px; color: #063F35;">${escapeHtml(w.nama_wilayah)}</div>
+                          <div style="font-size: 11px; color: #64748b; margin-top: 2px;">Kota Padang</div>
+                          <div style="font-size: 11px; color: #334155; margin-top: 4px;">Luas: <strong>${escapeHtml(Number(w.luas_ha).toLocaleString('id-ID'))} ha</strong></div>
+                        </div>`,
+                        { className: 'custom-webgis-popup' }
+                      );
                       layer.on('click', () => {
                         setSelectedRegion(feature.properties);
                         setSelectedFeature(null);
@@ -640,10 +710,10 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
 
               {filteredData && (
                 <GeoJSON
-                  key={`points-${selectedAreaId}-${filterJenis}-${searchTerm}`}
+                  key={pointsLayerKey}
                   data={filteredData}
                   pointToLayer={(feature, latlng) =>
-                    L.marker(latlng, { icon: markerIcon(feature.properties.jenis_pohon) })
+                    L.circleMarker(latlng, markerStyle(feature.properties.jenis_pohon))
                   }
                   onEachFeature={(feature, layer) => {
                     const p = feature.properties;
@@ -690,7 +760,7 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                 title="Klik untuk menyembunyikan/menampilkan legenda"
               >
                 <div className="text-[10px] uppercase font-bold tracking-wider text-[#6b7280]">
-                  Legenda Kelas
+                  Legenda
                 </div>
                 <span className="text-[10px] text-gray-400 font-bold hover:text-gray-700">
                   {legendOpen ? '▼' : '▲'}
@@ -698,17 +768,22 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
               </div>
               {legendOpen && (
                 <div className="space-y-1.5 pt-2 mt-1.5 border-t border-gray-100 animate-fade-in">
-                  {TREE_TYPES.map((treeClass) => (
-                    <div key={treeClass} className="flex items-center gap-2 text-xs text-[#374151]">
+                  {treeTypes.map((t) => (
+                    <div key={t.label} className="flex items-center gap-2 text-xs text-[#374151]">
                       <span
-                        className={`webgis-marker webgis-marker-${TREE_SHAPES[treeClass]}`}
-                        style={{ '--marker-color': TREE_COLORS[treeClass] }}
+                        className="w-3 h-3 rounded-full shrink-0"
+                        style={{ backgroundColor: t.color, opacity: 0.9 }}
                       />
-                      <span>
-                        {treeClass} · {TREE_LABELS[treeClass]}
-                      </span>
+                      <span>{t.label}</span>
                     </div>
                   ))}
+                  <div className="flex items-center gap-2 text-xs text-[#374151] pt-1">
+                    <span
+                      className="w-3 h-3 shrink-0 border-2"
+                      style={{ borderColor: BOUNDARY_STYLE.color, backgroundColor: 'rgba(34,197,94,0.12)' }}
+                    />
+                    <span>Batas Wilayah</span>
+                  </div>
                 </div>
               )}
             </div>
@@ -775,13 +850,13 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                   <div className="flex items-start justify-between">
                     <div>
                       <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#2E8068] block">
-                        Kawasan Konservasi Terpilih
+                        Batas Kecamatan
                       </span>
                       <h4 className="font-extrabold text-[#063F35] text-base">
                         {selectedRegion.nama_wilayah}
                       </h4>
                       <p className="text-xs text-gray-600 mt-0.5">
-                        Kecamatan {selectedRegion.kecamatan} · Luas {selectedRegion.luas_ha} ha
+                        Kota Padang · Luas {Number(selectedRegion.luas_ha).toLocaleString('id-ID')} ha
                       </p>
                     </div>
                     <button
@@ -793,19 +868,22 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                       <X className="w-4 h-4" />
                     </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const match = LOCATIONS_DATA.find(
-                        (l) => l.name.toLowerCase() === selectedRegion.nama_wilayah.toLowerCase()
-                      );
-                      if (match) setSelectedAreaId(match.id);
-                    }}
-                    className="w-full py-1.5 px-3 bg-[#063F35] text-white hover:bg-[#2E8068] text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
-                  >
-                    <Filter className="w-3.5 h-3.5 text-[#F4B91F]" />
-                    Filter Titik Hanya di {selectedRegion.nama_wilayah}
-                  </button>
+                  {/* Lokasi tanam yang berada di kecamatan ini */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {LOCATIONS_DATA.filter(
+                      (l) => l.kecamatan.toLowerCase() === String(selectedRegion.kecamatan || '').toLowerCase()
+                    ).map((l) => (
+                      <button
+                        key={l.id}
+                        type="button"
+                        onClick={() => setSelectedAreaId(l.id)}
+                        className="py-1.5 px-3 bg-[#063F35] text-white hover:bg-[#2E8068] text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+                      >
+                        <Filter className="w-3.5 h-3.5 text-[#F4B91F]" />
+                        {l.name}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
 
@@ -822,9 +900,9 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                       <div className="flex items-center gap-1.5">
                         <span
                           className="text-[10px] px-1.5 py-0.5 rounded font-extrabold text-white shrink-0"
-                          style={{ backgroundColor: TREE_COLORS[selectedFeature.properties.jenis_pohon] }}
+                          style={{ backgroundColor: getTreeColor(selectedFeature.properties.jenis_pohon) }}
                         >
-                          Kelas {selectedFeature.properties.jenis_pohon}
+                          {getTreeLabel(selectedFeature.properties.jenis_pohon)}
                         </span>
                         <span className="text-xs font-bold text-gray-500">
                           #TP-{String(selectedFeature.properties.id).padStart(3, '0')}
@@ -964,9 +1042,9 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                               </span>
                               <span
                                 className="text-[10px] px-2 py-0.5 rounded font-bold text-white shrink-0 shadow-2xs"
-                                style={{ backgroundColor: TREE_COLORS[p.jenis_pohon] }}
+                                style={{ backgroundColor: getTreeColor(p.jenis_pohon) }}
                               >
-                                {p.jenis_pohon}
+                                {getTreeLabel(p.jenis_pohon)}
                               </span>
                             </div>
                             <div className="text-[11px] text-[#6b7280] flex items-center justify-between">

@@ -1,5 +1,74 @@
+const fs = require('fs');
+const path = require('path');
 const pool = require('./db');
 const { hashPassword } = require('./utils/auth');
+
+// Batas kecamatan resmi (BPS, via OCHA COD-AB). Lihat backend/data/README.md.
+const KECAMATAN_GEOJSON_PATH = path.join(__dirname, 'data', 'batas_kecamatan.geojson');
+
+// Kotak placeholder lama yang dulu di-seed; diganti otomatis dengan batas kecamatan
+const LEGACY_BOX_NAMES = ['Batu Busuak', 'Lambung Bukit', 'Gunung Nago', 'Gunung Sarik'];
+
+function ringToWkt(ring) {
+  return `(${ring.map(([lng, lat]) => `${lng} ${lat}`).join(', ')})`;
+}
+
+function geometryToWkt(geometry) {
+  if (geometry.type === 'Polygon') {
+    return `POLYGON(${geometry.coordinates.map(ringToWkt).join(', ')})`;
+  }
+  if (geometry.type === 'MultiPolygon') {
+    return `MULTIPOLYGON(${geometry.coordinates
+      .map((polygon) => `(${polygon.map(ringToWkt).join(', ')})`)
+      .join(', ')})`;
+  }
+  throw new Error(`Tipe geometri ${geometry.type} tidak didukung untuk batas_wilayah`);
+}
+
+async function seedBatasKecamatan() {
+  const [[{ total, legacy }]] = await pool.query(
+    `SELECT COUNT(*) AS total,
+       COALESCE(SUM(nama_wilayah IN (?) AND ST_NumPoints(ST_ExteriorRing(geom)) = 5), 0) AS legacy
+     FROM batas_wilayah`,
+    [LEGACY_BOX_NAMES]
+  );
+
+  const isEmpty = Number(total) === 0;
+  const onlyLegacyBoxes = Number(total) > 0 && Number(total) === Number(legacy);
+  if (!isEmpty && !onlyLegacyBoxes) return;
+
+  if (!fs.existsSync(KECAMATAN_GEOJSON_PATH)) {
+    console.warn('[DB] File batas_kecamatan.geojson tidak ditemukan, batas wilayah tidak di-seed.');
+    return;
+  }
+
+  const collection = JSON.parse(fs.readFileSync(KECAMATAN_GEOJSON_PATH, 'utf8'));
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    if (onlyLegacyBoxes) {
+      await conn.query('DELETE FROM batas_wilayah');
+    }
+    for (const feature of collection.features) {
+      const p = feature.properties;
+      await conn.query(
+        'INSERT INTO batas_wilayah (nama_wilayah, kecamatan, luas_ha, geom) VALUES (?, ?, ?, ST_GeomFromText(?))',
+        [p.nama_wilayah, p.kecamatan, p.luas_ha, geometryToWkt(feature.geometry)]
+      );
+    }
+    await conn.commit();
+    console.log(
+      onlyLegacyBoxes
+        ? `[DB] Kotak wilayah lama diganti dengan ${collection.features.length} batas kecamatan.`
+        : `[DB] ${collection.features.length} batas kecamatan berhasil di-seed.`
+    );
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
 
 async function initDatabase() {
   try {
@@ -66,28 +135,20 @@ async function initDatabase() {
         nama_wilayah VARCHAR(120) NOT NULL,
         kecamatan VARCHAR(80) NOT NULL,
         luas_ha DECIMAL(10, 2) NOT NULL,
-        geom POLYGON NOT NULL,
+        geom GEOMETRY NOT NULL,
         PRIMARY KEY (id),
         SPATIAL INDEX idx_batas_wilayah_geom (geom)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
 
-    const [existingWilayah] = await pool.query('SELECT id FROM batas_wilayah LIMIT 1');
-    if (existingWilayah.length === 0) {
-      const defaultWilayah = [
-        ['Batu Busuak', 'Pauh', 6.8, 'POLYGON((100.4480 -0.9140, 100.4580 -0.9140, 100.4580 -0.9030, 100.4480 -0.9030, 100.4480 -0.9140))'],
-        ['Lambung Bukit', 'Pauh', 6.2, 'POLYGON((100.4360 -0.9220, 100.4460 -0.9220, 100.4460 -0.9120, 100.4360 -0.9120, 100.4360 -0.9220))'],
-        ['Gunung Nago', 'Pauh', 5.9, 'POLYGON((100.4270 -0.9310, 100.4370 -0.9310, 100.4370 -0.9200, 100.4270 -0.9200, 100.4270 -0.9310))'],
-        ['Gunung Sarik', 'Kuranji', 5.6, 'POLYGON((100.4130 -0.8930, 100.4230 -0.8930, 100.4230 -0.8820, 100.4130 -0.8820, 100.4130 -0.8930))'],
-      ];
-      for (const [nama, kecamatan, luas, wkt] of defaultWilayah) {
-        await pool.query(
-          'INSERT INTO batas_wilayah (nama_wilayah, kecamatan, luas_ha, geom) VALUES (?, ?, ?, ST_GeomFromText(?))',
-          [nama, kecamatan, luas, wkt]
-        );
-      }
-      console.log('[DB] 4 Batas wilayah awal berhasil di-seed.');
+    // Batas kecamatan bisa berupa MULTIPOLYGON, jadi kolom POLYGON lama diperluas ke GEOMETRY
+    try {
+      await pool.query('ALTER TABLE batas_wilayah MODIFY COLUMN geom GEOMETRY NOT NULL');
+    } catch (alterErr) {
+      console.warn('[DB] Gagal mengubah kolom batas_wilayah.geom ke GEOMETRY:', alterErr.message);
     }
+
+    await seedBatasKecamatan();
     console.log('[DB] Tabel batas_wilayah siap.');
 
     await pool.query(`

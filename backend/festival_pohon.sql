@@ -10,7 +10,7 @@ CREATE TABLE batas_wilayah (
   nama_wilayah VARCHAR(120) NOT NULL,
   kecamatan VARCHAR(80) NOT NULL,
   luas_ha DECIMAL(10, 2) NOT NULL,
-  geom POLYGON NOT NULL,
+  geom GEOMETRY NOT NULL,
   PRIMARY KEY (id),
   SPATIAL INDEX idx_batas_wilayah_geom (geom)
 ) ENGINE=InnoDB;
@@ -34,15 +34,8 @@ CREATE TABLE titik_tanam (
   INDEX idx_titik_tanam_lokasi (lokasi_id)
 ) ENGINE=InnoDB;
 
-INSERT INTO batas_wilayah (nama_wilayah, kecamatan, luas_ha, geom) VALUES
-('Batu Busuak', 'Pauh', 6.80,
- ST_GeomFromText('POLYGON((100.4480 -0.9140, 100.4580 -0.9140, 100.4580 -0.9030, 100.4480 -0.9030, 100.4480 -0.9140))')),
-('Lambung Bukit', 'Pauh', 6.20,
- ST_GeomFromText('POLYGON((100.4360 -0.9220, 100.4460 -0.9220, 100.4460 -0.9120, 100.4360 -0.9120, 100.4360 -0.9220))')),
-('Gunung Nago', 'Pauh', 5.90,
- ST_GeomFromText('POLYGON((100.4270 -0.9310, 100.4370 -0.9310, 100.4370 -0.9200, 100.4270 -0.9200, 100.4270 -0.9310))')),
-('Gunung Sarik', 'Kuranji', 5.60,
- ST_GeomFromText('POLYGON((100.4130 -0.8930, 100.4230 -0.8930, 100.4230 -0.8820, 100.4130 -0.8820, 100.4130 -0.8930))'));
+-- batas_wilayah sengaja dibiarkan kosong di sini: saat backend start, init_db.js
+-- mengisinya dengan batas Kecamatan Pauh & Kuranji (BPS) dari backend/data/batas_kecamatan.geojson.
 
 DELIMITER //
 CREATE PROCEDURE seed_titik_tanam()
