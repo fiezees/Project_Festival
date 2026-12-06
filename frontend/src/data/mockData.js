@@ -83,22 +83,6 @@ export const TIMELINE_DATA = [
   },
   {
     step: 3,
-    title: "Submit Proposal Peserta",
-    date: "25 Okt - 10 Nov 2026",
-    status: "Pendaftaran",
-    description: "Pendaftaran resmi tim/komunitas/sekolah dan penyerahan proposal rencana aksi penanaman serta komitmen pemeliharaan 6 bulan pasca-tanam.",
-    icon: "FileText"
-  },
-  {
-    step: 4,
-    title: "Konfirmasi Tim Peserta",
-    date: "15 November 2026",
-    status: "Mendatang",
-    description: "Informasi teknis bagi tim peserta serta pendampingan penggunaan WebGIS.",
-    icon: "CheckCircle2"
-  },
-  {
-    step: 5,
     title: "Festival Aksi Tanam Serentak",
     date: "25 - 27 Nov 2026",
     status: "Acara Utama",
@@ -106,7 +90,7 @@ export const TIMELINE_DATA = [
     icon: "Sprout"
   },
   {
-    step: 6,
+    step: 4,
     title: "Pemantauan Kelangsungan Hidup Tanaman",
     date: "01 - 10 Des 2026",
     status: "Mendatang",
@@ -114,7 +98,7 @@ export const TIMELINE_DATA = [
     icon: "MapPin"
   },
   {
-    step: 7,
+    step: 5,
     title: "Publikasi Hasil Pemantauan",
     date: "15 Desember 2026",
     status: "Mendatang",

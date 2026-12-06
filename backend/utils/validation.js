@@ -37,29 +37,6 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Kata sandi wajib diisi').max(200),
 });
 
-const proposalCreateSchema = z.object({
-  nama_tim: z.string().trim().min(2, 'Nama tim minimal 2 karakter').max(150),
-  nama_ketua: z.string().trim().min(2, 'Nama ketua minimal 2 karakter').max(150),
-  email: z.string().trim().email('Format email tidak valid').max(150),
-  telepon: z
-    .string()
-    .trim()
-    .min(6, 'Nomor telepon tidak valid')
-    .max(50)
-    .regex(/^[0-9+\-\s()]+$/, 'Nomor telepon hanya boleh berisi angka dan tanda penghubung'),
-  catatan: z.string().trim().max(2000).optional().default(''),
-});
-
-const proposalStatusSchema = z.object({
-  status: z.enum(['Menunggu', 'Ditinjau', 'Diterima', 'Ditolak']),
-  catatan_admin: z.string().trim().max(2000).nullable().optional(),
-});
-
-const proposalBulkStatusSchema = z.object({
-  ids: z.array(z.coerce.number().int().positive()).min(1).max(200),
-  status: z.enum(['Menunggu', 'Ditinjau', 'Diterima', 'Ditolak']),
-});
-
 const plantingPointSchema = z.object({
   latitude: z.coerce
     .number({ invalid_type_error: 'Latitude wajib berupa angka' })
@@ -77,10 +54,67 @@ const plantingPointSchema = z.object({
   clear_foto_after: z.union([z.boolean(), z.string()]).optional(),
 });
 
-const generateTeamSchema = z.object({
-  proposal_id: z.coerce.number().int().positive('proposal_id tidak valid'),
-  target_pohon: z.coerce.number().int().min(1).max(10000).optional().default(10),
-  custom_password: z.string().max(100).optional().default(''),
+const optionalText = (max) =>
+  z.preprocess(
+    (v) => (typeof v === 'string' ? v.trim() : v),
+    z.string().max(max).nullable().optional(),
+  ).transform((v) => (v ? v : null));
+
+const teamFieldShapes = {
+  nama_tim: z.string().trim().min(2, 'Nama kelompok minimal 2 karakter').max(150),
+  lokasi: optionalText(150),
+  nama_ketua: optionalText(150),
+  telepon: z.preprocess(
+    (v) => (typeof v === 'string' ? v.trim() : v),
+    z.string().max(50)
+      .regex(/^[0-9+\-\s()]*$/, 'Nomor WhatsApp hanya boleh berisi angka dan tanda penghubung')
+      .nullable().optional(),
+  ).transform((v) => (v ? v : null)),
+  target_pohon: z.coerce.number().int().min(1, 'Target pohon minimal 1').max(60000),
+  catatan: optionalText(2000),
+  anggota: z
+    .array(z.string().trim().min(1).max(120))
+    .max(200, 'Maksimal 200 anggota per kelompok'),
+};
+
+const teamFieldsSchema = z.object({
+  ...teamFieldShapes,
+  target_pohon: teamFieldShapes.target_pohon.optional().default(10),
+  anggota: teamFieldShapes.anggota.optional().default([]),
+});
+
+const teamCreateSchema = teamFieldsSchema.extend({
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9._-]{4,60}$/, 'Username 4-60 karakter: huruf kecil, angka, titik, minus, atau garis bawah')
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  password: z
+    .string()
+    .min(6, 'Kata sandi minimal 6 karakter')
+    .max(100)
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+});
+
+// PATCH semantics: only the fields that are sent are changed (no defaults here).
+const teamUpdateSchema = z.object(teamFieldShapes).partial().extend({
+  is_active: z.union([z.boolean(), z.number(), z.string()]).optional(),
+});
+
+const teamBulkCreateSchema = z.object({
+  teams: z.array(teamCreateSchema).min(1, 'Tidak ada kelompok untuk didaftarkan').max(100),
+});
+
+const teamResetPasswordSchema = z.object({
+  password: z
+    .string()
+    .min(6, 'Kata sandi minimal 6 karakter')
+    .max(100)
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
 });
 
 const verifyPointSchema = z.object({
@@ -107,11 +141,11 @@ module.exports = {
   sanitizeArticleContent,
   parsePositiveInt,
   loginSchema,
-  proposalCreateSchema,
-  proposalStatusSchema,
-  proposalBulkStatusSchema,
   plantingPointSchema,
-  generateTeamSchema,
+  teamCreateSchema,
+  teamUpdateSchema,
+  teamBulkCreateSchema,
+  teamResetPasswordSchema,
   verifyPointSchema,
   beritaCreateSchema,
   beritaUpdateSchema,

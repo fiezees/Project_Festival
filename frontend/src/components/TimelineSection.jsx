@@ -1,18 +1,17 @@
 import React from 'react';
-import { Calendar, CheckCircle2, Users, Megaphone, FileText, Sprout, MapPin, ArrowRight } from 'lucide-react';
+import { Calendar, CheckCircle2, Users, Megaphone, Sprout, MapPin } from 'lucide-react';
 import { TIMELINE_DATA } from '../data/mockData';
 import ScrollReveal from './ScrollReveal';
 
 const iconMap = {
   Users: Users,
   Megaphone: Megaphone,
-  FileText: FileText,
   CheckCircle2: CheckCircle2,
   Sprout: Sprout,
   MapPin: MapPin
 };
 
-export default function TimelineSection({ onOpenProposal }) {
+export default function TimelineSection() {
   return (
     <section id="timeline-section" className="py-16 lg:py-24 bg-white text-[#1a1a1a] relative border-t border-[#e5e7eb]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
@@ -75,20 +74,6 @@ export default function TimelineSection({ onOpenProposal }) {
                       <p className="mt-3 text-[#374151] text-sm leading-relaxed">
                         {item.description}
                       </p>
-
-                      {/* Special CTA for Submit Proposal Step */}
-                      {item.step === 3 && (
-                        <div className="mt-6 pt-4 border-t border-[#e5e7eb] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <span className="text-sm text-[#374151] font-medium">Pendaftaran dibuka untuk umum</span>
-                          <button
-                            onClick={onOpenProposal}
-                            className="bg-[#F4B91F] hover:bg-[#F4B91F]/90 text-[#063F35] font-semibold px-4 py-2 rounded-lg text-sm flex items-center justify-center gap-1.5 transition-all duration-300 ease-in-out hover:-translate-y-1 hover:shadow-lg hover:shadow-brand-yellow/30 active:scale-95 cursor-pointer w-full sm:w-auto"
-                          >
-                            <span>Daftar Sekarang</span>
-                            <ArrowRight className="w-4 h-4" />
-                          </button>
-                        </div>
-                      )}
 
                     </div>
                   </div>

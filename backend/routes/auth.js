@@ -5,6 +5,7 @@ const { requireAdminAuth } = require('../middleware/auth');
 const { loginRateLimiter } = require('../middleware/rateLimiters');
 const { loginSchema } = require('../utils/validation');
 const { performDatabaseBackup, listBackups } = require('../utils/backupService');
+const { isDbUnavailable, DB_UNAVAILABLE_MESSAGE } = require('../utils/dbErrors');
 
 const router = express.Router();
 
@@ -56,6 +57,9 @@ router.post('/login', loginRateLimiter, async (req, res) => {
     });
   } catch (error) {
     console.error('POST /api/admin/login failed:', error);
+    if (isDbUnavailable(error)) {
+      return res.status(503).json({ error: DB_UNAVAILABLE_MESSAGE });
+    }
     return res.status(500).json({ error: 'Terjadi kesalahan saat memproses login admin' });
   }
 });

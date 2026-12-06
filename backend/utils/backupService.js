@@ -92,7 +92,7 @@ async function performDatabaseBackup() {
     const tableKey = Object.keys(tableRows[0] || {})[0];
     const allTables = tableRows.map((r) => r[tableKey]);
 
-    const preferredOrder = ['batas_wilayah', 'titik_tanam', 'proposals', 'admin_users'];
+    const preferredOrder = ['batas_wilayah', 'tim_users', 'tim_anggota', 'titik_tanam', 'admin_users'];
     const tables = [
       ...preferredOrder.filter((t) => allTables.includes(t)),
       ...allTables.filter((t) => !preferredOrder.includes(t)),

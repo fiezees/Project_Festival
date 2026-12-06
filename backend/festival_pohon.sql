@@ -105,27 +105,39 @@ DROP PROCEDURE seed_titik_tanam;
 
 
 -- --------------------------------------------------------
--- Tabel Pendaftaran & Upload Proposal Festival
+-- Tabel Akun Kelompok / Tim Peserta (didaftarkan oleh admin)
 -- --------------------------------------------------------
-CREATE TABLE IF NOT EXISTS pendaftaran_proposal (
+CREATE TABLE IF NOT EXISTS tim_users (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  nomor_registrasi VARCHAR(50) NOT NULL UNIQUE,
+  username VARCHAR(60) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  salt VARCHAR(64) NOT NULL,
   nama_tim VARCHAR(150) NOT NULL,
-  nama_ketua VARCHAR(150) NOT NULL,
-  email VARCHAR(150) NOT NULL,
-  telepon VARCHAR(50) NOT NULL,
-  nama_file VARCHAR(255) NULL,
-  file_path VARCHAR(255) NULL,
-  file_size INT UNSIGNED NULL,
+  lokasi VARCHAR(150) NULL,
+  nama_ketua VARCHAR(150) NULL,
+  telepon VARCHAR(50) NULL,
+  target_pohon SMALLINT UNSIGNED NOT NULL DEFAULT 10,
   catatan TEXT NULL,
-  catatan_admin TEXT NULL,
-  status ENUM('Menunggu', 'Ditinjau', 'Diterima', 'Ditolak') NOT NULL DEFAULT 'Menunggu',
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  last_login DATETIME NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
-  INDEX idx_pendaftaran_status (status),
-  INDEX idx_pendaftaran_email (email),
-  INDEX idx_pendaftaran_created (created_at)
+  INDEX idx_tim_username (username)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+-- Tabel Anggota Kelompok
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS tim_anggota (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  tim_id INT UNSIGNED NOT NULL,
+  nama VARCHAR(120) NOT NULL,
+  urutan SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  INDEX idx_tim_anggota_tim (tim_id, urutan),
+  CONSTRAINT fk_tim_anggota_tim FOREIGN KEY (tim_id) REFERENCES tim_users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------

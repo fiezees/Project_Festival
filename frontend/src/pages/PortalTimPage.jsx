@@ -383,7 +383,7 @@ export default function PortalTimPage({ onNavigateHome }) {
               Portal Tim Penanaman
             </h1>
             <p className="text-xs text-gray-600 max-w-xs mx-auto">
-              Khusus 10 Tim Terpilih Festival Tanam Hulu 2026 untuk menginput titik koordinat dan foto aksi di lapangan.
+              Khusus kelompok peserta Festival Tanam Hulu 2026 untuk menginput titik koordinat dan foto aksi di lapangan.
             </p>
           </div>
 
@@ -451,7 +451,7 @@ export default function PortalTimPage({ onNavigateHome }) {
 
           <div className="mt-6 pt-5 border-t border-gray-100 text-center">
             <p className="text-xs text-gray-500">
-              Belum memiliki akun tim? Akun diberikan khusus oleh panitia kepada tim yang proposalnya dinyatakan <strong>Diterima</strong>.
+              Belum memiliki akun tim? Akun dibuat oleh <strong>panitia</strong> untuk setiap kelompok peserta yang terdaftar. Hubungi panitia bila lupa kata sandi.
             </p>
           </div>
         </div>
@@ -539,7 +539,11 @@ export default function PortalTimPage({ onNavigateHome }) {
                 Target Penanaman Pohon
               </h2>
               <p className="text-xs text-gray-500">
-                Ketua Tim: {timUser.nama_ketua} &bull; No. WA: {timUser.telepon}
+                {[
+                  (profileData?.team?.lokasi || timUser.lokasi) && `Lokasi: ${profileData?.team?.lokasi || timUser.lokasi}`,
+                  timUser.nama_ketua && `Ketua: ${timUser.nama_ketua}`,
+                  profileData?.team?.anggota?.length > 0 && `${profileData.team.anggota.length} anggota`,
+                ].filter(Boolean).join(' • ') || 'Kelompok peserta Festival Tanam Hulu'}
               </p>
             </div>
             <div className="text-right">

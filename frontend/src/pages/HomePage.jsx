@@ -7,7 +7,6 @@ import TimelineSection from '../components/TimelineSection';
 import NewsSection from '../components/NewsSection';
 
 export default function HomePage({
-  onOpenProposal,
   onNavigateToMap,
   onNavigateToNews,
   onSelectLocationMap,
@@ -35,9 +34,7 @@ export default function HomePage({
         onSelectLocationMap={onSelectLocationMap}
       />
 
-      <TimelineSection
-        onOpenProposal={onOpenProposal}
-      />
+      <TimelineSection />
 
       <NewsSection
         onNavigateToNews={onNavigateToNews}

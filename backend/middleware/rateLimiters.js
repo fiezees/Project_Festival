@@ -5,19 +5,12 @@ const loginRateLimiter = rateLimit({
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  skipSuccessfulRequests: false,
+  // Hanya percobaan dengan kredensial salah (4xx) yang dihitung. Login berhasil
+  // dan gangguan server (5xx, mis. database mati) tidak mengunci pengguna.
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: (req, res) => res.statusCode < 400 || res.statusCode >= 500,
   message: {
     error: 'Terlalu banyak percobaan login dari jaringan Anda. Harap tunggu 15 menit sebelum mencoba lagi.',
-  },
-});
-
-const proposalRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 6,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    error: 'Terlalu banyak pengiriman berkas proposal dari jaringan Anda. Harap tunggu beberapa menit sebelum mendaftar kembali.',
   },
 });
 
@@ -43,7 +36,6 @@ const apiGlobalLimiter = rateLimit({
 
 module.exports = {
   loginRateLimiter,
-  proposalRateLimiter,
   uploadRateLimiter,
   apiGlobalLimiter,
 };

@@ -13,7 +13,6 @@ import PetaPage from './pages/PetaPage';
 import BeritaPage from './pages/BeritaPage';
 import AdminPage from './pages/AdminPage';
 import PortalTimPage from './pages/PortalTimPage';
-import ProposalModal from './components/ProposalModal';
 
 // ── Page slide variant ────────────────────────────────────────────────────────
 const pageVariants = {
@@ -26,7 +25,6 @@ const pageTransition = { duration: 0.35, ease: 'easeInOut' };
 export default function App() {
   const [initialRoute] = useState(() => parseLocation());
   const [activePage, setActivePage] = useState(initialRoute.page);
-  const [isProposalOpen, setIsProposalOpen] = useState(false);
   const [selectedLocationMap, setSelectedLocationMap] = useState(null);
   const [selectedArticle, setSelectedArticle] = useState(null);
   const [organizationSection, setOrganizationSection] = useState(initialRoute.section);
@@ -205,7 +203,6 @@ export default function App() {
       <Navbar
         activePage={activePage}
         setActivePage={setActivePage}
-        onOpenProposal={() => setIsProposalOpen(true)}
       />
 
       {/* Main Dynamic View — AnimatePresence drives page transitions */}
@@ -221,8 +218,7 @@ export default function App() {
               transition={pageTransition}
             >
               <HomePage
-                onOpenProposal={() => setIsProposalOpen(true)}
-                onNavigateToMap={() => {
+                        onNavigateToMap={() => {
                   setActivePage('peta');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
@@ -280,14 +276,8 @@ export default function App() {
       {/* Footer */}
       <Footer
         setActivePage={setActivePage}
-        onOpenProposal={() => setIsProposalOpen(true)}
       />
 
-      {/* Interactive Proposal Modal */}
-      <ProposalModal
-        isOpen={isProposalOpen}
-        onClose={() => setIsProposalOpen(false)}
-      />
     </div>
   );
 }
