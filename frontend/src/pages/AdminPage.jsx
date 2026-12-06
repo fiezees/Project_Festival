@@ -412,10 +412,6 @@ export default function AdminPage({ onNavigateHome }) {
     }
   };
 
-  const handleFillDemoCreds = () => {
-    setLoginForm({ username: 'admin', password: 'adminfestival2026' });
-  };
-
   const showNotification = (msg) => {
     setActionSuccessMsg(msg);
     setTimeout(() => setActionSuccessMsg(''), 4000);
@@ -518,23 +514,6 @@ export default function AdminPage({ onNavigateHome }) {
               {loginLoading ? 'Memverifikasi...' : 'Masuk ke Panel Admin'}
             </button>
           </form>
-
-          {/* Quick Demo Credentials Helper */}
-          <div className="bg-[#F7F5EF] border border-[#e5e7eb] rounded-xl p-4 text-xs text-gray-600 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-[#063F35]">Akun Pengelola Bawaan:</span>
-              <button
-                type="button"
-                onClick={handleFillDemoCreds}
-                className="text-xs text-[#2E8068] hover:text-[#063F35] font-bold underline cursor-pointer"
-              >
-                Gunakan Otomatis
-              </button>
-            </div>
-            <div className="font-mono text-[11px] bg-white p-2 rounded border border-gray-200">
-              Username: <span className="font-bold text-[#063F35]">admin</span> | Password: <span className="font-bold text-[#063F35]">adminfestival2026</span>
-            </div>
-          </div>
         </div>
       </div>
     );
