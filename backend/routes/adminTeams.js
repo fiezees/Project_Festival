@@ -2,6 +2,7 @@ const express = require('express');
 const pool = require('../db');
 const { hashPassword } = require('../utils/auth');
 const { requireAdminAuth } = require('../middleware/auth');
+const { generateTeamSchema, verifyPointSchema, parsePositiveInt, sanitizePlainText } = require('../utils/validation');
 
 const router = express.Router();
 
@@ -17,11 +18,12 @@ function generateRandomPassword() {
 // 1. POST /api/admin/teams/generate-account - Buat / Reset Akun Tim Peserta
 // =========================================================================
 router.post('/teams/generate-account', requireAdminAuth, async (req, res) => {
-  const { proposal_id, target_pohon = 10, custom_password } = req.body;
-
-  if (!proposal_id) {
-    return res.status(400).json({ error: 'proposal_id wajib disertakan.' });
+  const parsed = generateTeamSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Input pembuatan akun tim tidak valid.' });
   }
+
+  const { proposal_id, target_pohon, custom_password } = parsed.data;
 
   try {
     // 1. Check proposal
@@ -211,12 +213,20 @@ router.get('/titik-tanam', requireAdminAuth, async (req, res) => {
 // 4. PATCH /api/admin/titik-tanam/:id/verify - Verifikasi Titik Tanam
 // =========================================================================
 router.patch('/titik-tanam/:id/verify', requireAdminAuth, async (req, res) => {
-  const pointId = req.params.id;
-  const { status_verifikasi, catatan_verifikasi } = req.body;
-
-  if (!['approved', 'rejected', 'pending'].includes(status_verifikasi)) {
-    return res.status(400).json({ error: 'Status verifikasi harus "approved", "rejected", atau "pending".' });
+  const pointId = parsePositiveInt(req.params.id);
+  if (!pointId) {
+    return res.status(400).json({ error: 'ID titik penanaman tidak valid.' });
   }
+
+  const parsed = verifyPointSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Status verifikasi harus "approved", "rejected", atau "pending".' });
+  }
+
+  const { status_verifikasi } = parsed.data;
+  const catatan_verifikasi = parsed.data.catatan_verifikasi
+    ? sanitizePlainText(parsed.data.catatan_verifikasi, 2000)
+    : null;
 
   try {
     const [pointCheck] = await pool.query(
@@ -232,13 +242,13 @@ router.patch('/titik-tanam/:id/verify', requireAdminAuth, async (req, res) => {
       UPDATE titik_tanam 
       SET status_verifikasi = ?, catatan_verifikasi = ?
       WHERE id = ?
-    `, [status_verifikasi, catatan_verifikasi || null, pointId]);
+    `, [status_verifikasi, catatan_verifikasi, pointId]);
 
     res.json({
       message: `Titik penanaman berhasil diubah menjadi "${status_verifikasi}".`,
       id: pointId,
       status_verifikasi,
-      catatan_verifikasi: catatan_verifikasi || null,
+      catatan_verifikasi,
     });
   } catch (error) {
     console.error('PATCH /api/admin/titik-tanam/:id/verify error:', error);

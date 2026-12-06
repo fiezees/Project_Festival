@@ -59,7 +59,63 @@ async function initDatabase() {
     `);
     console.log('[DB] Tabel tim_users siap.');
 
-    // 3. Ensure columns on titik_tanam for team associations and verification
+    // 2b. Create spatial tables (batas_wilayah & titik_tanam) on a fresh database
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS batas_wilayah (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        nama_wilayah VARCHAR(120) NOT NULL,
+        kecamatan VARCHAR(80) NOT NULL,
+        luas_ha DECIMAL(10, 2) NOT NULL,
+        geom POLYGON NOT NULL,
+        PRIMARY KEY (id),
+        SPATIAL INDEX idx_batas_wilayah_geom (geom)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+
+    const [existingWilayah] = await pool.query('SELECT id FROM batas_wilayah LIMIT 1');
+    if (existingWilayah.length === 0) {
+      const defaultWilayah = [
+        ['Batu Busuak', 'Pauh', 6.8, 'POLYGON((100.4480 -0.9140, 100.4580 -0.9140, 100.4580 -0.9030, 100.4480 -0.9030, 100.4480 -0.9140))'],
+        ['Lambung Bukit', 'Pauh', 6.2, 'POLYGON((100.4360 -0.9220, 100.4460 -0.9220, 100.4460 -0.9120, 100.4360 -0.9120, 100.4360 -0.9220))'],
+        ['Gunung Nago', 'Pauh', 5.9, 'POLYGON((100.4270 -0.9310, 100.4370 -0.9310, 100.4370 -0.9200, 100.4270 -0.9200, 100.4270 -0.9310))'],
+        ['Gunung Sarik', 'Kuranji', 5.6, 'POLYGON((100.4130 -0.8930, 100.4230 -0.8930, 100.4230 -0.8820, 100.4130 -0.8820, 100.4130 -0.8930))'],
+      ];
+      for (const [nama, kecamatan, luas, wkt] of defaultWilayah) {
+        await pool.query(
+          'INSERT INTO batas_wilayah (nama_wilayah, kecamatan, luas_ha, geom) VALUES (?, ?, ?, ST_GeomFromText(?))',
+          [nama, kecamatan, luas, wkt]
+        );
+      }
+      console.log('[DB] 4 Batas wilayah awal berhasil di-seed.');
+    }
+    console.log('[DB] Tabel batas_wilayah siap.');
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS titik_tanam (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        tim_id INT UNSIGNED NULL,
+        nama_peserta VARCHAR(120) NOT NULL,
+        lokasi_id VARCHAR(40) NOT NULL,
+        lokasi_nama VARCHAR(120) NOT NULL,
+        jenis_pohon ENUM('A', 'B', 'C') NOT NULL,
+        umur_tanam_bulan SMALLINT UNSIGNED NOT NULL,
+        jangka_hidup_tahun SMALLINT UNSIGNED NOT NULL,
+        foto_before_url VARCHAR(500) NOT NULL,
+        foto_after_url VARCHAR(500) NULL,
+        status_verifikasi ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'approved',
+        catatan_verifikasi TEXT NULL,
+        geom POINT NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME NULL DEFAULT NULL,
+        PRIMARY KEY (id),
+        SPATIAL INDEX idx_titik_tanam_geom (geom),
+        INDEX idx_titik_tanam_jenis (jenis_pohon),
+        INDEX idx_titik_tanam_lokasi (lokasi_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    console.log('[DB] Tabel titik_tanam siap.');
+
+    // 3. Ensure columns on titik_tanam for team associations and verification (older databases)
     const alterTitikQueries = [
       'ALTER TABLE titik_tanam ADD COLUMN tim_id INT UNSIGNED NULL AFTER id',
       'ALTER TABLE titik_tanam MODIFY COLUMN foto_after_url VARCHAR(500) NULL',
@@ -237,7 +293,8 @@ async function initDatabase() {
         VALUES (?, ?, ?, ?, ?)
       `, [defaultUsername, hash, salt, 'Admin Festival Tanam Hulu', 'admin']);
 
-      console.log(`[DB] Akun admin awal berhasil dibuat! Username: "${defaultUsername}", Password: "${defaultPassword}"`);
+      const passwordSource = process.env.ADMIN_DEFAULT_PASSWORD ? 'ADMIN_DEFAULT_PASSWORD' : 'password bawaan (segera ganti!)';
+      console.log(`[DB] Akun admin awal berhasil dibuat! Username: "${defaultUsername}", password dari ${passwordSource}.`);
     } else {
       console.log('[DB] Akun admin sudah tersedia.');
     }

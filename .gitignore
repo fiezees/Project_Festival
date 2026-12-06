@@ -6,6 +6,9 @@ Thumbs.db
 .idea/
 .vscode/
 
+# Stray MySQL/MariaDB (Aria) log files
+aria_log*
+
 # Dependencies
 node_modules/
 

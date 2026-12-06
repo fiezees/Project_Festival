@@ -1,16 +1,15 @@
 const fs = require('fs');
 const path = require('path');
 const pool = require('../db');
+const { getBackupDir, ensureDir } = require('./storagePaths');
 
-const BACKUP_DIR = path.join(__dirname, '..', 'backups');
+const BACKUP_DIR = getBackupDir();
 
 /**
  * Ensure the backups directory exists
  */
 function ensureBackupDir() {
-  if (!fs.existsSync(BACKUP_DIR)) {
-    fs.mkdirSync(BACKUP_DIR, { recursive: true });
-  }
+  ensureDir(BACKUP_DIR);
 }
 
 /**

@@ -82,29 +82,44 @@ function markerIcon(treeClass) {
   });
 }
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function createPointPopupHtml(p) {
-  const treeLabel = TREE_LABELS[p.jenis_pohon] || p.jenis_pohon || 'Kelas A';
+  const treeLabel = escapeHtml(TREE_LABELS[p.jenis_pohon] || p.jenis_pohon || 'Kelas A');
+  const treeClass = escapeHtml(p.jenis_pohon || 'A');
   const treeColor = TREE_COLORS[p.jenis_pohon] || '#2E8068';
-  const beforeUrl = getAssetUrl(p.foto_before_url);
-  const afterUrl = getAssetUrl(p.foto_after_url);
+  const beforeUrl = escapeHtml(getAssetUrl(p.foto_before_url));
+  const afterUrl = p.foto_after_url ? escapeHtml(getAssetUrl(p.foto_after_url)) : '';
+  const pointIdLabel = escapeHtml(String(p.id ?? '').padStart(3, '0'));
+  const pesertaName = escapeHtml(p.nama_peserta || 'Tim Penanam');
+  const lokasiName = escapeHtml(p.lokasi_nama || 'Padang');
+  const umurBulan = escapeHtml(p.umur_tanam_bulan || 3);
+  const jangkaTahun = escapeHtml(p.jangka_hidup_tahun || 50);
 
   return `
     <div style="font-family: system-ui, -apple-system, sans-serif; padding: 4px 2px; min-width: 210px; max-width: 250px; color: #1e293b;">
       <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px;">
         <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; background: ${treeColor}20; color: ${treeColor}; padding: 2px 6px; border-radius: 4px;">
-          Kelas ${p.jenis_pohon} · ${treeLabel}
+          Kelas ${treeClass} · ${treeLabel}
         </span>
         <span style="font-size: 10px; font-weight: 700; color: #94a3b8;">
-          #TP-${String(p.id).padStart(3, '0')}
+          #TP-${pointIdLabel}
         </span>
       </div>
 
       <div style="font-weight: 800; font-size: 13px; color: #063F35; margin-bottom: 2px; line-height: 1.3;">
-        ${p.nama_peserta || 'Tim Penanam'}
+        ${pesertaName}
       </div>
 
       <div style="font-size: 11px; color: #64748b; margin-bottom: 8px;">
-        📍 ${p.lokasi_nama || 'Padang'}
+        📍 ${lokasiName}
       </div>
 
       <!-- Side-by-side Portrait Thumbnails -->
@@ -127,8 +142,8 @@ function createPointPopupHtml(p) {
       </div>
 
       <div style="display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: #64748b; padding-top: 4px; border-top: 1px solid #f1f5f9;">
-        <span>Umur: <strong>${p.umur_tanam_bulan || 3} bln</strong></span>
-        <span>Estimasi: <strong>${p.jangka_hidup_tahun || 50} thn</strong></span>
+        <span>Umur: <strong>${umurBulan} bln</strong></span>
+        <span>Estimasi: <strong>${jangkaTahun} thn</strong></span>
       </div>
     </div>
   `;

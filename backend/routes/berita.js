@@ -1,37 +1,42 @@
 const express = require('express');
 const multer = require('multer');
 const path = require('path');
-const fs = require('fs');
 const pool = require('../db');
 const { requireAdminAuth } = require('../middleware/auth');
+const { uploadRateLimiter } = require('../middleware/rateLimiters');
+const { getBeritaUploadDir, ensureDir } = require('../utils/storagePaths');
+const { sanitizeUploadedImage, safeUnlink } = require('../utils/fileSecurity');
+const {
+  beritaCreateSchema,
+  beritaUpdateSchema,
+  parsePositiveInt,
+  sanitizePlainText,
+  sanitizeArticleContent,
+} = require('../utils/validation');
 
 const router = express.Router();
 
-// Ensure upload directory exists for news images
-const newsUploadDir = path.join(__dirname, '..', 'uploads', 'berita');
-if (!fs.existsSync(newsUploadDir)) {
-  fs.mkdirSync(newsUploadDir, { recursive: true });
-}
+const newsUploadDir = ensureDir(getBeritaUploadDir());
+const ALLOWED_NEWS_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
 
-// Multer storage for news images
 const newsStorage = multer.diskStorage({
   destination: (req, file, cb) => {
+    ensureDir(newsUploadDir);
     cb(null, newsUploadDir);
   },
   filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname) || '.jpg';
-    const cleanBase = path.basename(file.originalname, ext).replace(/[^a-zA-Z0-9_-]/g, '_');
-    const uniqueSuffix = `${Date.now()}_${Math.round(Math.random() * 1e4)}`;
-    cb(null, `berita_${cleanBase}_${uniqueSuffix}${ext}`);
+    const ext = path.extname(file.originalname || '').toLowerCase() || '.jpg';
+    const cleanBase = path.basename(file.originalname || 'berita', ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 50);
+    const uniqueSuffix = `${Date.now()}_${Math.round(Math.random() * 1e6)}`;
+    cb(null, `berita_${cleanBase || 'img'}_${uniqueSuffix}${ext}`);
   },
 });
 
 const newsFileFilter = (req, file, cb) => {
-  const allowedExts = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg'];
-  const ext = path.extname(file.originalname).toLowerCase();
+  const ext = path.extname(file.originalname || '').toLowerCase();
   const mime = (file.mimetype || '').toLowerCase();
 
-  if (allowedExts.includes(ext) || mime.startsWith('image/')) {
+  if (ALLOWED_NEWS_IMAGE_EXTS.has(ext) && mime.startsWith('image/') && ext !== '.svg' && mime !== 'image/svg+xml') {
     cb(null, true);
   } else {
     cb(new Error('Format file tidak didukung. Harap unggah gambar berekstensi JPG, PNG, WEBP, atau GIF.'));
@@ -41,10 +46,18 @@ const newsFileFilter = (req, file, cb) => {
 const uploadNewsImage = multer({
   storage: newsStorage,
   fileFilter: newsFileFilter,
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+  limits: { fileSize: 10 * 1024 * 1024 },
 });
 
-// Helper to create a URL-friendly slug
+function handleNewsImageUpload(req, res, next) {
+  uploadNewsImage.single('image')(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({ error: err.message || 'Gagal memproses file gambar berita.' });
+    }
+    return next();
+  });
+}
+
 function createSlug(title) {
   const base = String(title || '')
     .toLowerCase()
@@ -55,7 +68,6 @@ function createSlug(title) {
   return `${base || 'berita'}-${Date.now().toString(36)}`;
 }
 
-// Helper to calculate reading time
 function estimateReadingTime(content) {
   const words = String(content || '').trim().split(/\s+/).filter(Boolean).length;
   const minutes = Math.max(1, Math.ceil(words / 180));
@@ -69,9 +81,10 @@ function estimateReadingTime(content) {
 // 1. GET /api/berita - Daftar Berita Publik Terpublikasi
 router.get('/', async (req, res) => {
   try {
-    const { search = '', kategori = 'Semua', page = 1, limit = 12 } = req.query;
-    const pageNum = Math.max(1, parseInt(page, 10) || 1);
-    const limitNum = Math.max(1, Math.min(100, parseInt(limit, 10) || 12));
+    const search = typeof req.query.search === 'string' ? req.query.search : '';
+    const kategori = typeof req.query.kategori === 'string' ? req.query.kategori : 'Semua';
+    const pageNum = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limitNum = Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 12));
     const offset = (pageNum - 1) * limitNum;
 
     const conditions = ["status = 'published'"];
@@ -79,25 +92,23 @@ router.get('/', async (req, res) => {
 
     if (kategori && kategori !== 'Semua') {
       conditions.push('kategori = ?');
-      params.push(kategori);
+      params.push(sanitizePlainText(kategori, 100));
     }
 
-    if (search && search.trim()) {
-      const q = `%${search.trim()}%`;
+    if (search.trim()) {
+      const q = `%${search.trim().slice(0, 100)}%`;
       conditions.push('(judul LIKE ? OR ringkasan LIKE ? OR konten LIKE ? OR penulis LIKE ?)');
       params.push(q, q, q, q);
     }
 
     const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
-    // Count total
     const [countRows] = await pool.query(
       `SELECT COUNT(*) as total FROM berita ${whereClause}`,
       params
     );
     const total = countRows[0]?.total || 0;
 
-    // Fetch articles
     const [rows] = await pool.query(
       `SELECT id, slug, judul, ringkasan, gambar_url, kategori, penulis, waktu_baca, is_featured, views_count, published_at, created_at
        FROM berita
@@ -160,83 +171,49 @@ router.get('/headline', async (req, res) => {
   }
 });
 
-// 4. GET /api/berita/:slugOrId - Detail Berita Lengkap & Increment Views
-router.get('/:slugOrId', async (req, res) => {
-  try {
-    const { slugOrId } = req.params;
-    const isNumeric = /^\d+$/.test(slugOrId);
-
-    const condition = isNumeric ? 'id = ?' : 'slug = ?';
-    const [rows] = await pool.query(
-      `SELECT id, slug, judul, ringkasan, konten, gambar_url, kategori, penulis, waktu_baca, status, is_featured, views_count, published_at, created_at, updated_at
-       FROM berita
-       WHERE ${condition}
-       LIMIT 1`,
-      [slugOrId]
-    );
-
-    if (rows.length === 0) {
-      return res.status(404).json({ error: 'Artikel berita tidak ditemukan.' });
-    }
-
-    const article = rows[0];
-
-    // Increment views count silently
-    pool.query('UPDATE berita SET views_count = views_count + 1 WHERE id = ?', [article.id]).catch(() => {});
-
-    res.json({
-      success: true,
-      data: {
-        ...article,
-        views_count: article.views_count + 1,
-      },
-    });
-  } catch (error) {
-    console.error('Error fetching news detail:', error);
-    res.status(500).json({ error: 'Gagal memuat artikel berita.' });
-  }
-});
-
 // ============================================================================
-// ADMIN ROUTES (Protected with requireAdminAuth)
+// ADMIN ROUTES (Placed BEFORE /:slugOrId so /admin/* never collides)
 // ============================================================================
 
-// 5. GET /api/admin/berita - Daftar Semua Berita (termasuk draf & arsip) + Statistik
+// 4. GET /api/berita/admin/list - Daftar Semua Berita (termasuk draf & arsip) + Statistik
 router.get('/admin/list', requireAdminAuth, async (req, res) => {
   try {
-    const { status = 'all', kategori = 'Semua', search = '' } = req.query;
+    const status = typeof req.query.status === 'string' ? req.query.status : 'all';
+    const kategori = typeof req.query.kategori === 'string' ? req.query.kategori : 'Semua';
+    const search = typeof req.query.search === 'string' ? req.query.search : '';
 
     const conditions = [];
     const params = [];
 
     if (status && status !== 'all') {
+      if (!['published', 'draft', 'archived'].includes(status)) {
+        return res.status(400).json({ error: 'Filter status berita tidak valid.' });
+      }
       conditions.push('status = ?');
       params.push(status);
     }
 
     if (kategori && kategori !== 'Semua') {
       conditions.push('kategori = ?');
-      params.push(kategori);
+      params.push(sanitizePlainText(kategori, 100));
     }
 
-    if (search && search.trim()) {
-      const q = `%${search.trim()}%`;
+    if (search.trim()) {
+      const q = `%${search.trim().slice(0, 100)}%`;
       conditions.push('(judul LIKE ? OR ringkasan LIKE ? OR penulis LIKE ?)');
       params.push(q, q, q);
     }
 
     const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
-    // Fetch articles
     const [rows] = await pool.query(
-      `SELECT id, slug, judul, ringkasan, gambar_url, kategori, penulis, waktu_baca, status, is_featured, views_count, published_at, created_at, updated_at
+      `SELECT id, slug, judul, ringkasan, konten, gambar_url, kategori, penulis, waktu_baca, status, is_featured, views_count, published_at, created_at, updated_at
        FROM berita
        ${whereClause}
        ORDER BY is_featured DESC, updated_at DESC, id DESC`,
       params
     );
 
-    // Fetch summary statistics
     const [statRows] = await pool.query(`
       SELECT 
         COUNT(*) as total,
@@ -258,33 +235,60 @@ router.get('/admin/list', requireAdminAuth, async (req, res) => {
   }
 });
 
-// 6. POST /api/admin/berita - Tambah Berita Baru
-router.post('/admin', requireAdminAuth, async (req, res) => {
+// 5. GET /api/berita/:slugOrId - Detail Berita Terpublikasi & Increment Views
+router.get('/:slugOrId', async (req, res) => {
   try {
-    const {
-      judul,
-      ringkasan,
-      konten,
-      gambar_url,
-      kategori = 'Umum',
-      penulis = 'Tim Redaksi Festival',
-      waktu_baca,
-      status = 'published',
-      is_featured = 0,
-    } = req.body;
-
-    if (!judul || !judul.trim()) {
-      return res.status(400).json({ error: 'Judul berita wajib diisi.' });
-    }
-    if (!konten || !konten.trim()) {
-      return res.status(400).json({ error: 'Konten artikel berita wajib diisi.' });
+    const slugOrId = sanitizePlainText(req.params.slugOrId, 255);
+    if (!slugOrId) {
+      return res.status(400).json({ error: 'Parameter berita tidak valid.' });
     }
 
-    const cleanJudul = judul.trim();
-    const cleanRingkasan = (ringkasan || konten.substring(0, 180)).trim();
+    const isNumeric = /^\d+$/.test(slugOrId);
+    const condition = isNumeric ? "id = ? AND status = 'published'" : "slug = ? AND status = 'published'";
+    const [rows] = await pool.query(
+      `SELECT id, slug, judul, ringkasan, konten, gambar_url, kategori, penulis, waktu_baca, status, is_featured, views_count, published_at, created_at, updated_at
+       FROM berita
+       WHERE ${condition}
+       LIMIT 1`,
+      [slugOrId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Artikel berita tidak ditemukan.' });
+    }
+
+    const article = rows[0];
+    pool.query('UPDATE berita SET views_count = views_count + 1 WHERE id = ?', [article.id]).catch(() => {});
+
+    res.json({
+      success: true,
+      data: {
+        ...article,
+        views_count: article.views_count + 1,
+      },
+    });
+  } catch (error) {
+    console.error('Error fetching news detail:', error);
+    res.status(500).json({ error: 'Gagal memuat artikel berita.' });
+  }
+});
+
+// 6. POST /api/berita/admin - Tambah Berita Baru
+router.post('/admin', requireAdminAuth, async (req, res) => {
+  const parsed = beritaCreateSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Input artikel berita tidak valid.' });
+  }
+
+  try {
+    const data = parsed.data;
+    const cleanJudul = sanitizePlainText(data.judul, 255);
+    const cleanKonten = sanitizeArticleContent(data.konten, 100000);
+    const cleanRingkasan = sanitizePlainText(data.ringkasan || cleanKonten.substring(0, 180), 1000);
     const cleanSlug = createSlug(cleanJudul);
-    const calculatedReadTime = waktu_baca || estimateReadingTime(konten);
-    const publishedAt = status === 'published' ? new Date() : null;
+    const calculatedReadTime = data.waktu_baca ? sanitizePlainText(data.waktu_baca, 50) : estimateReadingTime(cleanKonten);
+    const publishedAt = data.status === 'published' ? new Date() : null;
+    const gambarUrl = data.gambar_url ? sanitizePlainText(data.gambar_url, 500) : null;
 
     const [result] = await pool.query(
       `INSERT INTO berita 
@@ -294,13 +298,13 @@ router.post('/admin', requireAdminAuth, async (req, res) => {
         cleanSlug,
         cleanJudul,
         cleanRingkasan,
-        konten.trim(),
-        gambar_url || null,
-        kategori,
-        penulis.trim(),
+        cleanKonten,
+        gambarUrl,
+        sanitizePlainText(data.kategori, 100),
+        sanitizePlainText(data.penulis, 150),
         calculatedReadTime,
-        status,
-        is_featured ? 1 : 0,
+        data.status,
+        data.is_featured === true || data.is_featured === 1 || data.is_featured === '1' ? 1 : 0,
         publishedAt,
       ]
     );
@@ -312,7 +316,7 @@ router.post('/admin', requireAdminAuth, async (req, res) => {
         id: result.insertId,
         slug: cleanSlug,
         judul: cleanJudul,
-        status,
+        status: data.status,
       },
     });
   } catch (error) {
@@ -321,34 +325,37 @@ router.post('/admin', requireAdminAuth, async (req, res) => {
   }
 });
 
-// 7. PUT /api/admin/berita/:id - Edit / Perbarui Berita
+// 7. PUT /api/berita/admin/:id - Edit / Perbarui Berita
 router.put('/admin/:id', requireAdminAuth, async (req, res) => {
-  try {
-    const { id } = req.params;
-    const {
-      judul,
-      ringkasan,
-      konten,
-      gambar_url,
-      kategori,
-      penulis,
-      waktu_baca,
-      status,
-      is_featured,
-    } = req.body;
+  const id = parsePositiveInt(req.params.id);
+  if (!id) {
+    return res.status(400).json({ error: 'ID artikel berita tidak valid.' });
+  }
 
-    const [existingRows] = await pool.query('SELECT * FROM berita WHERE id = ?', [id]);
+  const parsed = beritaUpdateSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Input pembaruan berita tidak valid.' });
+  }
+
+  try {
+    const [existingRows] = await pool.query('SELECT * FROM berita WHERE id = ? LIMIT 1', [id]);
     if (existingRows.length === 0) {
       return res.status(404).json({ error: 'Artikel berita tidak ditemukan.' });
     }
 
     const existing = existingRows[0];
-    const newJudul = judul ? judul.trim() : existing.judul;
-    const newKonten = konten ? konten.trim() : existing.konten;
-    const newRingkasan = ringkasan ? ringkasan.trim() : existing.ringkasan;
-    const newReadTime = waktu_baca || estimateReadingTime(newKonten);
-    const newStatus = status || existing.status;
-    const newFeatured = typeof is_featured !== 'undefined' ? (is_featured ? 1 : 0) : existing.is_featured;
+    const data = parsed.data;
+    const newJudul = data.judul ? sanitizePlainText(data.judul, 255) : existing.judul;
+    const newKonten = data.konten ? sanitizeArticleContent(data.konten, 100000) : existing.konten;
+    const newRingkasan = data.ringkasan ? sanitizePlainText(data.ringkasan, 1000) : existing.ringkasan;
+    const newReadTime = data.waktu_baca ? sanitizePlainText(data.waktu_baca, 50) : estimateReadingTime(newKonten);
+    const newStatus = data.status || existing.status;
+    const newFeatured =
+      typeof data.is_featured !== 'undefined'
+        ? data.is_featured === true || data.is_featured === 1 || data.is_featured === '1'
+          ? 1
+          : 0
+        : existing.is_featured;
 
     let publishedAt = existing.published_at;
     if (newStatus === 'published' && !publishedAt) {
@@ -372,9 +379,9 @@ router.put('/admin/:id', requireAdminAuth, async (req, res) => {
         newJudul,
         newRingkasan,
         newKonten,
-        gambar_url !== undefined ? gambar_url : existing.gambar_url,
-        kategori || existing.kategori,
-        penulis ? penulis.trim() : existing.penulis,
+        data.gambar_url !== undefined ? (data.gambar_url ? sanitizePlainText(data.gambar_url, 500) : null) : existing.gambar_url,
+        data.kategori ? sanitizePlainText(data.kategori, 100) : existing.kategori,
+        data.penulis ? sanitizePlainText(data.penulis, 150) : existing.penulis,
         newReadTime,
         newStatus,
         newFeatured,
@@ -393,17 +400,20 @@ router.put('/admin/:id', requireAdminAuth, async (req, res) => {
   }
 });
 
-// 8. PATCH /api/admin/berita/:id/status - Toggle Status (published / draft / archived)
+// 8. PATCH /api/berita/admin/:id/status - Toggle Status
 router.patch('/admin/:id/status', requireAdminAuth, async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { status } = req.body;
+  const id = parsePositiveInt(req.params.id);
+  if (!id) {
+    return res.status(400).json({ error: 'ID artikel berita tidak valid.' });
+  }
 
+  try {
+    const { status } = req.body;
     if (!['published', 'draft', 'archived'].includes(status)) {
       return res.status(400).json({ error: 'Status tidak valid.' });
     }
 
-    const [rows] = await pool.query('SELECT published_at FROM berita WHERE id = ?', [id]);
+    const [rows] = await pool.query('SELECT published_at FROM berita WHERE id = ? LIMIT 1', [id]);
     if (rows.length === 0) {
       return res.status(404).json({ error: 'Artikel berita tidak ditemukan.' });
     }
@@ -430,16 +440,16 @@ router.patch('/admin/:id/status', requireAdminAuth, async (req, res) => {
   }
 });
 
-// 9. PATCH /api/admin/berita/:id/feature - Pin / Unpin Headline
+// 9. PATCH /api/berita/admin/:id/feature - Pin / Unpin Headline
 router.patch('/admin/:id/feature', requireAdminAuth, async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { is_featured } = req.body;
+  const id = parsePositiveInt(req.params.id);
+  if (!id) {
+    return res.status(400).json({ error: 'ID artikel berita tidak valid.' });
+  }
 
-    await pool.query('UPDATE berita SET is_featured = ? WHERE id = ?', [
-      is_featured ? 1 : 0,
-      id,
-    ]);
+  try {
+    const { is_featured } = req.body;
+    await pool.query('UPDATE berita SET is_featured = ? WHERE id = ?', [is_featured ? 1 : 0, id]);
 
     res.json({
       success: true,
@@ -454,14 +464,17 @@ router.patch('/admin/:id/feature', requireAdminAuth, async (req, res) => {
   }
 });
 
-// 10. DELETE /api/admin/berita/:id - Hapus atau Arsipkan Berita
+// 10. DELETE /api/berita/admin/:id - Hapus atau Arsipkan Berita
 router.delete('/admin/:id', requireAdminAuth, async (req, res) => {
+  const id = parsePositiveInt(req.params.id);
+  if (!id) {
+    return res.status(400).json({ error: 'ID artikel berita tidak valid.' });
+  }
+
   try {
-    const { id } = req.params;
     const { force = 'false' } = req.query;
 
     if (force === 'true') {
-      // Hard delete
       await pool.query('DELETE FROM berita WHERE id = ?', [id]);
       return res.json({
         success: true,
@@ -469,7 +482,6 @@ router.delete('/admin/:id', requireAdminAuth, async (req, res) => {
       });
     }
 
-    // Soft delete: move to archived
     await pool.query("UPDATE berita SET status = 'archived' WHERE id = ?", [id]);
     res.json({
       success: true,
@@ -481,47 +493,52 @@ router.delete('/admin/:id', requireAdminAuth, async (req, res) => {
   }
 });
 
-// 11. POST /api/admin/berita/upload-image - Unggah Thumbnail Berita
-router.post('/admin/upload-image', requireAdminAuth, uploadNewsImage.single('image'), (req, res) => {
+// 11. POST /api/berita/admin/upload-image - Unggah Thumbnail Berita (Magic bytes + sharp)
+router.post('/admin/upload-image', requireAdminAuth, uploadRateLimiter, handleNewsImageUpload, async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'Tidak ada file gambar yang diunggah.' });
     }
 
-    const publicUrl = `/uploads/berita/${req.file.filename}`;
+    const sanitized = await sanitizeUploadedImage(req.file.path, { maxDimension: 1600, quality: 85 });
+    const publicUrl = `/uploads/berita/${sanitized.filename}`;
+
     res.json({
       success: true,
       message: 'Gambar thumbnail berita berhasil diunggah.',
       url: publicUrl,
-      filename: req.file.filename,
-      size: req.file.size,
+      filename: sanitized.filename,
+      size: sanitized.size,
     });
   } catch (error) {
+    safeUnlink(req.file?.path);
     console.error('Error uploading news image:', error);
-    res.status(500).json({ error: 'Gagal mengunggah gambar berita.' });
+    res.status(400).json({ error: error.message || 'Gagal mengunggah gambar berita.' });
   }
 });
 
 // 12. CRUD Kategori Berita (Admin)
 router.post('/admin/kategori', requireAdminAuth, async (req, res) => {
   try {
-    const { nama, deskripsi, warna_badge = '#2E8068' } = req.body;
-    if (!nama || !nama.trim()) {
+    const nama = sanitizePlainText(req.body.nama, 100);
+    const deskripsi = req.body.deskripsi ? sanitizePlainText(req.body.deskripsi, 1000) : null;
+    const warna_badge = sanitizePlainText(req.body.warna_badge || '#2E8068', 30);
+
+    if (!nama) {
       return res.status(400).json({ error: 'Nama kategori wajib diisi.' });
     }
 
-    const cleanNama = nama.trim();
-    const slug = cleanNama.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-');
+    const slug = nama.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-');
 
     const [result] = await pool.query(
       'INSERT INTO kategori_berita (nama, slug, deskripsi, warna_badge) VALUES (?, ?, ?, ?)',
-      [cleanNama, slug, deskripsi || null, warna_badge]
+      [nama, slug, deskripsi, warna_badge]
     );
 
     res.status(201).json({
       success: true,
-      message: `Kategori "${cleanNama}" berhasil ditambahkan!`,
-      data: { id: result.insertId, nama: cleanNama, slug, warna_badge },
+      message: `Kategori "${nama}" berhasil ditambahkan!`,
+      data: { id: result.insertId, nama, slug, warna_badge },
     });
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') {
@@ -533,13 +550,22 @@ router.post('/admin/kategori', requireAdminAuth, async (req, res) => {
 });
 
 router.put('/admin/kategori/:id', requireAdminAuth, async (req, res) => {
+  const id = parsePositiveInt(req.params.id);
+  if (!id) {
+    return res.status(400).json({ error: 'ID kategori tidak valid.' });
+  }
+
   try {
-    const { id } = req.params;
-    const { nama, deskripsi, warna_badge } = req.body;
+    const nama = sanitizePlainText(req.body.nama, 100);
+    if (!nama) {
+      return res.status(400).json({ error: 'Nama kategori wajib diisi.' });
+    }
+    const deskripsi = req.body.deskripsi ? sanitizePlainText(req.body.deskripsi, 1000) : null;
+    const warna_badge = sanitizePlainText(req.body.warna_badge || '#2E8068', 30);
 
     await pool.query(
       'UPDATE kategori_berita SET nama = ?, deskripsi = ?, warna_badge = ? WHERE id = ?',
-      [nama.trim(), deskripsi || null, warna_badge || '#2E8068', id]
+      [nama, deskripsi, warna_badge, id]
     );
 
     res.json({ success: true, message: 'Kategori berhasil diperbarui.' });
@@ -550,8 +576,12 @@ router.put('/admin/kategori/:id', requireAdminAuth, async (req, res) => {
 });
 
 router.delete('/admin/kategori/:id', requireAdminAuth, async (req, res) => {
+  const id = parsePositiveInt(req.params.id);
+  if (!id) {
+    return res.status(400).json({ error: 'ID kategori tidak valid.' });
+  }
+
   try {
-    const { id } = req.params;
     await pool.query('DELETE FROM kategori_berita WHERE id = ?', [id]);
     res.json({ success: true, message: 'Kategori berhasil dihapus.' });
   } catch (error) {

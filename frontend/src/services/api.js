@@ -177,6 +177,50 @@ export function getProposalPreviewUrl(id) {
   return `${API_BASE}/proposals/${id}/preview`;
 }
 
+export async function fetchProposalPreviewBlobUrl(token, id) {
+  const res = await fetch(`${API_BASE}/proposals/${id}/preview`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`Gagal memuat pratinjau proposal (${res.status})`);
+  }
+  const blob = await res.blob();
+  return URL.createObjectURL(blob);
+}
+
+export async function downloadProposalFile(token, id, fallbackName = 'proposal.pdf') {
+  const res = await fetch(`${API_BASE}/proposals/${id}/download`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`Gagal mengunduh proposal (${res.status})`);
+  }
+  const blob = await res.blob();
+  const disposition = res.headers.get('Content-Disposition') || '';
+  let filename = fallbackName;
+  const match = disposition.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
+  if (match && match[1]) {
+    try {
+      filename = decodeURIComponent(match[1]);
+    } catch {
+      filename = match[1];
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  return filename;
+}
+
 export async function downloadDatabaseBackup(token) {
   const res = await fetch(`${API_BASE}/admin/backup/download`, {
     headers: {

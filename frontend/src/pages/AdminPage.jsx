@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { 
   adminLogin, getAdminProposals, updateProposalStatus, 
-  deleteProposal, getProposalDownloadUrl, getProposalPreviewUrl,
+  deleteProposal, fetchProposalPreviewBlobUrl, downloadProposalFile,
   updateProposalNotes, bulkUpdateProposalStatus, downloadDatabaseBackup,
   generateTeamAccount, getAdminTeams, getAdminPlantingPoints, verifyPlantingPoint,
   getAssetUrl,
@@ -97,6 +97,9 @@ export default function AdminPage({ onNavigateHome }) {
   // Detail Modal & Preview Modal state
   const [selectedProposal, setSelectedProposal] = useState(null);
   const [previewPdfProposal, setPreviewPdfProposal] = useState(null);
+  const [previewBlobUrl, setPreviewBlobUrl] = useState('');
+  const [previewBlobLoading, setPreviewBlobLoading] = useState(false);
+  const [previewBlobError, setPreviewBlobError] = useState('');
   const [statusUpdatingId, setStatusUpdatingId] = useState(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
   const [actionSuccessMsg, setActionSuccessMsg] = useState('');
@@ -187,6 +190,59 @@ export default function AdminPage({ onNavigateHome }) {
   const handleOpenPreview = (item) => {
     setPreviewPdfProposal(item);
     setAdminNoteInput(item.catatan_admin || '');
+  };
+
+  // Load authenticated blob URL for PDF preview and clean up on close/change
+  useEffect(() => {
+    let active = true;
+    let currentBlobUrl = '';
+
+    if (!previewPdfProposal || !token) {
+      setPreviewBlobUrl('');
+      setPreviewBlobError('');
+      setPreviewBlobLoading(false);
+      return;
+    }
+
+    const fileName = (previewPdfProposal.nama_file || previewPdfProposal.file_path || '').toLowerCase();
+    if (fileName.endsWith('.doc') || fileName.endsWith('.docx')) {
+      setPreviewBlobUrl('');
+      setPreviewBlobError('');
+      setPreviewBlobLoading(false);
+      return;
+    }
+
+    setPreviewBlobLoading(true);
+    setPreviewBlobError('');
+    fetchProposalPreviewBlobUrl(token, previewPdfProposal.id)
+      .then((url) => {
+        if (!active) {
+          URL.revokeObjectURL(url);
+          return;
+        }
+        currentBlobUrl = url;
+        setPreviewBlobUrl(url);
+      })
+      .catch((err) => {
+        if (active) setPreviewBlobError(err.message || 'Gagal memuat pratinjau berkas.');
+      })
+      .finally(() => {
+        if (active) setPreviewBlobLoading(false);
+      });
+
+    return () => {
+      active = false;
+      if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+    };
+  }, [previewPdfProposal?.id, token]);
+
+  const handleDownloadProposal = async (item) => {
+    if (!item || !token) return;
+    try {
+      await downloadProposalFile(token, item.id, item.nama_file || `proposal_${item.id}.pdf`);
+    } catch (err) {
+      alert(err.message || 'Gagal mengunduh berkas proposal.');
+    }
   };
 
   // Handle ESC key to close open modals
@@ -1630,15 +1686,14 @@ export default function AdminPage({ onNavigateHome }) {
                               <span className="max-w-[95px] truncate">{item.nama_file || 'Preview PDF'}</span>
                             </button>
 
-                            <a
-                              href={getProposalDownloadUrl(item.id)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="p-1.5 text-gray-400 hover:text-[#063F35] hover:bg-gray-100 rounded-md transition-colors"
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadProposal(item)}
+                              className="p-1.5 text-gray-400 hover:text-[#063F35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                               title="Unduh file ke perangkat"
                             >
                               <Download className="w-3.5 h-3.5" />
-                            </a>
+                            </button>
                           </div>
                         ) : (
                           <span className="text-xs text-gray-400 italic">Tidak ada berkas</span>
@@ -2567,16 +2622,15 @@ export default function AdminPage({ onNavigateHome }) {
                         <Eye className="w-3.5 h-3.5" />
                         <span>Preview PDF (Pop-up)</span>
                       </button>
-                      <a
-                        href={getProposalDownloadUrl(selectedProposal.id)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-1 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 px-2.5 py-1.5 rounded-lg text-xs font-semibold shadow-2xs transition-colors"
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadProposal(selectedProposal)}
+                        className="flex items-center gap-1 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 px-2.5 py-1.5 rounded-lg text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
                         title="Unduh File Berkas"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">Unduh</span>
-                      </a>
+                      </button>
                     </div>
                   </div>
                 ) : (
@@ -2690,28 +2744,29 @@ export default function AdminPage({ onNavigateHome }) {
                 </a>
 
                 {/* Open In New Tab */}
-                <a
-                  href={getProposalPreviewUrl(previewPdfProposal.id)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 rounded-lg text-xs font-medium transition-colors"
-                  title="Buka pratinjau di tab baru peramban"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Tab Baru</span>
-                </a>
+                {previewBlobUrl && (
+                  <a
+                    href={previewBlobUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 rounded-lg text-xs font-medium transition-colors"
+                    title="Buka pratinjau di tab baru peramban"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Tab Baru</span>
+                  </a>
+                )}
 
                 {/* Download button */}
-                <a
-                  href={getProposalDownloadUrl(previewPdfProposal.id)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 rounded-lg text-xs font-medium transition-colors"
+                <button
+                  type="button"
+                  onClick={() => handleDownloadProposal(previewPdfProposal)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 rounded-lg text-xs font-medium transition-colors cursor-pointer"
                   title="Unduh berkas fisik"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Unduh</span>
-                </a>
+                </button>
 
                 {/* Close button */}
                 <button
@@ -2744,14 +2799,41 @@ export default function AdminPage({ onNavigateHome }) {
                         </p>
                       </div>
                       <div className="flex gap-2.5 pt-2">
-                        <a
-                          href={getProposalDownloadUrl(previewPdfProposal.id)}
-                          className="flex items-center gap-1.5 bg-[#063F35] hover:bg-[#084f43] text-[#F4B91F] px-4 py-2 rounded-xl text-xs font-bold shadow-sm transition-all"
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadProposal(previewPdfProposal)}
+                          className="flex items-center gap-1.5 bg-[#063F35] hover:bg-[#084f43] text-[#F4B91F] px-4 py-2 rounded-xl text-xs font-bold shadow-sm transition-all cursor-pointer"
                         >
                           <Download className="w-4 h-4" />
                           <span>Unduh Dokumen Sekarang</span>
-                        </a>
+                        </button>
                       </div>
+                    </div>
+                  );
+                }
+
+                if (previewBlobLoading) {
+                  return (
+                    <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-xs text-gray-500">
+                      Memuat pratinjau dokumen PDF secara aman...
+                    </div>
+                  );
+                }
+
+                if (previewBlobError || !previewBlobUrl) {
+                  return (
+                    <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-3">
+                      <p className="text-xs text-rose-600 font-semibold">
+                        {previewBlobError || 'Pratinjau PDF belum tersedia.'}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadProposal(previewPdfProposal)}
+                        className="flex items-center gap-1.5 bg-[#063F35] hover:bg-[#084f43] text-[#F4B91F] px-4 py-2 rounded-xl text-xs font-bold shadow-sm transition-all cursor-pointer"
+                      >
+                        <Download className="w-4 h-4" />
+                        <span>Unduh Dokumen</span>
+                      </button>
                     </div>
                   );
                 }
@@ -2759,7 +2841,7 @@ export default function AdminPage({ onNavigateHome }) {
                 return (
                   <div className="w-full h-full flex flex-col bg-gray-100">
                     <iframe
-                      src={`${getProposalPreviewUrl(previewPdfProposal.id)}#toolbar=1&navpanes=0`}
+                      src={`${previewBlobUrl}#toolbar=1&navpanes=0`}
                       title={previewPdfProposal.nama_file || 'Pratinjau Proposal PDF'}
                       className="w-full h-full flex-1 border-0"
                     />

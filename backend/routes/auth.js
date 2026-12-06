@@ -1,23 +1,26 @@
 const express = require('express');
 const pool = require('../db');
-const { verifyPassword, hashPassword, generateToken } = require('../utils/auth');
+const { verifyPassword, generateToken } = require('../utils/auth');
 const { requireAdminAuth } = require('../middleware/auth');
+const { loginRateLimiter } = require('../middleware/rateLimiters');
+const { loginSchema } = require('../utils/validation');
 const { performDatabaseBackup, listBackups } = require('../utils/backupService');
 
 const router = express.Router();
 
 // POST /api/admin/login
-router.post('/login', async (req, res) => {
-  const { username, password } = req.body;
-
-  if (!username || !password) {
-    return res.status(400).json({ error: 'Username dan kata sandi wajib diisi' });
+router.post('/login', loginRateLimiter, async (req, res) => {
+  const parsed = loginSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Username dan kata sandi wajib diisi' });
   }
+
+  const { username, password } = parsed.data;
 
   try {
     const [rows] = await pool.query(
       'SELECT id, username, password_hash, salt, nama_lengkap, role FROM admin_users WHERE username = ? LIMIT 1',
-      [username.trim()]
+      [username]
     );
 
     if (rows.length === 0) {
@@ -91,7 +94,7 @@ router.post('/backup', requireAdminAuth, async (req, res) => {
     });
   } catch (error) {
     console.error('Database backup failed:', error);
-    res.status(500).json({ error: `Gagal membuat backup database: ${error.message}` });
+    res.status(500).json({ error: 'Gagal membuat backup database.' });
   }
 });
 
@@ -106,7 +109,7 @@ router.get('/backup/download', requireAdminAuth, async (req, res) => {
     });
   } catch (error) {
     console.error('Database backup download failed:', error);
-    res.status(500).json({ error: `Gagal mengunduh backup database: ${error.message}` });
+    res.status(500).json({ error: 'Gagal mengunduh backup database.' });
   }
 });
 
