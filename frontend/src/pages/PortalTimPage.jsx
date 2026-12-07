@@ -431,7 +431,7 @@ export default function PortalTimPage({ onNavigateHome }) {
                   required
                   value={loginForm.username}
                   onChange={(e) => setLoginForm({ ...loginForm, username: e.target.value })}
-                  placeholder="Contoh: reg1857"
+                  placeholder="Contoh: FTH1"
                   className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
                 />
               </div>

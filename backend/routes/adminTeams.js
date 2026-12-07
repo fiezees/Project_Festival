@@ -392,20 +392,35 @@ router.post('/teams/:id/reset-password', requireAdminAuth, async (req, res) => {
   }
 
   try {
-    const [rows] = await pool.query(
-      'SELECT id, username, nama_tim, lokasi, nama_ketua, telepon, target_pohon FROM tim_users WHERE id = ? LIMIT 1',
-      [teamId]
-    );
-    if (rows.length === 0) return res.status(404).json({ error: 'Kelompok tidak ditemukan.' });
+    const result = await withTransaction(async (conn) => {
+      const [rows] = await conn.query(
+        'SELECT id, username, nama_tim, lokasi, nama_ketua, telepon, target_pohon FROM tim_users WHERE id = ? LIMIT 1 FOR UPDATE',
+        [teamId]
+      );
+      if (rows.length === 0) return null;
 
-    const team = rows[0];
-    const password = parsed.data.password || defaultPasswordFor(team.username);
-    const { salt, hash } = hashPassword(password);
-    await pool.query('UPDATE tim_users SET password_hash = ?, salt = ? WHERE id = ?', [hash, salt, teamId]);
+      const team = rows[0];
+      // Akun lama (mis. "fth2026reg8182") ikut dipindah ke pola FTH<n> agar
+      // username & sandinya sama sederhananya dengan akun baru.
+      const username = sequenceOf(team.username) !== null
+        ? team.username
+        : `${USERNAME_PREFIX}${await pickNextSequence(conn, new Set())}`;
+      const password = parsed.data.password || defaultPasswordFor(username);
+      const { salt, hash } = hashPassword(password);
+      await conn.query(
+        'UPDATE tim_users SET username = ?, password_hash = ?, salt = ? WHERE id = ?',
+        [username, hash, salt, teamId]
+      );
+      return { team, username, password };
+    });
+    if (!result) return res.status(404).json({ error: 'Kelompok tidak ditemukan.' });
 
+    const { team, username, password } = result;
+    const [updated] = await loadTeams(pool, [teamId]);
     res.json({
       message: `Kata sandi baru untuk "${team.nama_tim}" berhasil dibuat.`,
-      credentials: buildCredentials(req, team, team.username, password),
+      team: updated,
+      credentials: buildCredentials(req, team, username, password),
     });
   } catch (error) {
     console.error('POST /api/admin/teams/:id/reset-password error:', error);

@@ -668,11 +668,14 @@ export default function TeamManager({ token, notify, onUnauthorized, onCountChan
   };
 
   const handleResetPassword = async (team) => {
-    if (!window.confirm(`Buat kata sandi baru untuk "${team.nama_tim}"?\nKata sandi lama langsung tidak berlaku.`)) return;
+    const legacyUsername = !/^fth[0-9]+$/i.test(team.username || '');
+    const renameNote = legacyUsername ? `\nUsername "${team.username}" juga diganti ke format FTH (nomor urut berikutnya).` : '';
+    if (!window.confirm(`Buat kata sandi baru untuk "${team.nama_tim}"?\nKata sandi lama langsung tidak berlaku.${renameNote}`)) return;
     setBusyId(team.id);
     try {
       const res = await resetAdminTeamPassword(token, team.id);
-      setCredentials([{ team, credentials: res.credentials }]);
+      if (res.team) replaceTeam(res.team);
+      setCredentials([{ team: res.team || team, credentials: res.credentials }]);
     } catch (err) {
       handleError(err, 'Gagal membuat kata sandi baru.');
     } finally {
