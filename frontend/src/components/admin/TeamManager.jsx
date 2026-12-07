@@ -157,14 +157,14 @@ function TeamFormModal({ team, onClose, onSubmit, saving }) {
                 <div className="grid grid-cols-2 gap-3 px-3 pb-3">
                   <div>
                     <label className={labelCls}>Username</label>
-                    <input value={form.username} onChange={set('username')} placeholder="otomatis" className={`${inputCls} font-mono`} />
+                    <input value={form.username} onChange={set('username')} placeholder="otomatis: FTH1, FTH2, …" className={`${inputCls} font-mono`} />
                   </div>
                   <div>
                     <label className={labelCls}>Kata sandi</label>
-                    <input value={form.password} onChange={set('password')} placeholder="otomatis" minLength={6} className={`${inputCls} font-mono`} />
+                    <input value={form.password} onChange={set('password')} placeholder="otomatis: TANAM1, TANAM2, …" minLength={6} className={`${inputCls} font-mono`} />
                   </div>
                   <p className="col-span-2 text-[11px] text-gray-500">
-                    Kosongkan agar sistem membuat username dari nama kelompok dan kata sandi acak yang aman.
+                    Kosongkan agar sistem memberi nomor urut berikutnya: username FTH1, FTH2, … dengan kata sandi TANAM1, TANAM2, … (nomor sama).
                   </p>
                 </div>
               )}

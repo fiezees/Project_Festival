@@ -22,42 +22,50 @@ const router = express.Router();
  * atau di-reset, karena yang tersimpan di database hanyalah hash-nya.
  */
 
-// Huruf/angka yang tidak mudah tertukar saat dibacakan atau diketik di HP (tanpa 0/O, 1/I/L).
+// Akun otomatis berpola sederhana agar mudah dibagikan ke peserta:
+// username FTH1, FTH2, … dengan kata sandi pasangannya TANAM1, TANAM2, …
+const USERNAME_PREFIX = 'FTH';
+const PASSWORD_PREFIX = 'TANAM';
+const SEQ_USERNAME_RE = new RegExp(`^${USERNAME_PREFIX}([0-9]+)$`, 'i');
+
+function sequenceOf(username) {
+  const match = SEQ_USERNAME_RE.exec(String(username || ''));
+  return match ? Number(match[1]) : null;
+}
+
+function passwordForSequence(n) {
+  return `${PASSWORD_PREFIX}${n}`;
+}
+
+/** Next free FTH<n> (after the highest number in the DB and in this batch). */
+async function pickNextSequence(conn, reserved) {
+  const [rows] = await conn.query(
+    'SELECT username FROM tim_users WHERE username REGEXP ?',
+    [`^${USERNAME_PREFIX}[0-9]+$`]
+  );
+  let max = 0;
+  for (const name of [...rows.map((r) => r.username), ...reserved]) {
+    const n = sequenceOf(name);
+    if (n !== null && n > max) max = n;
+  }
+  return max + 1;
+}
+
+// Cadangan acak untuk reset kata sandi akun lama yang bukan FTH<n>
+// (huruf/angka yang tidak mudah tertukar: tanpa 0/O, 1/I/L).
 const PASSWORD_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
-function generatePassword() {
+function generateRandomPassword() {
   let code = '';
   for (let i = 0; i < 6; i += 1) {
     code += PASSWORD_ALPHABET[crypto.randomInt(PASSWORD_ALPHABET.length)];
   }
-  return `Tanam-${code}`;
+  return `${PASSWORD_PREFIX}-${code}`;
 }
 
-function slugifyUsername(namaTim) {
-  const slug = String(namaTim || '')
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40)
-    .replace(/-+$/g, '');
-  return slug.length >= 4 ? slug : `tim-${slug || 'peserta'}`;
-}
-
-/** Picks `base`, or `base-2`, `base-3`, … if already taken (in DB or in this batch). */
-async function pickUniqueUsername(conn, base, reserved) {
-  const [rows] = await conn.query(
-    'SELECT username FROM tim_users WHERE username = ? OR username LIKE ?',
-    [base, `${base}-%`]
-  );
-  const taken = new Set([...rows.map((r) => r.username), ...reserved]);
-  if (!taken.has(base)) return base;
-  for (let n = 2; n < 1000; n += 1) {
-    const candidate = `${base}-${n}`;
-    if (!taken.has(candidate)) return candidate;
-  }
-  return `${base}-${crypto.randomInt(1000, 9999)}`;
+function defaultPasswordFor(username) {
+  const n = sequenceOf(username);
+  return n !== null ? passwordForSequence(n) : generateRandomPassword();
 }
 
 function normalizePhoneForWa(phone) {
@@ -186,18 +194,20 @@ async function insertTeam(conn, req, data, reservedUsernames) {
   let username;
   if (data.username) {
     const [taken] = await conn.query('SELECT id FROM tim_users WHERE username = ? LIMIT 1', [data.username]);
-    if (taken.length > 0 || reservedUsernames.has(data.username)) {
+    const takenInBatch = [...reservedUsernames].some((u) => u.toLowerCase() === data.username.toLowerCase());
+    if (taken.length > 0 || takenInBatch) {
       const err = new Error(`Username "${data.username}" sudah dipakai kelompok lain.`);
       err.status = 409;
       throw err;
     }
-    username = data.username;
+    // Username manual berpola fth<n> disimpan seragam sebagai FTH<n>.
+    username = sequenceOf(data.username) !== null ? data.username.toUpperCase() : data.username;
   } else {
-    username = await pickUniqueUsername(conn, slugifyUsername(data.nama_tim), reservedUsernames);
+    username = `${USERNAME_PREFIX}${await pickNextSequence(conn, reservedUsernames)}`;
   }
   reservedUsernames.add(username);
 
-  const password = data.password || generatePassword();
+  const password = data.password || defaultPasswordFor(username);
   const { salt, hash } = hashPassword(password);
 
   const team = {
@@ -389,7 +399,7 @@ router.post('/teams/:id/reset-password', requireAdminAuth, async (req, res) => {
     if (rows.length === 0) return res.status(404).json({ error: 'Kelompok tidak ditemukan.' });
 
     const team = rows[0];
-    const password = parsed.data.password || generatePassword();
+    const password = parsed.data.password || defaultPasswordFor(team.username);
     const { salt, hash } = hashPassword(password);
     await pool.query('UPDATE tim_users SET password_hash = ?, salt = ? WHERE id = ?', [hash, salt, teamId]);
 
