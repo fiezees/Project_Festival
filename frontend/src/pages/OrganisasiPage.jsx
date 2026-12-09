@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { ORGANISASI_PROFILES, ORGANISASI_ORDER } from '../data/organisasiProfiles';
 import { FOTO, ORGANISASI_FOTO } from '../data/fotoSementara';
 import {
   ProfileRoot, SiteHeader, OrgSubnav, SiteFooter, Hero, Photo, SectionHead,
 } from '../components/profile/ProfileShell';
+import { useReveal } from '../components/profile/profileNav';
 
 /**
  * /organisasi (ringkasan) dan /yayasan, /perkumpulan, /sispala (profil).
@@ -263,6 +264,8 @@ function Overview({ onNavigateTo }) {
 export default function OrganisasiPage({ section, onNavigateTo }) {
   const profile = section ? ORGANISASI_PROFILES[section] : null;
   const current = profile ? profile.id : 'organisasi';
+  const mainRef = useRef(null);
+  useReveal(mainRef, true, current);
   const photos = profile
     ? Object.values(ORGANISASI_FOTO[profile.id])
     : [FOTO.senjaMarapiSinggalang, ...ORGANISASI_ORDER.map((id) => ORGANISASI_FOTO[id].hero)];
@@ -272,7 +275,7 @@ export default function OrganisasiPage({ section, onNavigateTo }) {
       <SiteHeader current={current} onNavigateTo={onNavigateTo} />
       <OrgSubnav current={current} onNavigateTo={onNavigateTo} />
       {/* `key` memulai ulang halaman saat berpindah tingkatan */}
-      <main key={current}>
+      <main key={current} ref={mainRef} className="gp-motion">
         {profile ? <Profile p={profile} onNavigateTo={onNavigateTo} /> : <Overview onNavigateTo={onNavigateTo} />}
       </main>
       <SiteFooter current={current} onNavigateTo={onNavigateTo} photos={photos} />

@@ -724,6 +724,34 @@
   color: var(--gp-muted);
 }
 
+/* ── Gerak halus (semua halaman profil: main.gp-motion) ─────────────────────── */
+/* Muncul sekali: kelas gp-reveal dipasang oleh skrip, jadi tanpa skrip teks tetap tampil. */
+.gp-reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease-out, transform 0.6s ease-out; }
+.gp-reveal.is-in { opacity: 1; transform: none; }
+
+/* Tombol: warna berganti, panah geser 4px, ditekan sedikit mengecil. Tanpa bayangan/terangkat. */
+.gp-motion .gp-btn { transition: background-color 0.2s ease-out, color 0.2s ease-out, border-color 0.2s ease-out, transform 0.1s ease-out; }
+.gp-motion .gp-btn > span[aria-hidden='true'] { display: inline-block; transition: transform 0.2s ease-out; }
+.gp-motion .gp-btn:hover > span[aria-hidden='true'] { transform: translateX(4px); }
+.gp-motion .gp-btn:active { transform: scale(0.98); }
+
+/* Foto: zoom pelan di dalam bingkai (bingkai sudah overflow: hidden). */
+.gp-motion .gp-frame > img,
+.gp-motion .gp-gallery__photo:not(.gp-gallery__photo--logo) > img { transition: transform 0.6s ease-out; }
+.gp-motion .gp-frame:hover > img,
+.gp-motion .gp-gallery__photo:not(.gp-gallery__photo--logo):hover > img { transform: scale(1.03); }
+
+@media (prefers-reduced-motion: reduce) {
+  .gp-reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .gp-motion .gp-btn,
+  .gp-motion .gp-btn > span[aria-hidden='true'],
+  .gp-motion .gp-frame > img,
+  .gp-motion .gp-gallery__photo > img { transition: none; transform: none !important; }
+}
+@media print {
+  .gp-reveal { opacity: 1 !important; transform: none !important; }
+}
+
 /* ── Responsif ─────────────────────────────────────────────────────────── */
 @media (max-width: 1279px) {
   .gp-brand__est { display: none; }

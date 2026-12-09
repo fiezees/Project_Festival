@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useGoSection } from './profileNav';
 import { ORGANISASI_PROFILES, ORGANISASI_ORDER } from '../../data/organisasiProfiles';
-import { DATA_ASLI, telHref } from '../../data/dataAsli';
+import { DATA_ASLI, telHref, waHref, igHandle } from '../../data/dataAsli';
 import './profile.css';
 
 /**
@@ -285,7 +285,10 @@ export function SiteFooter({ current, onNavigateTo, photos = [] }) {
     ['Kabar Alam', 'kabar'],
   ];
   const credits = [...new Set(photos.filter((f) => f?.credit))];
-  const socials = [['Instagram', DATA_ASLI.instagram], ['Facebook', DATA_ASLI.facebook]].filter(([, url]) => url);
+  const socials = [
+    [DATA_ASLI.instagram && `Instagram ${igHandle(DATA_ASLI.instagram)}`, DATA_ASLI.instagram],
+    ['Facebook', DATA_ASLI.facebook],
+  ].filter(([, url]) => url);
 
   return (
     <footer id="kontak" className="gp-footer">
@@ -338,8 +341,14 @@ export function SiteFooter({ current, onNavigateTo, photos = [] }) {
               </span>
             </button>
             {/* Kontak & media sosial: hanya tampil bila sudah diisi di data/dataAsli.js. */}
-            {(DATA_ASLI.telepon || DATA_ASLI.email) && (
+            {(DATA_ASLI.whatsapp || DATA_ASLI.telepon || DATA_ASLI.email) && (
               <ul className="gp-footer__contact">
+                {DATA_ASLI.whatsapp && (
+                  <li>
+                    WhatsApp Sekretariat:{' '}
+                    <a href={waHref(DATA_ASLI.whatsapp)} target="_blank" rel="noopener noreferrer">{DATA_ASLI.whatsapp}</a>
+                  </li>
+                )}
                 {DATA_ASLI.telepon && (
                   <li><a href={telHref(DATA_ASLI.telepon)}>{DATA_ASLI.telepon}</a> (Sekretariat)</li>
                 )}

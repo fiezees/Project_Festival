@@ -3,10 +3,10 @@ import festivalLogo from '../assets/LogoFestival.png';
 import {
   ProfileRoot, SiteHeader, SiteFooter, Hero, Photo, SectionHead,
 } from '../components/profile/ProfileShell';
-import { scrollToAnchor, useConsumePendingAnchor } from '../components/profile/profileNav';
+import { scrollToAnchor, useConsumePendingAnchor, useReveal } from '../components/profile/profileNav';
 import { FOTO } from '../data/fotoSementara';
 import { GLOBAL_SPONSORS, LOCAL_SPONSORS } from '../data/sponsors';
-import { DATA_ASLI, isUrl } from '../data/dataAsli';
+import { DATA_ASLI, isUrl, linkRelawan } from '../data/dataAsli';
 
 /**
  * Beranda Galapagos (/home) — gaya editorial.
@@ -190,12 +190,14 @@ function KawanGallery({ members }) {
 
 export default function YayasanPage({ onNavigateTo }) {
   useConsumePendingAnchor();
+  const mainRef = useRef(null);
+  useReveal(mainRef, true, 'beranda');
 
   return (
     <ProfileRoot>
       <SiteHeader current="beranda" onNavigateTo={onNavigateTo} />
 
-      <main>
+      <main ref={mainRef} className="gp-motion">
         {/* ── Hero ─────────────────────────────────────────────────────── */}
         <Hero
           foto={FOTO.padangGadoGado}
@@ -368,10 +370,10 @@ export default function YayasanPage({ onNavigateTo }) {
                   Pintu sekretariat kami selalu terbuka untuk kawan baru! Bergabunglah dengan ratusan relawan yang bergerak bersama menjaga alam Sumatera Barat.
                 </p>
               </div>
-              {(DATA_ASLI.pendaftaranRelawan || DATA_ASLI.caraMendukung) && (
+              {(linkRelawan() || DATA_ASLI.caraMendukung) && (
                 <div className="gp-actions">
-                  {DATA_ASLI.pendaftaranRelawan && (
-                    <a className="gp-btn gp-btn--solid" href={DATA_ASLI.pendaftaranRelawan} target="_blank" rel="noopener noreferrer">
+                  {linkRelawan() && (
+                    <a className="gp-btn gp-btn--solid" href={linkRelawan()} target="_blank" rel="noopener noreferrer">
                       Gabung Jadi Kawan Relawan <span aria-hidden="true">→</span>
                     </a>
                   )}
