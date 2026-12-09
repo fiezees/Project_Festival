@@ -74,6 +74,21 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
+  // Satu pintu navigasi untuk semua halaman profil Galapagos
+  // ('yayasan' = beranda /home, 'organisasi[-<id>]', atau halaman Festival).
+  const navigateFromProfile = (page) => {
+    if (page.startsWith('organisasi')) {
+      openOrganisasi(page.split('-')[1] || null);
+      return;
+    }
+    if (page === 'yayasan') {
+      goToGalapagosHome();
+      return;
+    }
+    setActivePage(page);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
   const handleSelectLocationMap = (loc) => {
     setSelectedLocationMap(loc);
     setActivePage('peta');
@@ -144,16 +159,7 @@ export default function App() {
           exit="exit"
           transition={pageTransition}
         >
-          <YayasanPage
-            onNavigateTo={(page) => {
-              if (page.startsWith('organisasi')) {
-                openOrganisasi(page.split('-')[1] || null);
-                return;
-              }
-              setActivePage(page);
-              window.scrollTo({ top: 0, behavior: 'auto' });
-            }}
-          />
+          <YayasanPage onNavigateTo={navigateFromProfile} />
         </motion.div>
       </AnimatePresence>
     );
@@ -170,15 +176,7 @@ export default function App() {
           exit="exit"
           transition={pageTransition}
         >
-          <OrganisasiPage
-            section={organizationSection}
-            onSelectSection={openOrganisasi}
-            onNavigateHome={goToGalapagosHome}
-            onNavigateFestival={() => {
-              setActivePage('home');
-              window.scrollTo({ top: 0, behavior: 'auto' });
-            }}
-          />
+          <OrganisasiPage section={organizationSection} onNavigateTo={navigateFromProfile} />
         </motion.div>
       </AnimatePresence>
     );
