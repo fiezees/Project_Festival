@@ -1,5 +1,5 @@
 // Service Worker for Festival Tanam Hulu 2026 PWA
-const CACHE_NAME = 'festival-tanam-hulu-v4';
+const CACHE_NAME = 'festival-tanam-hulu-v5';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -57,7 +57,24 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static assets & navigation: Stale-While-Revalidate
+  // Halaman (HTML): network-first agar versi baru langsung tampil setelah deploy.
+  // Cache hanya dipakai saat offline.
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match('/index.html'))
+    );
+    return;
+  }
+
+  // Static assets (nama berkas ber-hash): Stale-While-Revalidate
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
       const fetchPromise = fetch(request)

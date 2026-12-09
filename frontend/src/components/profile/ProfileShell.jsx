@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useGoSection } from './profileNav';
 import { ORGANISASI_PROFILES, ORGANISASI_ORDER } from '../../data/organisasiProfiles';
+import { DATA_ASLI, telHref } from '../../data/dataAsli';
 import './profile.css';
 
 /**
@@ -239,9 +240,9 @@ export function Photo({ foto, ratio = 'landscape', className = '', eager = false
 }
 
 /** Hero foto penuh setinggi layar. */
-export function Hero({ foto, label, title, line, children, strip, titleId = 'gp-title' }) {
+export function Hero({ foto, label, title, line, children, titleId = 'gp-title' }) {
   return (
-    <section className={`gp-hero${strip ? ' gp-hero--strip' : ''}`} aria-labelledby={titleId}>
+    <section className="gp-hero" aria-labelledby={titleId}>
       {foto?.src && <img className="gp-hero__img" src={foto.src} alt={foto.alt} fetchpriority="high" decoding="async" />}
       <div className="gp-hero__scrim" aria-hidden="true" />
       <div className="gp-wrap gp-hero__content">
@@ -253,7 +254,6 @@ export function Hero({ foto, label, title, line, children, strip, titleId = 'gp-
         {children && <div className="gp-actions">{children}</div>}
       </div>
       {foto?.caption && <p className="gp-hero__caption">{foto.caption}</p>}
-      {strip}
     </section>
   );
 }
@@ -285,6 +285,7 @@ export function SiteFooter({ current, onNavigateTo, photos = [] }) {
     ['Kabar Alam', 'kabar'],
   ];
   const credits = [...new Set(photos.filter((f) => f?.credit))];
+  const socials = [['Instagram', DATA_ASLI.instagram], ['Facebook', DATA_ASLI.facebook]].filter(([, url]) => url);
 
   return (
     <footer id="kontak" className="gp-footer">
@@ -336,11 +337,22 @@ export function SiteFooter({ current, onNavigateTo, photos = [] }) {
                 Jelajahi peta interaktif titik penanaman pohon dan data konservasi DAS Batang Kuranji.
               </span>
             </button>
-            <ul className="gp-footer__contact">
-              <li>+62 751 xxxxxxx (Sekretariat)</li>
-              <li>galapagos.lestari@email.com</li>
-            </ul>
-            <p className="gp-footer__channels">Instagram · Facebook · Email · Website</p>
+            {/* Kontak & media sosial: hanya tampil bila sudah diisi di data/dataAsli.js. */}
+            {(DATA_ASLI.telepon || DATA_ASLI.email) && (
+              <ul className="gp-footer__contact">
+                {DATA_ASLI.telepon && (
+                  <li><a href={telHref(DATA_ASLI.telepon)}>{DATA_ASLI.telepon}</a> (Sekretariat)</li>
+                )}
+                {DATA_ASLI.email && <li><a href={`mailto:${DATA_ASLI.email}`}>{DATA_ASLI.email}</a></li>}
+              </ul>
+            )}
+            {socials.length > 0 && (
+              <ul className="gp-footer__channels">
+                {socials.map(([label, url]) => (
+                  <li key={label}><a href={url} target="_blank" rel="noopener noreferrer">{label}</a></li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
 
