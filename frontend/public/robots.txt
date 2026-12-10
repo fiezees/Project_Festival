@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /portal-tim
+Disallow: /api/
+
+Sitemap: https://galapagos.id/sitemap.xml

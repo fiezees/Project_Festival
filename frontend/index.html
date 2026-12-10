@@ -14,6 +14,8 @@
     <meta name="description" content="Profil Perkumpulan Galapagos dan Festival Tanam Hulu, gerakan konservasi serta pemantauan WebGIS di Padang." />
     <meta name="keywords" content="Perkumpulan Galapagos, Festival Tanam Hulu, WebGIS Padang, Konservasi Sungai, DAS Batang Kuranji, Aksi Lingkungan" />
     <meta name="author" content="Perkumpulan Galapagos & Panitia Festival Tanam Hulu" />
+    <link rel="canonical" href="https://galapagos.id/home" />
+    <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#063F35" />
     <meta name="msapplication-TileColor" content="#063F35" />
 
@@ -23,7 +25,8 @@
     <meta property="og:site_name" content="Perkumpulan Galapagos & Festival Tanam Hulu 2026" />
     <meta property="og:title" content="Perkumpulan Galapagos & Festival Tanam Hulu 2026" />
     <meta property="og:description" content="Profil Perkumpulan Galapagos, aksi konservasi, dan pemantauan WebGIS interaktif." />
-    <meta property="og:image" content="/logo-galapagos.png" />
+    <meta property="og:url" content="https://galapagos.id/home" />
+    <meta property="og:image" content="https://galapagos.id/logo-galapagos.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Logo Perkumpulan Galapagos & Festival Tanam Hulu" />
@@ -32,7 +35,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Perkumpulan Galapagos & Festival Tanam Hulu 2026" />
     <meta name="twitter:description" content="Profil Perkumpulan Galapagos, aksi konservasi, dan pemantauan WebGIS interaktif." />
-    <meta name="twitter:image" content="/logo-galapagos.png" />
+    <meta name="twitter:image" content="https://galapagos.id/logo-galapagos.png" />
 
     <!-- PWA & Mobile Web Capabilities -->
     <link rel="manifest" href="/manifest.json" />
@@ -41,6 +44,39 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Festival Pohon" />
+
+    <!-- Data terstruktur: memberi tahu Google bahwa situs ini milik organisasi Galapagos di Padang -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "NGO",
+          "@id": "https://galapagos.id/#organisasi",
+          "name": "Perkumpulan Galapagos Lestari Indonesia",
+          "alternateName": ["Galapagos", "Galapagos Padang", "KPA Galapagos", "SISPALA Galapagos SMAN 1 Padang", "Yayasan Galapagos Lestari Indonesia"],
+          "url": "https://galapagos.id/home",
+          "logo": "https://galapagos.id/logo-galapagos.png",
+          "foundingDate": "1986",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Padang",
+            "addressRegion": "Sumatera Barat",
+            "addressCountry": "ID"
+          }
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://galapagos.id/#website",
+          "name": "Galapagos",
+          "alternateName": "Perkumpulan Galapagos & Festival Tanam Hulu",
+          "url": "https://galapagos.id/",
+          "inLanguage": "id-ID",
+          "publisher": { "@id": "https://galapagos.id/#organisasi" }
+        }
+      ]
+    }
+    </script>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
