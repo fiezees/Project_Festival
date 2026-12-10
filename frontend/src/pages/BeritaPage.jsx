@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { getNews, getNewsCategories, getNewsDetail, getAssetUrl } from '../services/api';
 import { NEWS_DATA } from '../data/mockData';
+import { fotoBySrc } from '../data/fotoSementara';
 
 export default function BeritaPage({ onNavigateHome, selectedArticle, setSelectedArticle }) {
   const [newsList, setNewsList] = useState([]);
@@ -149,6 +150,7 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
   });
 
   const activeArticle = fullArticleDetail || selectedArticle;
+  const activeFoto = fotoBySrc(activeArticle?.image);
 
   const handleCopyLink = () => {
     const url = window.location.href;
@@ -363,7 +365,20 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
               </div>
 
               <div className="p-6 sm:p-8 space-y-6 overflow-y-auto flex-1">
-                
+                {activeFoto?.credit && (
+                  <p className="-mt-2 text-[11px] text-[#6b7280] leading-snug">
+                    {activeFoto.caption}. Foto: {activeFoto.credit.artist} via{' '}
+                    <a
+                      href={activeFoto.credit.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline underline-offset-2 hover:text-[#2E8068]"
+                    >
+                      {activeFoto.credit.via}
+                    </a>
+                  </p>
+                )}
+
                 <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#6b7280] pb-4 border-b border-[#e5e7eb]">
                   <div className="flex flex-wrap items-center gap-4">
                     <span className="flex items-center gap-1.5 font-semibold text-[#063F35]">

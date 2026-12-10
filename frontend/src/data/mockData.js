@@ -1,3 +1,5 @@
+import { FOTO } from './fotoSementara';
+
 export const FESTIVAL_INFO = {
   title: "Festival Tanam Hulu",
   subtitle: "Gerakan Konservasi Hulu Sungai & Penghijauan Berkelanjutan Padang 2026",
@@ -23,7 +25,9 @@ export const LOCATIONS_DATA = [
     areaSize: "45 Hektar",
     description: "Area hulu sungai utama di kaki Bukit Barisan dengan lanskap perbukitan asri. Terkenal dengan sejarah PLTA lama dan keanekaragaman flora lokal. Konservasi fokus mencegah erosi tebing sungai.",
     disaster2025: DISASTER_2025_IMPACT,
-    image: "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=1000&q=80",
+    image: FOTO.batuBusuak.src,
+    imageAlt: FOTO.batuBusuak.alt,
+    imageCredit: FOTO.batuBusuak.credit,
     badgeColor: "emerald"
   },
   {
@@ -35,7 +39,9 @@ export const LOCATIONS_DATA = [
     areaSize: "38 Hektar",
     description: "Zona resapan air strategis yang menyuplai ketersediaan air bersih kawasan perkotaan Padang. Penghijauan ditujukan untuk penguatan vegetasi lereng bukit kritis.",
     disaster2025: DISASTER_2025_IMPACT,
-    image: "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1000&q=80",
+    image: FOTO.lambungBukit.src,
+    imageAlt: FOTO.lambungBukit.alt,
+    imageCredit: FOTO.lambungBukit.credit,
     badgeColor: "teal"
   },
   {
@@ -47,7 +53,9 @@ export const LOCATIONS_DATA = [
     areaSize: "32 Hektar",
     description: "Kawasan penangkap air dekat intake jaringan irigasi hulu. Penanaman vegetasi berakar dalam membantu kestabilan struktur tanah dan pemeliharaan sumber mata air alami.",
     disaster2025: DISASTER_2025_IMPACT,
-    image: "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1000&q=80",
+    image: FOTO.gunungNago.src,
+    imageAlt: FOTO.gunungNago.alt,
+    imageCredit: FOTO.gunungNago.credit,
     badgeColor: "green"
   },
   {
@@ -59,7 +67,9 @@ export const LOCATIONS_DATA = [
     areaSize: "30 Hektar",
     description: "Wilayah sub-DAS Kuranji yang mengolaborasikan masyarakat lokal dan pemuda hijau. Proyek penanaman difokuskan pada pemulihan lahan terdegradasi dan pencegahan sedimentasi.",
     disaster2025: DISASTER_2025_IMPACT,
-    image: "https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=1000&q=80",
+    image: FOTO.gunungSarik.src,
+    imageAlt: FOTO.gunungSarik.alt,
+    imageCredit: FOTO.gunungSarik.credit,
     badgeColor: "lime"
   }
 ];
@@ -122,7 +132,7 @@ export const NEWS_DATA = [
     Penyiapan titik ini memanfaatkan teknologi geospasial WebGIS untuk memastikan penanaman tidak hanya sekadar formalitas, namun memperhatikan topografi, kesuburan tanah, serta keamanan lereng dari potensi tanah longsor.
 
     "Kami ingin memastikan setiap bibit yang ditanam memiliki koordinat yang tercatat dan umur tanam yang dapat dipantau secara berkala melalui sistem GIS," ungkap ketua pelaksana dalam rapat kooperatif.`,
-    image: "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=1000&q=80",
+    image: FOTO.beritaLerengGuo.src,
     readTime: "4 menit"
   },
   {
@@ -137,7 +147,7 @@ export const NEWS_DATA = [
     Pohon-pohon spesifik seperti Surian, Mahoni, Kayu Manis, dan Bambu Betung memiliki sistem perakaran serabut dan tunggang yang sanggup mencengkeram tanah hingga kedalaman puluhan meter.
 
     Dengan penanaman 60.000 bibit ini, diperkirakan tingkat retensi air hujan akan meningkat hingga 35%, mengurangi risiko debit limpasan ekstrem saat curah hujan tinggi di puncak musim penghujan.`,
-    image: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1000&q=80",
+    image: FOTO.beritaBendungBatuBusuk.src,
     readTime: "6 menit"
   },
   {
@@ -150,7 +160,7 @@ export const NEWS_DATA = [
     content: `Semangat gotong royong tampak menggelora di Kecamatan Pauh dan Kuranji. Pemuda karang taruna setempat telah mendirikan 4 titik persemaian bibit swadaya yang menampung jenis tanaman produktif dan kayu hutan.
 
     Bibit buah seperti Durian Unggul, Alpukat, Manggis, dan Matoa dipilih agar selain berfungsi menjaga daya serap air, juga memberikan manfaat ekonomi berjangka bagi warga di masa mendatang.`,
-    image: "https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=1000&q=80",
+    image: FOTO.beritaPenanamanKuranji.src,
     readTime: "5 menit"
   }
 ];

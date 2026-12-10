@@ -126,6 +126,54 @@ export const FOTO = {
     need: 'Foto kegiatan SISPALA Galapagos di sekolah atau saat PDG',
     credit: cc('Merekayangpeduli', 'CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:SMA_Negeri_1_Padang.jpg'),
   },
+  // ── Empat kawasan aksi tanam hulu (kartu "Empat Kawasan") ──────────────
+  batuBusuak: {
+    src: '/foto/batu-busuak-jembatan-tua.jpg',
+    alt: 'Jembatan gantung tua di Batu Busuak dengan sungai berbatu dan hutan lebat di latarnya',
+    caption: 'Jembatan tua Batu Busuak, Lambung Bukit, Pauh',
+    need: 'Foto lereng hulu Batu Busuak yang akan ditanami',
+    credit: press('Pasbana', 'Good News From Indonesia', 'https://www.goodnewsfromindonesia.id/2025/04/24/jembatan-tua-batu-busuk-sepotong-sejarah-kolonial-di-tengah-surga-alam-padang'),
+  },
+  lambungBukit: {
+    src: '/foto/lambung-bukit-irigasi.jpg',
+    alt: 'Bendung irigasi Lambuang Bukit dengan air mengalir deras dan perbukitan hijau di belakangnya',
+    caption: 'Bendung irigasi Lambuang Bukit, Pauh (2017)',
+    need: 'Foto lereng bukit kritis di Lambung Bukit',
+    credit: cc('Kementerian PUPR', 'Domain publik', 'https://commons.wikimedia.org/wiki/File:Irigasi_Lambuang_Bukit.jpg'),
+  },
+  gunungNago: {
+    src: '/foto/gunung-nago-bendung-pascabanjir.jpg',
+    alt: 'Bendungan Gunung Nago yang porak-poranda, tertimbun lumpur dan kayu setelah banjir bandang',
+    caption: 'Bendungan Gunung Nago setelah banjir bandang, akhir November 2025',
+    need: 'Foto kawasan tangkapan air Gunung Nago terkini',
+    credit: press('dok. Diskominfo Padang', 'sakato.co.id', 'https://sakato.co.id/akibat-banjir-bandang-ribuan-hektare-sawah-di-kota-padang-terancam-kekeringan/'),
+  },
+  gunungSarik: {
+    src: '/foto/gunung-sarik-perbukitan.jpg',
+    alt: 'Hamparan padang rumput dengan perbukitan Gunung Sarik berselimut awan di kejauhan',
+    caption: 'Perbukitan di kawasan Gunung Sarik, Kuranji',
+    need: null,
+    credit: cc('Faridah Meiutia', 'CC BY 4.0', 'https://commons.wikimedia.org/wiki/File:Perbukitan_di_daerah_Gunung_Sarik_Padang.jpg'),
+  },
+  // ── Foto berita (seksi "Kabar Terbaru") ─────────────────────────────────
+  beritaLerengGuo: {
+    src: '/foto/berita-fth-lereng-guo.jpg',
+    alt: 'Wali Kota Padang berbincang dengan rombongan di lereng hulu, di depan spanduk Festival Tanam Hulu',
+    caption: 'Peninjauan lokasi tanam Festival Tanam Hulu di Guo, Kuranji — 9 September 2026',
+    credit: press('InfoPublik', 'infopublik.id', 'https://infopublik.id/kategori/nusantara/988328/padang-perkuat-infrastruktur-hijau-untuk-tekan-risiko-banjir'),
+  },
+  beritaBendungBatuBusuk: {
+    src: '/foto/berita-bendung-batu-busuk.jpg',
+    alt: 'Ekskavator membersihkan dasar sungai penuh batu di Bendung Batu Busuk dengan perbukitan hijau di latar',
+    caption: 'Pemulihan Bendung Batu Busuk–Sungkai 1, Pauh — Agustus 2026',
+    credit: press('InfoPublik', 'infopublik.id', 'https://infopublik.id/kategori/nusantara/983079/pemulihan-bendung-batu-busuk-dipercepat-aliran-air-untuk-warga-jadi-prioritas'),
+  },
+  beritaPenanamanKuranji: {
+    src: '/foto/berita-penanaman-batang-kuranji.jpg',
+    alt: 'Gubernur Sumatera Barat menanam bibit pohon dari polybag di sempadan Sungai Batang Kuranji',
+    caption: 'Penanaman bibit di Hutan Kota Malvinas, sempadan Batang Kuranji',
+    credit: press('RRI Padang', 'rri.co.id', 'https://rri.co.id/padang/regional/2489958/gubernur-sumbar-mahyeldi-serukan-aksi-nyata-cegah-banjir-dan-krisis-iklim'),
+  },
   galapagosIslands: {
     src: '/foto/galapagos-bukit.jpg',
     alt: 'Perbukitan hijau di Kepulauan Galápagos, Ekuador',
@@ -134,6 +182,12 @@ export const FOTO = {
     credit: cc('Gary M. Stolz, U.S. Fish and Wildlife Service', 'Domain publik', 'https://commons.wikimedia.org/wiki/File:Bright_green_hills_on_Galapagos_islands.jpg'),
   },
 };
+
+/** Cari entri FOTO dari `src`-nya (mis. gambar berita dari database). */
+export function fotoBySrc(src) {
+  if (!src) return null;
+  return Object.values(FOTO).find((f) => src.endsWith(f.src)) || null;
+}
 
 /** Foto per tingkatan organisasi: hero, bagian "tentang", dan program utama. */
 export const ORGANISASI_FOTO = {

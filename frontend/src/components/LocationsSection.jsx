@@ -106,7 +106,8 @@ export default function LocationsSection({ onSelectLocationMap }) {
                 <div className="relative h-36 overflow-hidden rounded-t-lg">
                   <img
                     src={loc.image}
-                    alt={loc.name}
+                    alt={loc.imageAlt || loc.name}
+                    loading="lazy"
                     onError={(e) => {
                       e.target.onerror = null;
                       e.target.src = FALLBACK_IMAGE;
@@ -114,6 +115,18 @@ export default function LocationsSection({ onSelectLocationMap }) {
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+
+                  {loc.imageCredit && (
+                    <a
+                      href={loc.imageCredit.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(event) => event.stopPropagation()}
+                      className="absolute bottom-1.5 left-2 right-2 truncate text-[10px] text-white/80 hover:text-white"
+                    >
+                      Foto: {loc.imageCredit.artist} · {loc.imageCredit.via}
+                    </a>
+                  )}
                   
                   <div className="absolute top-2 right-2 bg-white/90 backdrop-blur-sm text-[#374151] text-xs font-semibold px-2 py-1 rounded">
                     Kec. {loc.kecamatan}

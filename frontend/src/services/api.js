@@ -17,7 +17,9 @@ export function getAssetUrl(pathOrUrl) {
     pathOrUrl.startsWith('http://') ||
     pathOrUrl.startsWith('https://') ||
     pathOrUrl.startsWith('data:') ||
-    pathOrUrl.startsWith('blob:')
+    pathOrUrl.startsWith('blob:') ||
+    // Foto bawaan situs ada di frontend/public/foto, bukan di backend.
+    pathOrUrl.startsWith('/foto/')
   ) {
     return pathOrUrl;
   }
