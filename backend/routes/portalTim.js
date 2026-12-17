@@ -124,7 +124,7 @@ function parseAndValidatePointInput(body) {
 
   const data = result.data;
   const locId = sanitizePlainText(data.lokasi_id, 40).toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-') || 'batu-busuak';
-  const locName = sanitizePlainText(data.lokasi_nama, 120) || 'Batu Busuak';
+  const locName = sanitizePlainText(data.lokasi_nama, 120) || 'Batu Busuak, Lambung Bukit';
   const treeSpecies = sanitizePlainText(data.jenis_pohon, 80) || 'Trembesi';
   const umurBulan = data.umur_tanam_bulan;
   const jangkaTahun = data.jangka_hidup_tahun;

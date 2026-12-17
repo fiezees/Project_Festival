@@ -11,7 +11,7 @@ import {
   semuaTitik, ambilTitik, simpanCuplikan, ambilCuplikan,
   buatUuid, fotoKeSimpanan, mintaPenyimpananTetap
 } from '../utils/simpananTitik';
-import { LOKASI_OPTIONS, POHON_OPTIONS, formatPointCode, statusOf } from '../components/portal/portalUtils';
+import { LOKASI_OPTIONS, POHON_OPTIONS, formatPointCode, jenisTanaman, statusOf } from '../components/portal/portalUtils';
 import useAntreanTitik, { keFormData } from '../components/portal/useAntreanTitik';
 import useSiapOffline from '../components/portal/useSiapOffline';
 import SyncBar from '../components/portal/SyncBar';
@@ -25,18 +25,28 @@ import PhotoViewer from '../components/portal/PhotoViewer';
 import '../components/portal/portal.css';
 
 const ISIAN_AWAL = {
-  lokasi_id: 'batu-busuak',
-  lokasi_nama: 'Batu Busuak, Pauh',
-  jenis_pohon: 'Trembesi (Albizia saman)',
+  lokasi_id: LOKASI_OPTIONS[0].id,
+  lokasi_nama: LOKASI_OPTIONS[0].nama,
+  jenis_pohon: POHON_OPTIONS[0],
   umur_tanam_bulan: 1,
-  jangka_hidup_tahun: 50,
+  jangka_hidup_tahun: jenisTanaman(POHON_OPTIONS[0]).hidup,
 };
 
 /** Pohon berikutnya biasanya sejenis dan di zona yang sama, jadi isian terakhir dipakai lagi. */
 function isianTerakhir(timId) {
   try {
     const simpanan = JSON.parse(localStorage.getItem('fth_tim_isian') || 'null');
-    return simpanan?.timId === timId ? { ...ISIAN_AWAL, ...simpanan.isian } : ISIAN_AWAL;
+    if (simpanan?.timId !== timId) return ISIAN_AWAL;
+    // Kawasan atau jenis yang sudah tidak ada di daftar tidak dipakai lagi.
+    const { lokasi_id: lokasiId, jenis_pohon: jenisPohon, umur_tanam_bulan: umur } = simpanan.isian;
+    const lokasi = LOKASI_OPTIONS.find((o) => o.id === lokasiId);
+    const jenis = jenisTanaman(jenisPohon);
+    return {
+      ...ISIAN_AWAL,
+      ...(lokasi && { lokasi_id: lokasi.id, lokasi_nama: lokasi.nama }),
+      ...(jenis && { jenis_pohon: jenis.nama, jangka_hidup_tahun: jenis.hidup }),
+      ...(umur !== undefined && { umur_tanam_bulan: umur }),
+    };
   } catch {
     return ISIAN_AWAL;
   }
@@ -364,9 +374,9 @@ export default function PortalTimPage({ onNavigateHome }) {
     const initial = {
       latitude: pt.latitude != null ? String(pt.latitude) : '',
       longitude: pt.longitude != null ? String(pt.longitude) : '',
-      lokasi_id: pt.lokasi_id || 'batu-busuak',
-      lokasi_nama: pt.lokasi_nama || matchedLoc?.nama || 'Batu Busuak, Pauh',
-      jenis_pohon: pt.jenis_pohon || 'Trembesi (Albizia saman)',
+      lokasi_id: pt.lokasi_id || ISIAN_AWAL.lokasi_id,
+      lokasi_nama: pt.lokasi_nama || matchedLoc?.nama || ISIAN_AWAL.lokasi_nama,
+      jenis_pohon: pt.jenis_pohon || ISIAN_AWAL.jenis_pohon,
       umur_tanam_bulan: pt.umur_tanam_bulan ?? 1,
       jangka_hidup_tahun: pt.jangka_hidup_tahun ?? 50,
     };
@@ -484,7 +494,8 @@ export default function PortalTimPage({ onNavigateHome }) {
       latitude,
       longitude,
       umur_tanam_bulan: formData.umur_tanam_bulan === '' ? ISIAN_AWAL.umur_tanam_bulan : formData.umur_tanam_bulan,
-      jangka_hidup_tahun: formData.jangka_hidup_tahun || ISIAN_AWAL.jangka_hidup_tahun,
+      // Estimasi hidup selalu mengikuti jenis tanaman; jenis lama memakai nilai tersimpannya.
+      jangka_hidup_tahun: jenisTanaman(formData.jenis_pohon)?.hidup || formData.jangka_hidup_tahun || ISIAN_AWAL.jangka_hidup_tahun,
     };
 
     setIsSubmitting(true);

@@ -9,68 +9,45 @@ export const FESTIVAL_INFO = {
   locationOverview: "Kecamatan Pauh & Kecamatan Kuranji, Kota Padang, Sumatera Barat"
 };
 
-const DISASTER_2025_IMPACT = {
-  summary: "Data khusus banjir Batu Busuak (Pauh), 25 November 2025: 327 jiwa (110 KK) terdampak; 172 jiwa (77 KK) mengungsi; dua rumah hanyut.",
-  sourceLabel: "ANTARA Sumbar, 26 Nov 2025",
-  sourceUrl: "https://sumbar.antaranews.com/berita/729125/setelah-relawan-pt-semen-padang-kirim-bantuan-untuk-dapur-umum-korban-banjir-batu-busuak"
-};
-
+// Dua kawasan aksi tanam hulu. Guo dibagi lagi menjadi Guo 1 dan Guo 2 hanya di Portal Tim
+// (saat tim mencatat titik); di situs publik keduanya satu kawasan "Guo".
 export const LOCATIONS_DATA = [
+  {
+    id: "guo",
+    name: "Guo",
+    kelurahan: "Kuranji",
+    kecamatan: "Kuranji",
+    city: "Kota Padang",
+    // Perkiraan: Jalan Guo, Kuranji. Ganti dengan titik tengah lahan tanam bila sudah dipetakan.
+    coordinates: [-0.87936, 100.42284],
+    description: "Kampung di Kelurahan Kuranji, Kecamatan Kuranji, di hulu DAS Batang Kuranji. Lokasi penanaman perdana Festival Tanam Hulu pada 9 September 2026.",
+    disaster2025: {
+      summary: "Banjir bandang Kamis malam, 27 November 2025, merusak sekitar 17 rumah warga di Kampung Guo, Kelurahan Kuranji.",
+      sourceLabel: "tirto.id, November 2025",
+      sourceUrl: "https://tirto.id/masjid-taqwa-guo-tetap-kokoh-meski-diterjang-banjir-di-padang-hnEm"
+    },
+    image: FOTO.fthPenanaman.src,
+    imageAlt: FOTO.fthPenanaman.alt,
+    imageCredit: FOTO.fthPenanaman.credit,
+    badgeColor: "teal"
+  },
   {
     id: "batu-busuak",
     name: "Batu Busuak",
+    kelurahan: "Lambung Bukit",
     kecamatan: "Pauh",
     city: "Kota Padang",
     coordinates: [-0.9085, 100.4532],
-    areaSize: "45 Hektar",
-    description: "Area hulu sungai utama di kaki Bukit Barisan dengan lanskap perbukitan asri. Terkenal dengan sejarah PLTA lama dan keanekaragaman flora lokal. Konservasi fokus mencegah erosi tebing sungai.",
-    disaster2025: DISASTER_2025_IMPACT,
+    description: "Kampung di Kelurahan Lambung Bukit, Kecamatan Pauh, di kaki Bukit Barisan. Sungainya berhulu di hutan perbukitan dan kerap dilanda banjir bandang.",
+    disaster2025: {
+      summary: "Data khusus banjir Batu Busuak (Pauh), 25 November 2025: 327 jiwa (110 KK) terdampak; 172 jiwa (77 KK) mengungsi; dua rumah hanyut.",
+      sourceLabel: "ANTARA Sumbar, 26 Nov 2025",
+      sourceUrl: "https://sumbar.antaranews.com/berita/729125/setelah-relawan-pt-semen-padang-kirim-bantuan-untuk-dapur-umum-korban-banjir-batu-busuak"
+    },
     image: FOTO.batuBusuak.src,
     imageAlt: FOTO.batuBusuak.alt,
     imageCredit: FOTO.batuBusuak.credit,
     badgeColor: "emerald"
-  },
-  {
-    id: "lambung-bukit",
-    name: "Lambung Bukit",
-    kecamatan: "Pauh",
-    city: "Kota Padang",
-    coordinates: [-0.9168, 100.4410],
-    areaSize: "38 Hektar",
-    description: "Zona resapan air strategis yang menyuplai ketersediaan air bersih kawasan perkotaan Padang. Penghijauan ditujukan untuk penguatan vegetasi lereng bukit kritis.",
-    disaster2025: DISASTER_2025_IMPACT,
-    image: FOTO.lambungBukit.src,
-    imageAlt: FOTO.lambungBukit.alt,
-    imageCredit: FOTO.lambungBukit.credit,
-    badgeColor: "teal"
-  },
-  {
-    id: "gunung-nago",
-    name: "Gunung Nago",
-    kecamatan: "Pauh",
-    city: "Kota Padang",
-    coordinates: [-0.9254, 100.4321],
-    areaSize: "32 Hektar",
-    description: "Kawasan penangkap air dekat intake jaringan irigasi hulu. Penanaman vegetasi berakar dalam membantu kestabilan struktur tanah dan pemeliharaan sumber mata air alami.",
-    disaster2025: DISASTER_2025_IMPACT,
-    image: FOTO.gunungNago.src,
-    imageAlt: FOTO.gunungNago.alt,
-    imageCredit: FOTO.gunungNago.credit,
-    badgeColor: "green"
-  },
-  {
-    id: "gunung-sarik",
-    name: "Gunung Sarik",
-    kecamatan: "Kuranji",
-    city: "Kota Padang",
-    coordinates: [-0.8872, 100.4180],
-    areaSize: "30 Hektar",
-    description: "Wilayah sub-DAS Kuranji yang mengolaborasikan masyarakat lokal dan pemuda hijau. Proyek penanaman difokuskan pada pemulihan lahan terdegradasi dan pencegahan sedimentasi.",
-    disaster2025: DISASTER_2025_IMPACT,
-    image: FOTO.gunungSarik.src,
-    imageAlt: FOTO.gunungSarik.alt,
-    imageCredit: FOTO.gunungSarik.credit,
-    badgeColor: "lime"
   }
 ];
 
@@ -96,7 +73,7 @@ export const TIMELINE_DATA = [
     title: "Festival Aksi Tanam Serentak",
     date: "25 - 27 Nov 2026",
     status: "Acara Utama",
-    description: "Puncak aksi gotong royong penanaman 60.000 bibit di 4 zonasi (Batu Busuak, Lambung Bukit, Gunung Nago & Gunung Sarik) secara berseri selama 3 hari.",
+    description: "Puncak aksi gotong royong penanaman 60.000 bibit di dua kawasan, Guo (Kuranji) dan Batu Busuak (Pauh), secara berseri selama 3 hari.",
     icon: "Sprout"
   },
   {
@@ -124,10 +101,10 @@ export const NEWS_DATA = [
     category: "Persiapan",
     date: "20 September 2026",
     author: "Dr. Hafiz",
-    summary: "Panitia Festival Tanam Hulu mematangkan persiapan pemetaan 60.000 titik penggalian di kawasan Batu Busuak, Lambung Bukit, Gunung Nago, dan Gunung Sarik.",
+    summary: "Panitia Festival Tanam Hulu mematangkan persiapan pemetaan 60.000 titik penggalian di dua kawasan: Guo (Kuranji) dan Batu Busuak (Pauh).",
     content: `KOTA PADANG — Menjelang pembukaan Festival Tanam Hulu 2026 pada Oktober mendatang, panitia pelaksana bekerja sama dengan Dinas Lingkungan Hidup dan komunitas pemuda lokal telah memulai tahap awal validasi titik tanam.
 
-    Sebanyak 60.000 titik lubang tanam ditargetkan tersebar di 4 objek lokasi strategis, yaitu Batu Busuak (18.000 titik), Lambung Bukit (15.000 titik), Gunung Nago (14.000 titik), dan Gunung Sarik (13.000 titik). 
+    Sebanyak 60.000 titik lubang tanam ditargetkan tersebar di dua kawasan aksi tanam hulu, yaitu Guo di Kelurahan Kuranji, Kecamatan Kuranji, dan Batu Busuak di Kelurahan Lambung Bukit, Kecamatan Pauh. 
 
     Penyiapan titik ini memanfaatkan teknologi geospasial WebGIS untuk memastikan penanaman tidak hanya sekadar formalitas, namun memperhatikan topografi, kesuburan tanah, serta keamanan lereng dari potensi tanah longsor.
 
@@ -137,12 +114,12 @@ export const NEWS_DATA = [
   },
   {
     id: "berita-2",
-    title: "Kerapuhan Hulu Sungai Padang: Mengapa Batu Busuak dan Lambung Bukit Jadi Fokus?",
+    title: "Kerapuhan Hulu Sungai Padang: Mengapa Guo dan Batu Busuak Jadi Fokus?",
     category: "Edukasi",
     date: "15 September 2026",
     author: "Dr. Fachri",
     summary: "Ulasan mendalam mengenai pentingnya tutupan vegetasi kayu keras di Daerah Aliran Sungai (DAS) Pauh untuk mencegah banjir bandang Kota Padang.",
-    content: `Daerah Aliran Sungai (DAS) Pauh dan Kuranji merupakan dua benteng resapan air terpenting bagi Kota Padang. Namun, maraknya pembukaan lahan dan alih fungsi hutan di kawasan hulu seperti Batu Busuak dan Lambung Bukit menuntut perhatian ekstra.
+    content: `Daerah Aliran Sungai (DAS) Pauh dan Kuranji merupakan dua benteng resapan air terpenting bagi Kota Padang. Namun, maraknya pembukaan lahan dan alih fungsi hutan di kawasan hulu seperti Guo dan Batu Busuak menuntut perhatian ekstra.
 
     Pohon-pohon spesifik seperti Surian, Mahoni, Kayu Manis, dan Bambu Betung memiliki sistem perakaran serabut dan tunggang yang sanggup mencengkeram tanah hingga kedalaman puluhan meter.
 
@@ -156,98 +133,11 @@ export const NEWS_DATA = [
     category: "Konservasi",
     date: "02 September 2026",
     author: "Dr. Fachri",
-    summary: "Ratusan pemuda dari Gunung Nago dan Gunung Sarik bahu membahu menyiapkan rumah bibit swadaya untuk menyuplai bibit unggul berkualitas.",
+    summary: "Ratusan pemuda dari Kuranji dan Pauh bahu membahu menyiapkan rumah bibit swadaya untuk menyuplai bibit unggul berkualitas.",
     content: `Semangat gotong royong tampak menggelora di Kecamatan Pauh dan Kuranji. Pemuda karang taruna setempat telah mendirikan 4 titik persemaian bibit swadaya yang menampung jenis tanaman produktif dan kayu hutan.
 
     Bibit buah seperti Durian Unggul, Alpukat, Manggis, dan Matoa dipilih agar selain berfungsi menjaga daya serap air, juga memberikan manfaat ekonomi berjangka bagi warga di masa mendatang.`,
     image: FOTO.beritaPenanamanKuranji.src,
     readTime: "5 menit"
-  }
-];
-
-export const MOCK_GIS_POINTS = [
-  {
-    id: "TH-BB-001",
-    namaPenanam: "Kelompok Tani Batu Busuak",
-    lokasi: "Batu Busuak",
-    kecamatan: "Pauh",
-    koordinat: [-0.9085, 100.4532],
-    jenisPohon: "Surian (Toona sinensis)",
-    umurTanam: "2 Bulan",
-    jangkaHidup: "80 - 100 Tahun",
-    status: "Sehat / Tumbuh Baik",
-    tinggi: "1.2 Meter"
-  },
-  {
-    id: "TH-BB-002",
-    namaPenanam: "Komunitas Pemuda Pauh Hijau",
-    lokasi: "Batu Busuak",
-    kecamatan: "Pauh",
-    koordinat: [-0.9062, 100.4560],
-    jenisPohon: "Mahoni (Swietenia mahagoni)",
-    umurTanam: "1 Bulan",
-    jangkaHidup: "70 - 90 Tahun",
-    status: "Sehat / Tumbuh Baik",
-    tinggi: "0.9 Meter"
-  },
-  {
-    id: "TH-LB-015",
-    namaPenanam: "Pramuka Peduli Lingkungan Padang",
-    lokasi: "Lambung Bukit",
-    kecamatan: "Pauh",
-    koordinat: [-0.9168, 100.4410],
-    jenisPohon: "Trembesi (Samanea saman)",
-    umurTanam: "3 Bulan",
-    jangkaHidup: "100+ Tahun",
-    status: "Sehat / Tumbuh Baik",
-    tinggi: "1.8 Meter"
-  },
-  {
-    id: "TH-LB-016",
-    namaPenanam: "Masyarakat Peduli DAS Pauh",
-    lokasi: "Lambung Bukit",
-    kecamatan: "Pauh",
-    koordinat: [-0.9190, 100.4442],
-    jenisPohon: "Bambu Betung (Dendrocalamus asper)",
-    umurTanam: "1.5 Bulan",
-    jangkaHidup: "50 - 80 Tahun",
-    status: "Sehat / Tumbuh Baik",
-    tinggi: "1.5 Meter"
-  },
-  {
-    id: "TH-GN-088",
-    namaPenanam: "Mapala Universitas Andalas",
-    lokasi: "Gunung Nago",
-    kecamatan: "Pauh",
-    koordinat: [-0.9254, 100.4321],
-    jenisPohon: "Pinus (Pinus merkusii)",
-    umurTanam: "2 Bulan",
-    jangkaHidup: "100+ Tahun",
-    status: "Sehat / Tumbuh Baik",
-    tinggi: "1.1 Meter"
-  },
-  {
-    id: "TH-GS-104",
-    namaPenanam: "Karang Taruna Kuranji Mandiri",
-    lokasi: "Gunung Sarik",
-    kecamatan: "Kuranji",
-    koordinat: [-0.8872, 100.4180],
-    jenisPohon: "Kayu Manis (Cinnamomum burmannii)",
-    umurTanam: "1 Bulan",
-    jangkaHidup: "60 - 80 Tahun",
-    status: "Sehat / Tumbuh Baik",
-    tinggi: "0.8 Meter"
-  },
-  {
-    id: "TH-GS-105",
-    namaPenanam: "Komunitas Tanam Pohon Nusantara",
-    lokasi: "Gunung Sarik",
-    kecamatan: "Kuranji",
-    koordinat: [-0.8895, 100.4215],
-    jenisPohon: "Durian Unggul (Durio zibethinus)",
-    umurTanam: "2 Bulan",
-    jangkaHidup: "100+ Tahun",
-    status: "Sehat / Tumbuh Baik",
-    tinggi: "1.3 Meter"
   }
 ];

@@ -2,7 +2,7 @@ import React from 'react';
 import { Camera, Images, LocateFixed, X } from 'lucide-react';
 import PortalDialog from './PortalDialog';
 import useGps from './useGps';
-import { LOKASI_OPTIONS, pointLabel } from './portalUtils';
+import { LOKASI_OPTIONS, jenisTanaman, pointLabel } from './portalUtils';
 
 function PhotoField({ kind, title, note, preview, stats, optimizing, onFile, onClear }) {
   const inputId = `foto-${kind}`;
@@ -115,6 +115,7 @@ export default function PointForm({
   const set = (patch) => setFormData((prev) => ({ ...prev, ...patch }));
   const code = editingPoint ? pointLabel(editingPoint) : '';
   const lokal = Boolean(editingPoint?.lokal);
+  const jenis = jenisTanaman(formData.jenis_pohon);
   const gps = useGps(({ akurasi: meter, ...koordinat }) => onKoordinat(koordinat, meter));
   const isiManual = (patch) => {
     gps.berhenti();
@@ -160,10 +161,17 @@ export default function PointForm({
           </fieldset>
 
           <fieldset>
-            <legend>Pohon</legend>
+            <legend>Tanaman</legend>
             <div className="pt-field">
-              <label htmlFor="titik-jenis">Jenis pohon</label>
-              <select id="titik-jenis" value={formData.jenis_pohon} onChange={(e) => set({ jenis_pohon: e.target.value })}>
+              <label htmlFor="titik-jenis">Jenis tanaman</label>
+              <select
+                id="titik-jenis"
+                value={formData.jenis_pohon}
+                onChange={(e) => {
+                  const pilihan = jenisTanaman(e.target.value);
+                  set({ jenis_pohon: e.target.value, ...(pilihan && { jangka_hidup_tahun: pilihan.hidup }) });
+                }}
+              >
                 {speciesOptions.map((tree) => <option key={tree} value={tree}>{tree}</option>)}
               </select>
             </div>
@@ -186,10 +194,13 @@ export default function PointForm({
                 <input id="titik-umur" type="number" min="0" max="120" value={formData.umur_tanam_bulan} onChange={(e) => set({ umur_tanam_bulan: e.target.value })} />
               </div>
               <div className="pt-field">
-                <label htmlFor="titik-hidup">Estimasi hidup (tahun)</label>
-                <input id="titik-hidup" type="number" min="1" max="200" value={formData.jangka_hidup_tahun} onChange={(e) => set({ jangka_hidup_tahun: e.target.value })} />
+                <span className="pt-field__label" id="titik-hidup-label">Estimasi hidup</span>
+                <output className="pt-auto" aria-labelledby="titik-hidup-label">
+                  ±{jenis ? jenis.hidup : formData.jangka_hidup_tahun} tahun
+                </output>
               </div>
             </div>
+            <p className="pt-hint">{jenis ? `Terisi otomatis. ${jenis.dasar}` : 'Jenis lama: estimasi hidup mengikuti data tersimpan.'}</p>
           </fieldset>
 
           <fieldset>

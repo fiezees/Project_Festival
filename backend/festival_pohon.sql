@@ -53,8 +53,8 @@ BEGIN
           'Sekolah Adiwiyata Padang',
           'Relawan Kuranji'
         ),
-        ELT(1 + MOD(nomor - 1, 4), 'batu-busuak', 'lambung-bukit', 'gunung-nago', 'gunung-sarik'),
-        ELT(1 + MOD(nomor - 1, 4), 'Batu Busuak', 'Lambung Bukit', 'Gunung Nago', 'Gunung Sarik'),
+        ELT(1 + MOD(nomor - 1, 4), 'batu-busuak', 'guo-1', 'guo-2', 'batu-busuak'),
+        ELT(1 + MOD(nomor - 1, 4), 'Batu Busuak, Lambung Bukit', 'Guo 1, Kuranji', 'Guo 2, Kuranji', 'Batu Busuak, Lambung Bukit'),
         ELT(1 + MOD(nomor - 1, 3), 'A', 'B', 'C'),
         1 + MOD(nomor * 7, 24),
         ELT(1 + MOD(nomor - 1, 3), 40, 60, 50),
@@ -74,16 +74,16 @@ BEGIN
           'POINT(',
           CAST(CASE MOD(nomor - 1, 4)
             WHEN 0 THEN 100.4532 + MOD(nomor * 37, 30) / 10000
-            WHEN 1 THEN 100.4410 + MOD(nomor * 37, 30) / 10000
-            WHEN 2 THEN 100.4321 + MOD(nomor * 37, 30) / 10000
-            ELSE 100.4180 + MOD(nomor * 37, 30) / 10000
+            WHEN 1 THEN 100.4228 + MOD(nomor * 37, 30) / 10000
+            WHEN 2 THEN 100.4258 + MOD(nomor * 37, 30) / 10000
+            ELSE 100.4502 + MOD(nomor * 37, 30) / 10000
           END AS DECIMAL(10, 6)),
           ' ',
           CAST(CASE MOD(nomor - 1, 4)
             WHEN 0 THEN -0.9085 + MOD(nomor * 53, 30) / 10000
-            WHEN 1 THEN -0.9168 + MOD(nomor * 53, 30) / 10000
-            WHEN 2 THEN -0.9254 + MOD(nomor * 53, 30) / 10000
-            ELSE -0.8872 + MOD(nomor * 53, 30) / 10000
+            WHEN 1 THEN -0.8794 + MOD(nomor * 53, 30) / 10000
+            WHEN 2 THEN -0.8824 + MOD(nomor * 53, 30) / 10000
+            ELSE -0.9115 + MOD(nomor * 53, 30) / 10000
           END AS DECIMAL(10, 6)),
           ')'
         ))

@@ -37,19 +37,11 @@ export default function Footer({ setActivePage }) {
             <ul className="space-y-3 text-sm text-white/70">
               <li className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-[#F4B91F]" />
-                <span>Batu Busuak (Kec. Pauh)</span>
+                <span>Guo (Kel. Kuranji, Kec. Kuranji)</span>
               </li>
               <li className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-[#F4B91F]" />
-                <span>Lambung Bukit (Kec. Pauh)</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-[#F4B91F]" />
-                <span>Gunung Nago (Kec. Pauh)</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-[#F4B91F]" />
-                <span>Gunung Sarik (Kec. Kuranji)</span>
+                <span>Batu Busuak (Kel. Lambung Bukit, Kec. Pauh)</span>
               </li>
             </ul>
           </div>

@@ -415,7 +415,9 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
       const matchesType = filterJenis === 'Semua' || getTreeLabel(p.jenis_pohon) === filterJenis;
       const matchesArea =
         !selectedAreaId ||
+        // Guo 1 dan Guo 2 dari Portal Tim termasuk kawasan Guo
         String(p.lokasi_id || '').toLowerCase() === String(selectedAreaId).toLowerCase() ||
+        String(p.lokasi_id || '').toLowerCase().startsWith(`${String(selectedAreaId).toLowerCase()}-`) ||
         String(p.lokasi_nama || '').toLowerCase() === String(selectedArea?.name || '').toLowerCase();
       return matchesSearch && matchesType && matchesArea;
     });
@@ -577,7 +579,7 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                 onChange={(e) => setSelectedAreaId(e.target.value)}
                 className="w-full border border-[#e5e7eb] rounded-xl px-3 py-2 text-xs sm:text-sm text-[#1a1a1a] focus:outline-none focus:border-[#2E8068] transition-colors bg-white font-medium cursor-pointer"
               >
-                <option value="">Semua Daerah (4 Lokasi)</option>
+                <option value="">Semua Kawasan (Guo & Batu Busuak)</option>
                 {LOCATIONS_DATA.map((loc) => (
                   <option key={loc.id} value={loc.id}>
                     {loc.name} — Kec. {loc.kecamatan}
@@ -636,7 +638,7 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">Daerah Sasaran</span>
                 <span className="text-xs font-bold text-[#063F35] truncate block max-w-[125px]">
-                  {selectedArea ? selectedArea.name : 'Semua (4 Lokasi)'}
+                  {selectedArea ? selectedArea.name : 'Semua (2 Kawasan)'}
                 </span>
               </div>
               <div className="w-8 h-8 rounded-lg bg-emerald-50 text-[#2E8068] flex items-center justify-center">

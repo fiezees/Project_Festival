@@ -59,8 +59,8 @@ export default function LocationsSection({ onSelectLocationMap }) {
 
   const activeLoc = LOCATIONS_DATA.find((item) => item.id === activeLocId) || LOCATIONS_DATA[0];
 
-  // Default map center encompassing all 4 locations around Pauh & Kuranji
-  const defaultCenter = [-0.909, 100.436];
+  // Titik tengah peta yang mencakup Guo (Kuranji) dan Batu Busuak (Pauh)
+  const defaultCenter = [-0.894, 100.438];
   const defaultZoom = 13;
 
   return (
@@ -74,16 +74,16 @@ export default function LocationsSection({ onSelectLocationMap }) {
               Kawasan Aksi Tanam Hulu
             </div>
             <h2 className="text-3xl lg:text-4xl font-bold text-[#063F35]">
-              Empat Kawasan, Satu Gerakan
+              Dua Kawasan, Satu Gerakan
             </h2>
             <p className="text-[#374151] max-w-2xl mt-2 text-base">
-              Festival Tanam Hulu berfokus pada kawasan aksi tanam hulu untuk memaksimalkan dampak restorasi lingkungan. Arahkan kursor atau klik kartu untuk fokus pada peta interaktif.
+              Festival Tanam Hulu berfokus pada dua kawasan hulu: Guo di Kecamatan Kuranji dan Batu Busuak di Kecamatan Pauh. Arahkan kursor atau klik kartu untuk fokus pada peta interaktif.
             </p>
           </div>
         </ScrollReveal>
 
         {/* 1. HORIZONTAL CARDS GRID */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {LOCATIONS_DATA.map((loc) => {
             const isHovered = hoveredLocId === loc.id;
             const isActive = activeLocId === loc.id;
@@ -129,7 +129,7 @@ export default function LocationsSection({ onSelectLocationMap }) {
                   )}
                   
                   <div className="absolute top-2 right-2 bg-white/90 backdrop-blur-sm text-[#374151] text-xs font-semibold px-2 py-1 rounded">
-                    Kec. {loc.kecamatan}
+                    Kel. {loc.kelurahan}, Kec. {loc.kecamatan}
                   </div>
                 </div>
 
@@ -250,7 +250,7 @@ export default function LocationsSection({ onSelectLocationMap }) {
                         <div>
                           <h4 className="text-sm font-semibold text-[#063F35]">{loc.name}</h4>
                           <p className="text-xs text-[#6b7280] font-medium mt-1">
-                            Kecamatan {loc.kecamatan}
+                            Kelurahan {loc.kelurahan}, Kecamatan {loc.kecamatan}
                           </p>
                           <p className="text-xs text-[#374151] mt-1 line-clamp-2">
                             {loc.disaster2025.summary}

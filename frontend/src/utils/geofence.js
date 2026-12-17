@@ -6,9 +6,22 @@
  */
 
 export const CONSERVATION_ZONES = {
+  // Guo, Kelurahan Kuranji, Kecamatan Kuranji. Titik tengah SEMENTARA: SD Negeri 32 Kuranji di
+  // Jalan Guo (-0.87936, 100.42284), karena batas lahan tanam belum didigitasi. Radiusnya sengaja lebar
+  // supaya titik asli tidak ditandai di luar zona; ganti dengan koordinat lahan Guo 1/Guo 2 bila sudah ada.
+  // Guo 1 dan Guo 2 di Portal Tim sama-sama memakai zona ini.
+  guo: {
+    id: 'guo',
+    name: 'Guo, Kuranji',
+    center: [-0.87936, 100.42284],
+    polygon: null,
+    radiusMeters: 3000,
+    toleranceMeters: 600,
+  },
+  // Batu Busuak, Kelurahan Lambung Bukit, Kecamatan Pauh
   'batu-busuak': {
     id: 'batu-busuak',
-    name: 'Batu Busuak, Pauh',
+    name: 'Batu Busuak, Lambung Bukit',
     center: [-0.9085, 100.4532],
     polygon: [
       [100.4480, -0.9140],
@@ -17,52 +30,16 @@ export const CONSERVATION_ZONES = {
       [100.4480, -0.9030],
       [100.4480, -0.9140],
     ],
-    bbox: { minLng: 100.4480, maxLng: 100.4580, minLat: -0.9140, maxLat: -0.9030 },
+    radiusMeters: 650,
     toleranceMeters: 600, // Toleransi pinggiran sungai / tebing
   },
-  'lambung-bukit': {
-    id: 'lambung-bukit',
-    name: 'Lambung Bukit, Pauh',
-    center: [-0.9168, 100.4410],
-    polygon: [
-      [100.4360, -0.9220],
-      [100.4460, -0.9220],
-      [100.4460, -0.9120],
-      [100.4360, -0.9120],
-      [100.4360, -0.9220],
-    ],
-    bbox: { minLng: 100.4360, maxLng: 100.4460, minLat: -0.9220, maxLat: -0.9120 },
-    toleranceMeters: 600,
-  },
-  'gunung-nago': {
-    id: 'gunung-nago',
-    name: 'Gunung Nago, Pauh',
-    center: [-0.9254, 100.4321],
-    polygon: [
-      [100.4270, -0.9310],
-      [100.4370, -0.9310],
-      [100.4370, -0.9200],
-      [100.4270, -0.9200],
-      [100.4270, -0.9310],
-    ],
-    bbox: { minLng: 100.4270, maxLng: 100.4370, minLat: -0.9310, maxLat: -0.9200 },
-    toleranceMeters: 600,
-  },
-  'gunung-sarik': {
-    id: 'gunung-sarik',
-    name: 'Gunung Sarik, Kuranji',
-    center: [-0.8872, 100.4180],
-    polygon: [
-      [100.4130, -0.8930],
-      [100.4230, -0.8930],
-      [100.4230, -0.8820],
-      [100.4130, -0.8820],
-      [100.4130, -0.8930],
-    ],
-    bbox: { minLng: 100.4130, maxLng: 100.4230, minLat: -0.8930, maxLat: -0.8820 },
-    toleranceMeters: 600,
-  },
 };
+
+/** "guo-1" / "Guo 2" → zona "guo"; id yang tidak dikenal → Batu Busuak. */
+export function findZone(zoneId) {
+  const cleanId = String(zoneId || '').trim().toLowerCase().replace(/\s+/g, '-');
+  return CONSERVATION_ZONES[cleanId] || CONSERVATION_ZONES[cleanId.replace(/-\d+$/, '')] || CONSERVATION_ZONES['batu-busuak'];
+}
 
 /**
  * Hitung jarak Haversine (meter) antara dua koordinat GPS
@@ -133,18 +110,16 @@ export function validatePointGeofence(latitude, longitude, zoneId = 'batu-busuak
     };
   }
 
-  // Normalisasi zoneId
-  const cleanId = String(zoneId).trim().toLowerCase().replace(/\s+/g, '-');
-  const zone = CONSERVATION_ZONES[cleanId] || CONSERVATION_ZONES['batu-busuak'];
+  const zone = findZone(zoneId);
 
   // 1. Cek apakah titik persis di dalam polygon
-  const inPolygon = isPointInPolygon([lng, lat], zone.polygon);
+  const inPolygon = zone.polygon ? isPointInPolygon([lng, lat], zone.polygon) : false;
 
   // 2. Hitung jarak ke titik tengah zona
   const distToCenter = calculateDistanceMeters(lat, lng, zone.center[0], zone.center[1]);
 
   // Perkiraan jarak ke tepi polygon terluar
-  const distFromEdge = inPolygon ? 0 : Math.max(0, distToCenter - 650);
+  const distFromEdge = inPolygon ? 0 : Math.max(0, distToCenter - zone.radiusMeters);
 
   // Cari zona mana yang paling dekat jika berada di luar zona yang dipilih
   let nearestZone = null;

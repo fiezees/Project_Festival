@@ -348,8 +348,8 @@ async function initDatabase() {
         {
           slug: 'persiapan-pemetaan-60000-titik-tanam-batu-busuak-pauh-padang',
           judul: 'Persiapan Pemetaan 60.000 Titik Tanam di Pauh & Kuranji Resmi Dimulai',
-          ringkasan: 'Panitia Festival Tanam Hulu mematangkan persiapan pemetaan 60.000 titik penggalian di kawasan Batu Busuak, Lambung Bukit, Gunung Nago, dan Gunung Sarik.',
-          konten: `KOTA PADANG — Menjelang pembukaan Festival Tanam Hulu 2026 pada Oktober mendatang, panitia pelaksana bekerja sama dengan Dinas Lingkungan Hidup dan komunitas pemuda lokal telah memulai tahap awal validasi titik tanam.\n\nSebanyak 60.000 titik lubang tanam ditargetkan tersebar di 4 objek lokasi strategis, yaitu Batu Busuak (18.000 titik), Lambung Bukit (15.000 titik), Gunung Nago (14.000 titik), dan Gunung Sarik (13.000 titik).\n\nPenyiapan titik ini memanfaatkan teknologi geospasial WebGIS untuk memastikan penanaman tidak hanya sekadar formalitas, namun memperhatikan topografi, kesuburan tanah, serta keamanan lereng dari potensi tanah longsor.\n\n"Kami ingin memastikan setiap bibit yang ditanam memiliki koordinat yang tercatat dan umur tanam yang dapat dipantau secara berkala melalui sistem GIS," ungkap ketua pelaksana dalam rapat kooperatif.`,
+          ringkasan: 'Panitia Festival Tanam Hulu mematangkan persiapan pemetaan 60.000 titik penggalian di dua kawasan: Guo (Kuranji) dan Batu Busuak (Pauh).',
+          konten: `KOTA PADANG — Menjelang pembukaan Festival Tanam Hulu 2026 pada Oktober mendatang, panitia pelaksana bekerja sama dengan Dinas Lingkungan Hidup dan komunitas pemuda lokal telah memulai tahap awal validasi titik tanam.\n\nSebanyak 60.000 titik lubang tanam ditargetkan tersebar di dua kawasan aksi tanam hulu, yaitu Guo di Kelurahan Kuranji, Kecamatan Kuranji, dan Batu Busuak di Kelurahan Lambung Bukit, Kecamatan Pauh.\n\nPenyiapan titik ini memanfaatkan teknologi geospasial WebGIS untuk memastikan penanaman tidak hanya sekadar formalitas, namun memperhatikan topografi, kesuburan tanah, serta keamanan lereng dari potensi tanah longsor.\n\n"Kami ingin memastikan setiap bibit yang ditanam memiliki koordinat yang tercatat dan umur tanam yang dapat dipantau secara berkala melalui sistem GIS," ungkap ketua pelaksana dalam rapat kooperatif.`,
           gambar_url: '/foto/berita-fth-lereng-guo.jpg',
           kategori: 'Persiapan',
           penulis: 'Dr. Hafiz Faqih',
@@ -361,9 +361,9 @@ async function initDatabase() {
         },
         {
           slug: 'kerapuhan-hulu-sungai-padang-mengapa-batu-busuak-jadi-fokus',
-          judul: 'Kerapuhan Hulu Sungai Padang: Mengapa Batu Busuak dan Lambung Bukit Jadi Fokus?',
+          judul: 'Kerapuhan Hulu Sungai Padang: Mengapa Guo dan Batu Busuak Jadi Fokus?',
           ringkasan: 'Ulasan mendalam mengenai pentingnya tutupan vegetasi kayu keras di Daerah Aliran Sungai (DAS) Pauh untuk mencegah banjir bandang Kota Padang.',
-          konten: `Daerah Aliran Sungai (DAS) Pauh dan Kuranji merupakan dua benteng resapan air terpenting bagi Kota Padang. Namun, maraknya pembukaan lahan dan alih fungsi hutan di kawasan hulu seperti Batu Busuak dan Lambung Bukit menuntut perhatian ekstra.\n\nPohon-pohon spesifik seperti Surian, Mahoni, Kayu Manis, dan Bambu Betung memiliki sistem perakaran serabut dan tunggang yang sanggup mencengkeram tanah hingga kedalaman puluhan meter.\n\nDengan penanaman 60.000 bibit ini, diperkirakan tingkat retensi air hujan akan meningkat hingga 35%, mengurangi risiko debit limpasan ekstrem saat curah hujan tinggi di puncak musim penghujan.`,
+          konten: `Daerah Aliran Sungai (DAS) Pauh dan Kuranji merupakan dua benteng resapan air terpenting bagi Kota Padang. Namun, maraknya pembukaan lahan dan alih fungsi hutan di kawasan hulu seperti Guo dan Batu Busuak menuntut perhatian ekstra.\n\nPohon-pohon spesifik seperti Surian, Mahoni, Kayu Manis, dan Bambu Betung memiliki sistem perakaran serabut dan tunggang yang sanggup mencengkeram tanah hingga kedalaman puluhan meter.\n\nDengan penanaman 60.000 bibit ini, diperkirakan tingkat retensi air hujan akan meningkat hingga 35%, mengurangi risiko debit limpasan ekstrem saat curah hujan tinggi di puncak musim penghujan.`,
           gambar_url: '/foto/berita-bendung-batu-busuk.jpg',
           kategori: 'Edukasi',
           penulis: 'Dr. Fachri',
@@ -376,7 +376,7 @@ async function initDatabase() {
         {
           slug: 'kolaborasi-pemuda-kuranji-dan-pauh-siapkan-pembibitan-pohon-endemik',
           judul: 'Kolaborasi Pemuda Kuranji dan Pauh Siapkan Pembibitan Pohon Endemik',
-          ringkasan: 'Ratusan pemuda dari Gunung Nago dan Gunung Sarik bahu membahu menyiapkan rumah bibit swadaya untuk menyuplai bibit unggul berkualitas.',
+          ringkasan: 'Ratusan pemuda dari Kuranji dan Pauh bahu membahu menyiapkan rumah bibit swadaya untuk menyuplai bibit unggul berkualitas.',
           konten: `Semangat gotong royong tampak menggelora di Kecamatan Pauh dan Kuranji. Pemuda karang taruna setempat telah mendirikan 4 titik persemaian bibit swadaya yang menampung jenis tanaman produktif dan kayu hutan.\n\nBibit buah seperti Durian Unggul, Alpukat, Manggis, dan Matoa dipilih agar selain berfungsi menjaga daya serap air, juga memberikan manfaat ekonomi berjangka bagi warga di masa mendatang.`,
           gambar_url: '/foto/berita-penanaman-batang-kuranji.jpg',
           kategori: 'Konservasi',
@@ -400,6 +400,32 @@ async function initDatabase() {
         ]);
       }
       console.log('[DB] 3 Artikel berita awal berhasil di-seed.');
+    }
+
+    // Kawasan tanam kini dua: Guo (Kuranji) dan Batu Busuak (Pauh). Artikel bawaan yang teksnya
+    // belum diubah admin ikut diperbarui; artikel yang sudah disunting admin tidak disentuh.
+    const SEED_TEXT_UPDATES = [
+      {
+        slug: "persiapan-pemetaan-60000-titik-tanam-batu-busuak-pauh-padang",
+        lama: { judul: "Persiapan Pemetaan 60.000 Titik Tanam di Pauh & Kuranji Resmi Dimulai", ringkasan: "Panitia Festival Tanam Hulu mematangkan persiapan pemetaan 60.000 titik penggalian di kawasan Batu Busuak, Lambung Bukit, Gunung Nago, dan Gunung Sarik.", konten: "KOTA PADANG — Menjelang pembukaan Festival Tanam Hulu 2026 pada Oktober mendatang, panitia pelaksana bekerja sama dengan Dinas Lingkungan Hidup dan komunitas pemuda lokal telah memulai tahap awal validasi titik tanam.\n\nSebanyak 60.000 titik lubang tanam ditargetkan tersebar di 4 objek lokasi strategis, yaitu Batu Busuak (18.000 titik), Lambung Bukit (15.000 titik), Gunung Nago (14.000 titik), dan Gunung Sarik (13.000 titik).\n\nPenyiapan titik ini memanfaatkan teknologi geospasial WebGIS untuk memastikan penanaman tidak hanya sekadar formalitas, namun memperhatikan topografi, kesuburan tanah, serta keamanan lereng dari potensi tanah longsor.\n\n\"Kami ingin memastikan setiap bibit yang ditanam memiliki koordinat yang tercatat dan umur tanam yang dapat dipantau secara berkala melalui sistem GIS,\" ungkap ketua pelaksana dalam rapat kooperatif." },
+        baru: { judul: "Persiapan Pemetaan 60.000 Titik Tanam di Pauh & Kuranji Resmi Dimulai", ringkasan: "Panitia Festival Tanam Hulu mematangkan persiapan pemetaan 60.000 titik penggalian di dua kawasan: Guo (Kuranji) dan Batu Busuak (Pauh).", konten: "KOTA PADANG — Menjelang pembukaan Festival Tanam Hulu 2026 pada Oktober mendatang, panitia pelaksana bekerja sama dengan Dinas Lingkungan Hidup dan komunitas pemuda lokal telah memulai tahap awal validasi titik tanam.\n\nSebanyak 60.000 titik lubang tanam ditargetkan tersebar di dua kawasan aksi tanam hulu, yaitu Guo di Kelurahan Kuranji, Kecamatan Kuranji, dan Batu Busuak di Kelurahan Lambung Bukit, Kecamatan Pauh.\n\nPenyiapan titik ini memanfaatkan teknologi geospasial WebGIS untuk memastikan penanaman tidak hanya sekadar formalitas, namun memperhatikan topografi, kesuburan tanah, serta keamanan lereng dari potensi tanah longsor.\n\n\"Kami ingin memastikan setiap bibit yang ditanam memiliki koordinat yang tercatat dan umur tanam yang dapat dipantau secara berkala melalui sistem GIS,\" ungkap ketua pelaksana dalam rapat kooperatif." },
+      },
+      {
+        slug: "kerapuhan-hulu-sungai-padang-mengapa-batu-busuak-jadi-fokus",
+        lama: { judul: "Kerapuhan Hulu Sungai Padang: Mengapa Batu Busuak dan Lambung Bukit Jadi Fokus?", ringkasan: "Ulasan mendalam mengenai pentingnya tutupan vegetasi kayu keras di Daerah Aliran Sungai (DAS) Pauh untuk mencegah banjir bandang Kota Padang.", konten: "Daerah Aliran Sungai (DAS) Pauh dan Kuranji merupakan dua benteng resapan air terpenting bagi Kota Padang. Namun, maraknya pembukaan lahan dan alih fungsi hutan di kawasan hulu seperti Batu Busuak dan Lambung Bukit menuntut perhatian ekstra.\n\nPohon-pohon spesifik seperti Surian, Mahoni, Kayu Manis, dan Bambu Betung memiliki sistem perakaran serabut dan tunggang yang sanggup mencengkeram tanah hingga kedalaman puluhan meter.\n\nDengan penanaman 60.000 bibit ini, diperkirakan tingkat retensi air hujan akan meningkat hingga 35%, mengurangi risiko debit limpasan ekstrem saat curah hujan tinggi di puncak musim penghujan." },
+        baru: { judul: "Kerapuhan Hulu Sungai Padang: Mengapa Guo dan Batu Busuak Jadi Fokus?", ringkasan: "Ulasan mendalam mengenai pentingnya tutupan vegetasi kayu keras di Daerah Aliran Sungai (DAS) Pauh untuk mencegah banjir bandang Kota Padang.", konten: "Daerah Aliran Sungai (DAS) Pauh dan Kuranji merupakan dua benteng resapan air terpenting bagi Kota Padang. Namun, maraknya pembukaan lahan dan alih fungsi hutan di kawasan hulu seperti Guo dan Batu Busuak menuntut perhatian ekstra.\n\nPohon-pohon spesifik seperti Surian, Mahoni, Kayu Manis, dan Bambu Betung memiliki sistem perakaran serabut dan tunggang yang sanggup mencengkeram tanah hingga kedalaman puluhan meter.\n\nDengan penanaman 60.000 bibit ini, diperkirakan tingkat retensi air hujan akan meningkat hingga 35%, mengurangi risiko debit limpasan ekstrem saat curah hujan tinggi di puncak musim penghujan." },
+      },
+      {
+        slug: "kolaborasi-pemuda-kuranji-dan-pauh-siapkan-pembibitan-pohon-endemik",
+        lama: { judul: "Kolaborasi Pemuda Kuranji dan Pauh Siapkan Pembibitan Pohon Endemik", ringkasan: "Ratusan pemuda dari Gunung Nago dan Gunung Sarik bahu membahu menyiapkan rumah bibit swadaya untuk menyuplai bibit unggul berkualitas.", konten: "Semangat gotong royong tampak menggelora di Kecamatan Pauh dan Kuranji. Pemuda karang taruna setempat telah mendirikan 4 titik persemaian bibit swadaya yang menampung jenis tanaman produktif dan kayu hutan.\n\nBibit buah seperti Durian Unggul, Alpukat, Manggis, dan Matoa dipilih agar selain berfungsi menjaga daya serap air, juga memberikan manfaat ekonomi berjangka bagi warga di masa mendatang." },
+        baru: { judul: "Kolaborasi Pemuda Kuranji dan Pauh Siapkan Pembibitan Pohon Endemik", ringkasan: "Ratusan pemuda dari Kuranji dan Pauh bahu membahu menyiapkan rumah bibit swadaya untuk menyuplai bibit unggul berkualitas.", konten: "Semangat gotong royong tampak menggelora di Kecamatan Pauh dan Kuranji. Pemuda karang taruna setempat telah mendirikan 4 titik persemaian bibit swadaya yang menampung jenis tanaman produktif dan kayu hutan.\n\nBibit buah seperti Durian Unggul, Alpukat, Manggis, dan Matoa dipilih agar selain berfungsi menjaga daya serap air, juga memberikan manfaat ekonomi berjangka bagi warga di masa mendatang." },
+      },
+    ];
+    for (const { slug, lama, baru } of SEED_TEXT_UPDATES) {
+      await pool.query(
+        'UPDATE berita SET judul = ?, ringkasan = ?, konten = ? WHERE slug = ? AND judul = ? AND ringkasan = ? AND konten = ?',
+        [baru.judul, baru.ringkasan, baru.konten, slug, lama.judul, lama.ringkasan, lama.konten]
+      );
     }
 
     // Ganti foto stok lama artikel bawaan dengan foto lokasi asli. Hanya baris

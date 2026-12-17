@@ -47,7 +47,7 @@ const plantingPointSchema = z.object({
     .min(-180, 'Longitude tidak valid')
     .max(180, 'Longitude tidak valid'),
   lokasi_id: z.string().trim().min(1).max(40).optional().default('batu-busuak'),
-  lokasi_nama: z.string().trim().min(1).max(120).optional().default('Batu Busuak'),
+  lokasi_nama: z.string().trim().min(1).max(120).optional().default('Batu Busuak, Lambung Bukit'),
   jenis_pohon: z.string().trim().min(1).max(80).optional().default('Trembesi'),
   umur_tanam_bulan: z.coerce.number().int().min(0).max(1200).optional().default(1),
   jangka_hidup_tahun: z.coerce.number().int().min(1).max(1000).optional().default(40),

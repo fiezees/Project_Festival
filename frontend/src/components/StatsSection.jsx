@@ -4,7 +4,7 @@ import ScrollReveal from './ScrollReveal';
 export default function StatsSection() {
   const stats = [
     { value: '60.000', label: 'Titik Tanam' },
-    { value: '4', label: 'Kawasan Aksi Tanam Hulu' },
+    { value: '2', label: 'Kawasan Aksi Tanam Hulu' },
     { value: 'WebGIS', label: 'Monitoring Kegiatan' },
   ];
 

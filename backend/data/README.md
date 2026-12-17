@@ -21,4 +21,4 @@ Saat backend start, `init_db.js` membaca berkas ini dan mengisi tabel `batas_wil
 
 ### Catatan
 
-Poligon ini adalah **batas kecamatan**, bukan batas area tanam. Batas area tanam di tiap lokasi (Batu Busuak, dst.) tidak tersedia di data publik dan perlu didigitasi sendiri (QGIS/geojson.io di atas citra satelit, atau tracking GPS di lapangan). Geofence Portal Tim tetap memakai radius dari titik pusat tiap lokasi tanam (`utils/geofence.js`).
+Poligon ini adalah **batas kecamatan**, bukan batas area tanam. Batas area tanam di kedua kawasan (Guo di Kuranji dan Batu Busuak di Pauh) tidak tersedia di data publik dan perlu didigitasi sendiri (QGIS/geojson.io di atas citra satelit, atau tracking GPS di lapangan). Geofence Portal Tim tetap memakai radius dari titik pusat tiap lokasi tanam (`utils/geofence.js`).

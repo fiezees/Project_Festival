@@ -369,6 +369,17 @@ html:has(.pt-dialog[open]) { overflow: hidden; }
 .pt-cols { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 16px; }
 
 .pt-field label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+.pt-field__label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+.pt-auto {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 14px;
+  background: var(--pt-sand);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 .pt-field input,
 .pt-field select {
   width: 100%;
