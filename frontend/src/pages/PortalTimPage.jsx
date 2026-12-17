@@ -1,13 +1,21 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { LogOut, RefreshCw, X } from 'lucide-react';
 import {
   timLogin, getTimProfile, getTimPlantingPoints,
   submitTimPlantingPoint, updateTimPlantingPoint, deleteTimPlantingPoint,
-  getAssetUrl
+  getAssetUrl, isNetworkError
 } from '../services/api';
 import { processAndCompressImage } from '../utils/imageOptimizer';
 import { validatePointGeofence } from '../utils/geofence';
-import { LOKASI_OPTIONS, POHON_OPTIONS, formatPointCode } from '../components/portal/portalUtils';
+import {
+  semuaTitik, ambilTitik, simpanCuplikan, ambilCuplikan,
+  buatUuid, fotoKeSimpanan, mintaPenyimpananTetap
+} from '../utils/simpananTitik';
+import { LOKASI_OPTIONS, POHON_OPTIONS, formatPointCode, statusOf } from '../components/portal/portalUtils';
+import useAntreanTitik, { keFormData } from '../components/portal/useAntreanTitik';
+import useSiapOffline from '../components/portal/useSiapOffline';
+import SyncBar from '../components/portal/SyncBar';
+import LogoutDialog from '../components/portal/LogoutDialog';
 import PortalLogin from '../components/portal/PortalLogin';
 import PortalMasthead from '../components/portal/PortalMasthead';
 import PlantingGallery from '../components/portal/PlantingGallery';
@@ -15,6 +23,36 @@ import PointDetail from '../components/portal/PointDetail';
 import PointForm from '../components/portal/PointForm';
 import PhotoViewer from '../components/portal/PhotoViewer';
 import '../components/portal/portal.css';
+
+const ISIAN_AWAL = {
+  lokasi_id: 'batu-busuak',
+  lokasi_nama: 'Batu Busuak, Pauh',
+  jenis_pohon: 'Trembesi (Albizia saman)',
+  umur_tanam_bulan: 1,
+  jangka_hidup_tahun: 50,
+};
+
+/** Pohon berikutnya biasanya sejenis dan di zona yang sama, jadi isian terakhir dipakai lagi. */
+function isianTerakhir(timId) {
+  try {
+    const simpanan = JSON.parse(localStorage.getItem('fth_tim_isian') || 'null');
+    return simpanan?.timId === timId ? { ...ISIAN_AWAL, ...simpanan.isian } : ISIAN_AWAL;
+  } catch {
+    return ISIAN_AWAL;
+  }
+}
+
+/** "-0,9085" → -0.9085. NaN bila bukan koordinat yang sah. */
+function bacaKoordinat(nilai, batas) {
+  const teks = String(nilai).trim().replace(',', '.');
+  const angka = teks === '' ? NaN : Number(teks);
+  return Math.abs(angka) <= batas ? angka : NaN;
+}
+
+const pesanGagal = (err, cadangan) =>
+  isNetworkError(err)
+    ? 'Tidak tersambung ke server. Titik yang sudah terkirim hanya bisa diubah saat ada internet.'
+    : err.message || cadangan;
 
 export default function PortalTimPage({ onNavigateHome }) {
   // Auth state
@@ -46,18 +84,13 @@ export default function PortalTimPage({ onNavigateHome }) {
   const [clearExistingAfter, setClearExistingAfter] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
-  const [gettingGps, setGettingGps] = useState(false);
   const [gpsAccuracy, setGpsAccuracy] = useState(null);
 
   // Form Fields
   const [formData, setFormData] = useState({
     latitude: '',
     longitude: '',
-    lokasi_id: 'batu-busuak',
-    lokasi_nama: 'Batu Busuak, Pauh',
-    jenis_pohon: 'Trembesi (Albizia saman)',
-    umur_tanam_bulan: 3,
-    jangka_hidup_tahun: 50,
+    ...ISIAN_AWAL,
   });
 
   const [fotoBeforeFile, setFotoBeforeFile] = useState(null);
@@ -77,7 +110,10 @@ export default function PortalTimPage({ onNavigateHome }) {
   // Evaluasi geofence realtime
   const geofenceCheck = useMemo(() => {
     if (!formData.latitude || !formData.longitude) return null;
-    return validatePointGeofence(formData.latitude, formData.longitude, formData.lokasi_id);
+    const lat = bacaKoordinat(formData.latitude, 90);
+    const lng = bacaKoordinat(formData.longitude, 180);
+    if (Number.isNaN(lat) || Number.isNaN(lng)) return null;
+    return validatePointGeofence(lat, lng, formData.lokasi_id);
   }, [formData.latitude, formData.longitude, formData.lokasi_id]);
 
   const speciesOptions = useMemo(() => {
@@ -100,36 +136,112 @@ export default function PortalTimPage({ onNavigateHome }) {
   // Panel detail & penampil foto ('before' | 'after')
   const [detailId, setDetailId] = useState(null);
   const [viewerKind, setViewerKind] = useState(null);
-  const detailPoint = pointsList.find((p) => p.id === detailId) || null;
+  const [filter, setFilter] = useState('all');
+  const [konfirmasiKeluar, setKonfirmasiKeluar] = useState(false);
 
-  // Fetch data on login
-  useEffect(() => {
-    if (timToken) {
-      loadTeamData();
-    }
-  }, [timToken]);
+  // Titik yang dicatat di ponsel dan belum sampai ke server
+  const timId = timUser?.id;
+  const [dataPada, setDataPada] = useState(null); // waktu cuplikan bila data server belum termuat
+  const [sesiBerakhir, setSesiBerakhir] = useState(false);
+  const [tertahan, setTertahan] = useState([]);
+  const sesiAktif = useRef(timToken);
+  const jamNotice = useRef(null);
+  const kesiapan = useSiapOffline();
 
-  const loadTeamData = async () => {
+  const beriTahu = useCallback((pesan) => {
+    clearTimeout(jamNotice.current);
+    setActionNotice(pesan);
+    jamNotice.current = setTimeout(() => setActionNotice(''), 6000);
+  }, []);
+
+  const loadTeamData = useCallback(async () => {
     setLoadingPoints(true);
     setLoadError('');
+    const masihSesiIni = () => sesiAktif.current === timToken;
     try {
       const [profRes, pointsRes] = await Promise.all([
         getTimProfile(timToken),
         getTimPlantingPoints(timToken),
       ]);
+      if (!masihSesiIni()) return;
+      const titik = pointsRes.data || [];
       setProfileData(profRes);
-      setPointsList(pointsRes.data || []);
+      setPointsList(titik);
+      setDataPada(null);
+      setSesiBerakhir(false);
+      simpanCuplikan(timId, { profil: profRes, titik }).catch((err) => console.warn('Cuplikan tidak tersimpan:', err));
     } catch (err) {
+      if (!masihSesiIni()) return;
       console.error('Error loading team data:', err);
-      if (err.status === 401 || err.message?.includes('Token')) {
-        handleLogout();
-      } else {
-        setLoadError('Data tim belum bisa dimuat. Periksa koneksi internet, lalu coba lagi.');
-      }
+      // Jangan keluarkan tim secara paksa: di lapangan mereka tetap harus bisa mencatat.
+      if (err.status === 401 || err.status === 403) setSesiBerakhir(true);
+      else if (navigator.onLine) setLoadError('Data tim belum bisa dimuat. Periksa koneksi internet, lalu coba lagi.');
     } finally {
-      setLoadingPoints(false);
+      if (masihSesiIni()) setLoadingPoints(false);
     }
-  };
+  }, [timToken, timId]);
+
+  const antrean = useAntreanTitik({
+    timId,
+    token: timToken,
+    onTerkirim: (titik) => {
+      setPointsList((lama) => [titik, ...lama.filter((p) => p.id !== titik.id)]);
+      setDetailId((id) => (id === `lokal-${titik.client_uuid}` ? titik.id : id));
+    },
+    onSelesai: (jumlah) => {
+      beriTahu(`${jumlah} titik terkirim. Menunggu verifikasi panitia.`);
+      loadTeamData();
+    },
+  });
+
+  // Titik di ponsel selalu lebih baru daripada salinannya di server (kalau ada).
+  const semuaPoin = useMemo(() => {
+    const lokal = antrean.daftar.map((t) => (t.uuid === antrean.progres?.uuid ? { ...t, kirim: 'mengirim' } : t));
+    const uuidLokal = new Set(lokal.map((t) => t.uuid));
+    return [...lokal, ...pointsList.filter((p) => !p.client_uuid || !uuidLokal.has(p.client_uuid))];
+  }, [antrean.daftar, antrean.progres, pointsList]);
+  const detailPoint = semuaPoin.find((p) => p.id === detailId) || null;
+
+  // Tampilkan data terakhir yang tersimpan lebih dulu; tanpa sinyal, inilah yang terlihat.
+  useEffect(() => {
+    sesiAktif.current = timToken;
+    if (!timToken || !timId) return undefined;
+    mintaPenyimpananTetap();
+    let batal = false;
+    ambilCuplikan(timId)
+      .then((cuplikan) => {
+        if (batal || !cuplikan) return;
+        setProfileData((kini) => kini || cuplikan.profil);
+        setPointsList((kini) => (kini.length > 0 ? kini : cuplikan.titik));
+        setDataPada(cuplikan.disimpanPada);
+      })
+      .catch(() => {})
+      .finally(() => { if (!batal) loadTeamData(); });
+    return () => { batal = true; };
+  }, [timToken, timId, loadTeamData]);
+
+  // Sinyal kembali: segarkan data server
+  const onlineSebelumnya = useRef(antrean.online);
+  useEffect(() => {
+    if (antrean.online && !onlineSebelumnya.current && timToken) loadTeamData();
+    onlineSebelumnya.current = antrean.online;
+  }, [antrean.online, timToken, loadTeamData]);
+
+  // Halaman masuk: beri tahu bila masih ada titik yang tertahan di ponsel ini
+  useEffect(() => {
+    if (timToken) return;
+    semuaTitik()
+      .then((semua) => {
+        const perTim = new Map();
+        for (const t of semua) {
+          const tim = perTim.get(t.timId) || { timId: t.timId, namaTim: t.namaTim, jumlah: 0 };
+          tim.jumlah += 1;
+          perTim.set(t.timId, tim);
+        }
+        setTertahan([...perTim.values()]);
+      })
+      .catch(() => {});
+  }, [timToken]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -144,7 +256,11 @@ export default function PortalTimPage({ onNavigateHome }) {
       localStorage.setItem('fth_tim_user', JSON.stringify(res.team));
       setLoginForm({ username: '', password: '' });
     } catch (err) {
-      setLoginError(err.message || 'Login gagal. Periksa username dan kata sandi tim Anda.');
+      setLoginError(
+        isNetworkError(err)
+          ? 'Tidak tersambung ke server. Masuk perlu internet; setelah masuk, portal bisa dipakai tanpa sinyal.'
+          : err.message || 'Login gagal. Periksa username dan kata sandi tim Anda.'
+      );
     } finally {
       setLoginLoading(false);
     }
@@ -158,39 +274,23 @@ export default function PortalTimPage({ onNavigateHome }) {
     setDetailId(null);
     setViewerKind(null);
     setIsModalOpen(false);
+    setKonfirmasiKeluar(false);
+    setSesiBerakhir(false);
+    setDataPada(null);
+    setFilter('all');
     localStorage.removeItem('fth_tim_token');
     localStorage.removeItem('fth_tim_user');
   };
 
-  // Get current device GPS coordinates
-  const handleGetCurrentLocation = () => {
-    if (!navigator.geolocation) {
-      setFormError('Perangkat ini tidak mendukung GPS. Isi latitude dan longitude secara manual.');
-      return;
-    }
+  const mintaKeluar = () => {
+    if (antrean.daftar.length > 0 || !antrean.online) setKonfirmasiKeluar(true);
+    else handleLogout();
+  };
 
-    setGettingGps(true);
+  const handleKoordinat = (koordinat, akurasi) => {
+    setFormData((prev) => ({ ...prev, ...koordinat }));
+    setGpsAccuracy(akurasi);
     setFormError('');
-
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const lat = pos.coords.latitude.toFixed(6);
-        const lng = pos.coords.longitude.toFixed(6);
-        setFormData((prev) => ({ ...prev, latitude: lat, longitude: lng }));
-        setGpsAccuracy(Math.round(pos.coords.accuracy));
-        setGettingGps(false);
-      },
-      (err) => {
-        setGettingGps(false);
-        console.warn('GPS Error:', err);
-        setFormError(`Gagal membaca GPS: ${err.message}. Pastikan izin lokasi aktif di browser ponsel.`);
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 15000,
-        maximumAge: 0,
-      }
-    );
   };
 
   const handleFileChange = async (e, type) => {
@@ -247,15 +347,7 @@ export default function PortalTimPage({ onNavigateHome }) {
 
   const handleOpenAddModal = () => {
     setEditingPoint(null);
-    const initial = {
-      latitude: '',
-      longitude: '',
-      lokasi_id: 'batu-busuak',
-      lokasi_nama: 'Batu Busuak, Pauh',
-      jenis_pohon: 'Trembesi (Albizia saman)',
-      umur_tanam_bulan: 1,
-      jangka_hidup_tahun: 50,
-    };
+    const initial = { latitude: '', longitude: '', ...isianTerakhir(timId) };
     setFormData(initial);
     setFormBaseline(JSON.stringify(initial));
     setFotoBeforePreview('');
@@ -266,6 +358,7 @@ export default function PortalTimPage({ onNavigateHome }) {
 
   const handleOpenEditModal = (pt) => {
     const matchedLoc = LOKASI_OPTIONS.find((o) => o.id === pt.lokasi_id);
+    if (pt.lokal) antrean.tahan(pt.uuid);
     setDetailId(null);
     setEditingPoint(pt);
     const initial = {
@@ -282,7 +375,73 @@ export default function PortalTimPage({ onNavigateHome }) {
     setFotoBeforePreview(pt.foto_before_url ? getAssetUrl(pt.foto_before_url) : '');
     setFotoAfterPreview(pt.foto_after_url ? getAssetUrl(pt.foto_after_url) : '');
     resetModalMediaState();
+    setGpsAccuracy(pt.akurasi_gps_m ?? null);
     setIsModalOpen(true);
+  };
+
+  const tutupForm = () => {
+    setIsModalOpen(false);
+    setEditingPoint(null);
+    antrean.tahan(null);
+    antrean.kirim();
+  };
+
+  /** Titik baru (atau titik yang belum terkirim) → catatan untuk disimpan di ponsel. */
+  const susunTitikLokal = async (data) => {
+    const lama = editingPoint ? await ambilTitik(editingPoint.uuid) : null;
+    const foto = async (file, tersimpan, dihapus) =>
+      file ? fotoKeSimpanan(file) : dihapus ? null : tersimpan || null;
+    return {
+      uuid: editingPoint?.uuid || buatUuid(),
+      timId,
+      namaTim: timUser.nama_tim,
+      data,
+      akurasi: gpsAccuracy,
+      dicatatPada: editingPoint?.dicatat_pada || new Date().toISOString(),
+      fotoBefore: await foto(fotoBeforeFile, lama?.fotoBefore, clearExistingBefore),
+      fotoAfter: await foto(fotoAfterFile, lama?.fotoAfter, clearExistingAfter),
+      status: 'menunggu',
+      error: '',
+      gagalServer: 0,
+      versi: (lama?.versi || 0) + 1,
+      diubah: Boolean(editingPoint),
+    };
+  };
+
+  const simpanDiPonsel = async (data) => {
+    const titik = await susunTitikLokal(data);
+    try {
+      await antrean.simpan(titik);
+      beriTahu(
+        navigator.onLine && !sesiBerakhir && antrean.status !== 'sesi'
+          ? 'Titik tersimpan. Sedang dikirim ke server.'
+          : navigator.onLine
+            ? 'Titik tersimpan di ponsel. Masuk lagi untuk mengirimnya.'
+            : 'Titik tersimpan di ponsel. Dikirim otomatis saat ada sinyal.'
+      );
+    } catch (err) {
+      // Memori ponsel penuh atau browser menolak menyimpan: kirim langsung selagi ada internet.
+      console.error('Titik tidak tersimpan di ponsel:', err);
+      try {
+        await submitTimPlantingPoint(timToken, keFormData(titik));
+      } catch (kirimErr) {
+        throw isNetworkError(kirimErr)
+          ? new Error('Titik belum tersimpan. Memori ponsel penuh atau browser menolak menyimpan data, dan server tidak tersambung. Kosongkan memori ponsel, lalu tekan simpan lagi.')
+          : kirimErr;
+      }
+      beriTahu('Titik tanam terkirim. Menunggu verifikasi panitia.');
+      loadTeamData();
+    }
+    localStorage.setItem('fth_tim_isian', JSON.stringify({
+      timId,
+      isian: {
+        lokasi_id: data.lokasi_id,
+        lokasi_nama: data.lokasi_nama,
+        jenis_pohon: data.jenis_pohon,
+        umur_tanam_bulan: data.umur_tanam_bulan,
+        jangka_hidup_tahun: data.jangka_hidup_tahun,
+      },
+    }));
   };
 
   const handleSubmitPoint = async (e) => {
@@ -293,13 +452,19 @@ export default function PortalTimPage({ onNavigateHome }) {
       setFormError('Koordinat GPS wajib diisi. Tekan “Ambil lokasi saya” atau isi manual.');
       return;
     }
+    const latitude = bacaKoordinat(formData.latitude, 90);
+    const longitude = bacaKoordinat(formData.longitude, 180);
+    if (Number.isNaN(latitude) || Number.isNaN(longitude)) {
+      setFormError('Koordinat tidak valid. Contoh yang benar: latitude -0.908500, longitude 100.453200.');
+      return;
+    }
 
     // Titik lama yang koordinatnya tidak diubah sudah pernah dikonfirmasi; jangan minta konfirmasi ulang
     // hanya karena tim melengkapi foto.
     const coordsUnchanged =
       editingPoint &&
-      Number(formData.latitude) === Number(editingPoint.latitude) &&
-      Number(formData.longitude) === Number(editingPoint.longitude) &&
+      latitude === Number(editingPoint.latitude) &&
+      longitude === Number(editingPoint.longitude) &&
       formData.lokasi_id === editingPoint.lokasi_id;
 
     if (geofenceCheck && geofenceCheck.status === 'out_of_bounds' && !overrideOutOfZone && !coordsUnchanged) {
@@ -314,53 +479,55 @@ export default function PortalTimPage({ onNavigateHome }) {
       return;
     }
 
+    const data = {
+      ...formData,
+      latitude,
+      longitude,
+      umur_tanam_bulan: formData.umur_tanam_bulan === '' ? ISIAN_AWAL.umur_tanam_bulan : formData.umur_tanam_bulan,
+      jangka_hidup_tahun: formData.jangka_hidup_tahun || ISIAN_AWAL.jangka_hidup_tahun,
+    };
+
     setIsSubmitting(true);
     try {
-      const formPayload = new FormData();
-      formPayload.append('latitude', formData.latitude);
-      formPayload.append('longitude', formData.longitude);
-      formPayload.append('lokasi_id', formData.lokasi_id);
-      formPayload.append('lokasi_nama', formData.lokasi_nama);
-      formPayload.append('jenis_pohon', formData.jenis_pohon);
-      formPayload.append('umur_tanam_bulan', formData.umur_tanam_bulan);
-      formPayload.append('jangka_hidup_tahun', formData.jangka_hidup_tahun);
-      if (fotoBeforeFile) {
-        formPayload.append('foto_before', fotoBeforeFile);
-      } else if (editingPoint && clearExistingBefore) {
-        formPayload.append('clear_foto_before', 'true');
-      }
-      if (fotoAfterFile) {
-        formPayload.append('foto_after', fotoAfterFile);
-      } else if (editingPoint && clearExistingAfter) {
-        formPayload.append('clear_foto_after', 'true');
-      }
-
-      if (editingPoint) {
-        await updateTimPlantingPoint(timToken, editingPoint.id, formPayload);
-        setActionNotice(
-          `Titik ${formatPointCode(editingPoint.id)} diperbarui. Menunggu verifikasi ulang panitia.`
-        );
+      if (!editingPoint || editingPoint.lokal) {
+        await simpanDiPonsel(data);
       } else {
-        await submitTimPlantingPoint(timToken, formPayload);
-        setActionNotice('Titik tanam terkirim. Menunggu verifikasi panitia.');
-      }
+        const formPayload = new FormData();
+        for (const [kolom, nilai] of Object.entries(data)) formPayload.append(kolom, nilai);
+        if (gpsAccuracy != null) formPayload.append('akurasi_gps', gpsAccuracy);
+        if (fotoBeforeFile) formPayload.append('foto_before', fotoBeforeFile);
+        else if (clearExistingBefore) formPayload.append('clear_foto_before', 'true');
+        if (fotoAfterFile) formPayload.append('foto_after', fotoAfterFile);
+        else if (clearExistingAfter) formPayload.append('clear_foto_after', 'true');
 
+        await updateTimPlantingPoint(timToken, editingPoint.id, formPayload);
+        beriTahu(`Titik ${formatPointCode(editingPoint.id)} diperbarui. Menunggu verifikasi ulang panitia.`);
+        loadTeamData();
+      }
       setIsModalOpen(false);
       setEditingPoint(null);
-      setTimeout(() => setActionNotice(''), 6000);
-      loadTeamData();
     } catch (err) {
-      setFormError(err.message || 'Gagal menyimpan titik penanaman.');
+      const diServer = editingPoint && !editingPoint.lokal;
+      setFormError(diServer ? pesanGagal(err, 'Gagal menyimpan titik penanaman.') : err.message);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleDeletePoint = async (pointId) => {
-    await deleteTimPlantingPoint(timToken, pointId);
+  const handleDeletePoint = async (point) => {
+    if (point.lokal) {
+      await antrean.hapus(point.uuid);
+      setDetailId(null);
+      beriTahu('Titik yang belum terkirim dihapus dari ponsel.');
+      return;
+    }
+    try {
+      await deleteTimPlantingPoint(timToken, point.id);
+    } catch (err) {
+      throw new Error(pesanGagal(err, 'Coba lagi.'));
+    }
     setDetailId(null);
-    setActionNotice(`Titik ${formatPointCode(pointId)} dihapus.`);
-    setTimeout(() => setActionNotice(''), 4000);
+    beriTahu(`Titik ${formatPointCode(point.id)} dihapus.`);
     loadTeamData();
   };
 
@@ -386,14 +553,16 @@ export default function PortalTimPage({ onNavigateHome }) {
         onSubmit={handleLogin}
         loading={loginLoading}
         error={loginError}
+        tertahan={tertahan}
         onNavigateHome={onNavigateHome}
       />
     );
   }
 
-  const countStatus = (status) => pointsList.filter((p) => p.status_verifikasi === status).length;
-  const stats = profileData?.stats || {
-    total_submitted: pointsList.length,
+  const countStatus = (status) => semuaPoin.filter((p) => statusOf(p) === status).length;
+  const stats = {
+    total_submitted: semuaPoin.length,
+    total_lokal: countStatus('lokal'),
     total_approved: countStatus('approved'),
     total_pending: countStatus('pending'),
     total_rejected: countStatus('rejected'),
@@ -412,11 +581,11 @@ export default function PortalTimPage({ onNavigateHome }) {
             Portal Tim
           </button>
           <div className="pt-header__actions">
-            <button type="button" className="pt-textbtn" onClick={loadTeamData} disabled={loadingPoints}>
+            <button type="button" className="pt-textbtn" onClick={() => { loadTeamData(); antrean.kirim({ paksa: true }); }} disabled={loadingPoints}>
               <RefreshCw aria-hidden="true" className={loadingPoints ? 'is-spinning' : undefined} />
               <span>Segarkan</span>
             </button>
-            <button type="button" className="pt-textbtn" onClick={handleLogout}>
+            <button type="button" className="pt-textbtn" onClick={mintaKeluar}>
               <LogOut aria-hidden="true" />
               <span>Keluar</span>
             </button>
@@ -431,12 +600,22 @@ export default function PortalTimPage({ onNavigateHome }) {
           ketua={timUser.nama_ketua}
           jumlahAnggota={profileData?.team?.anggota?.length || 0}
           stats={stats}
+          kesiapan={kesiapan}
           onAdd={handleOpenAddModal}
         />
+        <SyncBar
+          antrean={antrean}
+          sesiBerakhir={sesiBerakhir || antrean.status === 'sesi'}
+          onMasukLagi={handleLogout}
+          onLihatDitolak={() => setFilter('lokal')}
+        />
         <PlantingGallery
-          points={pointsList}
+          points={semuaPoin}
+          dataPada={dataPada}
+          filter={filter}
+          onFilter={setFilter}
           loading={loadingPoints}
-          error={loadError}
+          error={loadError || (!antrean.online && !profileData ? 'Riwayat lama belum bisa dimuat tanpa internet. Anda tetap bisa mencatat titik baru.' : '')}
           onRetry={loadTeamData}
           onOpen={setDetailId}
           onEdit={handleOpenEditModal}
@@ -460,7 +639,7 @@ export default function PortalTimPage({ onNavigateHome }) {
         <PointDetail
           key={detailPoint.id}
           point={detailPoint}
-          order={pointsList.length - pointsList.indexOf(detailPoint)}
+          order={semuaPoin.length - semuaPoin.indexOf(detailPoint)}
           onClose={() => setDetailId(null)}
           onEdit={handleOpenEditModal}
           onView={setViewerKind}
@@ -471,6 +650,15 @@ export default function PortalTimPage({ onNavigateHome }) {
         <PhotoViewer point={detailPoint} initialKind={viewerKind} onClose={() => setViewerKind(null)} />
       )}
 
+      {konfirmasiKeluar && (
+        <LogoutDialog
+          jumlah={antrean.daftar.length}
+          online={antrean.online}
+          onBatal={() => setKonfirmasiKeluar(false)}
+          onKeluar={handleLogout}
+        />
+      )}
+
       {isModalOpen && (
         <PointForm
           editingPoint={editingPoint}
@@ -479,11 +667,12 @@ export default function PortalTimPage({ onNavigateHome }) {
           locationOptions={locationOptions}
           speciesOptions={speciesOptions}
           onSubmit={handleSubmitPoint}
-          onClose={() => setIsModalOpen(false)}
+          onClose={tutupForm}
           isDirty={isDirty}
           isSubmitting={isSubmitting}
           error={formError}
-          gps={{ loading: gettingGps, accuracy: gpsAccuracy, onLocate: handleGetCurrentLocation }}
+          akurasi={gpsAccuracy}
+          onKoordinat={handleKoordinat}
           geofence={{ check: geofenceCheck, override: overrideOutOfZone, onOverride: (value) => { setOverrideOutOfZone(value); setFormError(''); } }}
           before={{
             preview: fotoBeforePreview,

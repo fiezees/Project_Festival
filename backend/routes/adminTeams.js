@@ -469,6 +469,7 @@ router.get('/titik-tanam', requireAdminAuth, async (req, res) => {
         t.id, t.tim_id, t.nama_peserta, t.lokasi_id, t.lokasi_nama, t.jenis_pohon,
         t.umur_tanam_bulan, t.jangka_hidup_tahun, t.foto_before_url, t.foto_after_url,
         t.status_verifikasi, t.catatan_verifikasi, t.created_at, t.updated_at,
+        t.dicatat_pada, t.akurasi_gps_m,
         ST_X(t.geom) AS longitude,
         ST_Y(t.geom) AS latitude,
         u.nama_tim, u.telepon, u.nama_ketua

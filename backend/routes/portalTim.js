@@ -4,7 +4,7 @@ const path = require('path');
 const pool = require('../db');
 const { verifyPassword, generateToken } = require('../utils/auth');
 const { requireTimAuth } = require('../middleware/timAuth');
-const { loginRateLimiter, uploadRateLimiter } = require('../middleware/rateLimiters');
+const { loginRateLimiter, timUploadRateLimiter } = require('../middleware/rateLimiters');
 const { checkGeofence } = require('../utils/geofence');
 const { getTanamUploadDir, ensureDir, resolveSafeFile } = require('../utils/storagePaths');
 const { sanitizeUploadedImage, safeUnlink } = require('../utils/fileSecurity');
@@ -51,13 +51,49 @@ const uploadPointPhotos = upload.fields([
 function handlePointPhotoUpload(req, res, next) {
   uploadPointPhotos(req, res, (err) => {
     if (err) {
-      return res.status(400).json({ error: err.message || 'Gagal memproses berkas foto.' });
+      const salahBerkas = err instanceof multer.MulterError || !err.code;
+      if (!salahBerkas) console.error('Upload foto titik gagal:', err);
+      return res
+        .status(salahBerkas ? 400 : 500)
+        .json({ error: salahBerkas ? err.message || 'Gagal memproses berkas foto.' : 'Server gagal menyimpan foto. Coba lagi sebentar.' });
     }
     return next();
   });
 }
 
 const MISSING_PHOTO_MESSAGE = 'Unggah minimal satu foto: foto Before (saat ditanam) atau foto After (setelah 6 bulan).';
+
+/**
+ * Bedakan isian yang salah (400, harus diperbaiki tim) dari gangguan server atau database (5xx).
+ * Portal Tim mencoba lagi otomatis untuk 5xx, jadi gangguan sesaat tidak boleh dijawab 400.
+ */
+function sendPointError(res, error, fallback) {
+  if (isDbUnavailable(error)) return res.status(503).json({ error: DB_UNAVAILABLE_MESSAGE });
+  if (error.code) return res.status(500).json({ error: fallback });
+  return res.status(400).json({ error: error.message || fallback });
+}
+
+const POINT_COLUMNS = `
+  id, tim_id, nama_peserta, lokasi_id, lokasi_nama, jenis_pohon,
+  umur_tanam_bulan, jangka_hidup_tahun, foto_before_url, foto_after_url,
+  status_verifikasi, catatan_verifikasi, created_at, updated_at,
+  client_uuid, dicatat_pada, akurasi_gps_m,
+  ST_X(geom) AS longitude,
+  ST_Y(geom) AS latitude
+`;
+
+async function findPointByUuid(timId, clientUuid) {
+  if (!clientUuid) return null;
+  const [rows] = await pool.query(
+    `SELECT ${POINT_COLUMNS} FROM titik_tanam WHERE tim_id = ? AND client_uuid = ? LIMIT 1`,
+    [timId, clientUuid]
+  );
+  return rows[0] || null;
+}
+
+function sendDuplicate(res, point) {
+  return res.json({ message: 'Titik ini sudah diterima sebelumnya.', id: point.id, duplicate: true, point });
+}
 
 function isTruthyFlag(value) {
   return value === true || value === 'true';
@@ -108,6 +144,9 @@ function parseAndValidatePointInput(body) {
     jangkaTahun,
     pointWkt: `POINT(${data.longitude} ${data.latitude})`,
     initialCatatan,
+    clientUuid: data.client_uuid || null,
+    dicatatPada: data.dicatat_pada || null,
+    akurasiGps: data.akurasi_gps == null ? null : Math.round(data.akurasi_gps),
   };
 }
 
@@ -228,12 +267,7 @@ router.get('/me', requireTimAuth, async (req, res) => {
 router.get('/titik-tanam', requireTimAuth, async (req, res) => {
   try {
     const [rows] = await pool.query(`
-      SELECT 
-        id, nama_peserta, lokasi_id, lokasi_nama, jenis_pohon,
-        umur_tanam_bulan, jangka_hidup_tahun, foto_before_url, foto_after_url,
-        status_verifikasi, catatan_verifikasi, created_at, updated_at,
-        ST_X(geom) AS longitude,
-        ST_Y(geom) AS latitude
+      SELECT ${POINT_COLUMNS}
       FROM titik_tanam
       WHERE tim_id = ?
       ORDER BY id DESC
@@ -252,16 +286,26 @@ router.get('/titik-tanam', requireTimAuth, async (req, res) => {
 router.post(
   '/titik-tanam',
   requireTimAuth,
-  uploadRateLimiter,
+  timUploadRateLimiter,
   handlePointPhotoUpload,
   async (req, res) => {
     let savedBeforePath = null;
     let savedAfterPath = null;
+    let clientUuid = null;
     try {
       const parsed = parseAndValidatePointInput(req.body);
       if (parsed.error) {
         cleanupUploadedFiles(req.files);
         return res.status(400).json({ error: parsed.error });
+      }
+
+      // Sinyal bisa putus setelah titik tersimpan tetapi sebelum ponsel menerima jawaban.
+      // Kiriman ulang dengan penanda yang sama tidak membuat titik kedua.
+      clientUuid = parsed.clientUuid;
+      const sudahAda = await findPointByUuid(req.tim.id, clientUuid);
+      if (sudahAda) {
+        cleanupUploadedFiles(req.files);
+        return sendDuplicate(res, sudahAda);
       }
 
       const beforeFile = req.files && req.files.foto_before ? req.files.foto_before[0] : null;
@@ -290,11 +334,13 @@ router.post(
         INSERT INTO titik_tanam (
           tim_id, nama_peserta, lokasi_id, lokasi_nama, jenis_pohon,
           umur_tanam_bulan, jangka_hidup_tahun, foto_before_url, foto_after_url,
-          status_verifikasi, catatan_verifikasi, geom
+          status_verifikasi, catatan_verifikasi, geom,
+          client_uuid, dicatat_pada, akurasi_gps_m
         ) VALUES (
           ?, ?, ?, ?, ?,
           ?, ?, ?, ?,
-          'pending', ?, ST_GeomFromText(?)
+          'pending', ?, ST_GeomFromText(?),
+          ?, ?, ?
         )
       `, [
         req.tim.id,
@@ -308,6 +354,9 @@ router.post(
         foto_after_url,
         parsed.initialCatatan,
         parsed.pointWkt,
+        clientUuid,
+        parsed.dicatatPada,
+        parsed.akurasiGps,
       ]);
 
       res.status(201).json({
@@ -327,15 +376,27 @@ router.post(
           foto_before_url,
           foto_after_url,
           status_verifikasi: 'pending',
+          catatan_verifikasi: parsed.initialCatatan,
+          created_at: new Date(),
           updated_at: null,
+          client_uuid: clientUuid,
+          dicatat_pada: parsed.dicatatPada,
+          akurasi_gps_m: parsed.akurasiGps,
         },
       });
     } catch (error) {
       cleanupUploadedFiles(req.files);
       safeUnlink(savedBeforePath);
       safeUnlink(savedAfterPath);
+
+      // Dua kiriman yang sama tiba bersamaan: yang kalah cepat memakai titik yang sudah masuk.
+      if (error.code === 'ER_DUP_ENTRY' && clientUuid) {
+        const point = await findPointByUuid(req.tim.id, clientUuid).catch(() => null);
+        if (point) return sendDuplicate(res, point);
+      }
+
       console.error('POST /api/tim/titik-tanam error:', error);
-      res.status(400).json({ error: error.message || 'Gagal menyimpan titik penanaman.' });
+      return sendPointError(res, error, 'Server gagal menyimpan titik penanaman. Coba lagi sebentar.');
     }
   }
 );
@@ -346,7 +407,7 @@ router.post(
 router.put(
   '/titik-tanam/:id',
   requireTimAuth,
-  uploadRateLimiter,
+  timUploadRateLimiter,
   handlePointPhotoUpload,
   async (req, res) => {
     const pointId = parsePositiveInt(req.params.id);
@@ -360,7 +421,7 @@ router.put(
 
     try {
       const [rows] = await pool.query(
-        'SELECT id, tim_id, foto_before_url, foto_after_url, status_verifikasi FROM titik_tanam WHERE id = ? LIMIT 1',
+        'SELECT id, tim_id, foto_before_url, foto_after_url, akurasi_gps_m, ST_X(geom) AS longitude, ST_Y(geom) AS latitude FROM titik_tanam WHERE id = ? LIMIT 1',
         [pointId]
       );
 
@@ -407,6 +468,11 @@ router.put(
         nextAfterUrl = `/uploads/tanam/${sanitizedAfter.filename}`;
       }
 
+      // Akurasi lama hanya berlaku selama koordinatnya tidak berubah.
+      const koordinatTetap =
+        Math.abs(existing.latitude - parsed.lat) < 1e-7 && Math.abs(existing.longitude - parsed.lng) < 1e-7;
+      const akurasiGps = parsed.akurasiGps ?? (koordinatTetap ? existing.akurasi_gps_m : null);
+
       await pool.query(`
         UPDATE titik_tanam
         SET lokasi_id = ?,
@@ -419,6 +485,7 @@ router.put(
             status_verifikasi = 'pending',
             catatan_verifikasi = ?,
             geom = ST_GeomFromText(?),
+            akurasi_gps_m = ?,
             updated_at = NOW()
         WHERE id = ? AND tim_id = ?
       `, [
@@ -431,6 +498,7 @@ router.put(
         nextAfterUrl,
         parsed.initialCatatan,
         parsed.pointWkt,
+        akurasiGps,
         pointId,
         req.tim.id,
       ]);
@@ -466,7 +534,7 @@ router.put(
       safeUnlink(savedBeforePath);
       safeUnlink(savedAfterPath);
       console.error('PUT /api/tim/titik-tanam/:id error:', error);
-      res.status(400).json({ error: error.message || 'Gagal memperbarui titik penanaman.' });
+      return sendPointError(res, error, 'Server gagal memperbarui titik penanaman. Coba lagi sebentar.');
     }
   }
 );

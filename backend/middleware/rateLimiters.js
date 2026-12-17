@@ -24,6 +24,19 @@ const uploadRateLimiter = rateLimit({
   },
 });
 
+// Portal Tim: titik yang dicatat tanpa sinyal terkirim sekaligus begitu ada sinyal, dan beberapa
+// tim bisa memakai satu hotspot. Batas dihitung per akun tim, jadi pasang setelah requireTimAuth.
+const timUploadRateLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000, // 10 minutes
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => `tim-${req.tim.id}`,
+  message: {
+    error: 'Terlalu banyak titik dikirim dalam waktu singkat. Harap tunggu sebentar lalu ulangi.',
+  },
+});
+
 const apiGlobalLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: 300,
@@ -37,5 +50,6 @@ const apiGlobalLimiter = rateLimit({
 module.exports = {
   loginRateLimiter,
   uploadRateLimiter,
+  timUploadRateLimiter,
   apiGlobalLimiter,
 };

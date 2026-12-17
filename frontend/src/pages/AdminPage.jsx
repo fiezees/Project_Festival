@@ -862,11 +862,11 @@ export default function AdminPage({ onNavigateHome }) {
                           title="Buka titik koordinat di Google Maps (Citra Satelit)"
                         >
                           <Compass className="w-3.5 h-3.5" />
-                          <span>{pt.latitude}, {pt.longitude}</span>
+                          <span>{pt.latitude}, {pt.longitude}{pt.akurasi_gps_m != null && ` (±${pt.akurasi_gps_m} m)`}</span>
                           <ExternalLink className="w-3 h-3 text-gray-400" />
                         </a>
                         <span className="text-[10px] text-gray-400">
-                          {pt.updated_at ? `Diperbarui ${formatDate(pt.updated_at)}` : formatDate(pt.created_at)}
+                          {pt.updated_at ? `Diperbarui ${formatDate(pt.updated_at)}` : formatDate(pt.dicatat_pada || pt.created_at)}
                         </span>
                       </div>
 

@@ -3,9 +3,9 @@ import { ArrowUpRight, Plus, X } from 'lucide-react';
 import PortalDialog from './PortalDialog';
 import PointPhoto from './PointPhoto';
 import PointStatus from './PointStatus';
-import { formatDate, formatPointCode, splitSpecies, statusOf } from './portalUtils';
+import { formatDate, formatDateTime, pointLabel, splitSpecies, statusOf } from './portalUtils';
 
-function DetailPhoto({ url, title, note, onView, onAdd }) {
+function DetailPhoto({ url, title, note, onView, onAdd, disabled }) {
   return (
     <figure>
       {url ? (
@@ -13,7 +13,7 @@ function DetailPhoto({ url, title, note, onView, onAdd }) {
           <PointPhoto url={url} alt={`Foto ${title}, ${note}`} lazy={false} />
         </button>
       ) : (
-        <button type="button" className="pt-slot pt-slot--empty" onClick={onAdd}>
+        <button type="button" className="pt-slot pt-slot--empty" onClick={onAdd} disabled={disabled}>
           <Plus aria-hidden="true" />
           <span>Tambah foto {title}</span>
         </button>
@@ -27,7 +27,8 @@ export default function PointDetail({ point, order, onClose, onEdit, onView, onD
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
-  const code = formatPointCode(point.id);
+  const code = pointLabel(point);
+  const mengirim = point.kirim === 'mengirim';
   const { nama, latin } = splitSpecies(point.jenis_pohon);
   const edit = () => onEdit(point);
 
@@ -35,7 +36,7 @@ export default function PointDetail({ point, order, onClose, onEdit, onView, onD
     setDeleting(true);
     setError('');
     try {
-      await onDelete(point.id);
+      await onDelete(point);
     } catch (err) {
       setError(`Titik belum terhapus. ${err.message || 'Coba lagi.'}`);
       setDeleting(false);
@@ -52,7 +53,11 @@ export default function PointDetail({ point, order, onClose, onEdit, onView, onD
     )],
     point.umur_tanam_bulan != null && ['Umur tanam', `${point.umur_tanam_bulan} bulan`],
     point.jangka_hidup_tahun != null && ['Estimasi hidup', `${point.jangka_hidup_tahun} tahun`],
-    formatDate(point.created_at) && ['Dicatat', formatDate(point.created_at)],
+    point.akurasi_gps_m != null && ['Akurasi GPS', `±${point.akurasi_gps_m} m`],
+    (point.dicatat_pada || point.created_at) && [
+      'Dicatat',
+      point.dicatat_pada ? formatDateTime(point.dicatat_pada) : formatDate(point.created_at),
+    ],
     formatDate(point.updated_at) && ['Diperbarui', formatDate(point.updated_at)],
   ].filter(Boolean);
 
@@ -68,6 +73,19 @@ export default function PointDetail({ point, order, onClose, onEdit, onView, onD
         {latin && <p className="pt-sheet__latin">{latin}</p>}
         <PointStatus point={point} />
 
+        {point.lokal && (
+          <div className={`pt-note ${point.kirim === 'ditolak' ? 'pt-note--rejected' : ''}`}>
+            {point.kirim === 'ditolak' ? (
+              <>
+                <strong>Server menolak titik ini</strong>
+                <p>{point.pesanTolak} Edit datanya, lalu simpan untuk mengirim ulang.</p>
+              </>
+            ) : (
+              <p>Titik ini masih tersimpan di ponsel. Kode TP diberikan setelah terkirim ke server.</p>
+            )}
+          </div>
+        )}
+
         {point.catatan_verifikasi && (
           <div className={`pt-note ${statusOf(point) === 'rejected' ? 'pt-note--rejected' : ''}`}>
             <strong>Catatan panitia</strong>
@@ -76,8 +94,8 @@ export default function PointDetail({ point, order, onClose, onEdit, onView, onD
         )}
 
         <div className="pt-pair">
-          <DetailPhoto url={point.foto_before_url} title="Before" note="saat ditanam" onView={() => onView('before')} onAdd={edit} />
-          <DetailPhoto url={point.foto_after_url} title="After" note="setelah 6 bulan" onView={() => onView('after')} onAdd={edit} />
+          <DetailPhoto url={point.foto_before_url} title="Before" note="saat ditanam" onView={() => onView('before')} onAdd={edit} disabled={mengirim} />
+          <DetailPhoto url={point.foto_after_url} title="After" note="setelah 6 bulan" onView={() => onView('after')} onAdd={edit} disabled={mengirim} />
         </div>
 
         <dl className="pt-rows">
@@ -91,7 +109,7 @@ export default function PointDetail({ point, order, onClose, onEdit, onView, onD
         {error && <p className="pt-error" role="alert">{error}</p>}
         {confirming ? (
           <>
-            <p className="pt-sheet__ask">Hapus {code} beserta fotonya? Tindakan ini tidak bisa dibatalkan.</p>
+            <p className="pt-sheet__ask">Hapus titik {code} beserta fotonya? Tindakan ini tidak bisa dibatalkan.</p>
             <div className="pt-actions">
               <button type="button" className="pt-btn" autoFocus disabled={deleting} onClick={() => setConfirming(false)}>Batal</button>
               <button type="button" className="pt-btn pt-btn--danger" disabled={deleting} onClick={confirmDelete}>
@@ -102,10 +120,10 @@ export default function PointDetail({ point, order, onClose, onEdit, onView, onD
         ) : (
           <div className="pt-actions">
             {statusOf(point) !== 'approved' && (
-              <button type="button" className="pt-textbtn pt-textbtn--danger" onClick={() => setConfirming(true)}>Hapus titik</button>
+              <button type="button" className="pt-textbtn pt-textbtn--danger" disabled={mengirim} onClick={() => setConfirming(true)}>Hapus titik</button>
             )}
-            <button type="button" className="pt-btn pt-btn--solid" onClick={edit}>
-              {point.foto_after_url ? 'Edit data' : 'Edit atau tambah After'}
+            <button type="button" className="pt-btn pt-btn--solid" onClick={edit} disabled={mengirim}>
+              {point.lokal || point.foto_after_url ? 'Edit data' : 'Edit atau tambah After'}
             </button>
           </div>
         )}

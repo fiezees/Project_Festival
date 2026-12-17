@@ -53,6 +53,15 @@ const plantingPointSchema = z.object({
   jangka_hidup_tahun: z.coerce.number().int().min(1).max(1000).optional().default(40),
   clear_foto_before: z.union([z.boolean(), z.string()]).optional(),
   clear_foto_after: z.union([z.boolean(), z.string()]).optional(),
+  // Dikirim Portal Tim untuk titik yang disimpan dulu di ponsel. Nilai yang aneh diabaikan saja,
+  // supaya catatan lapangan tidak tertahan karena keterangan tambahan.
+  client_uuid: z.string().uuid().optional().catch(undefined),
+  dicatat_pada: z.coerce
+    .date()
+    .refine((d) => d.getTime() > Date.UTC(2020, 0, 1) && d.getTime() < Date.now() + 10 * 60 * 1000)
+    .optional()
+    .catch(undefined),
+  akurasi_gps: z.coerce.number().min(0).max(100000).optional().catch(undefined),
 });
 
 const optionalText = (max) =>

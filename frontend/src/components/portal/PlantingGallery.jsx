@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Plus } from 'lucide-react';
 import PointPhoto from './PointPhoto';
 import PointStatus from './PointStatus';
-import { formatPointCode, splitSpecies, statusOf } from './portalUtils';
+import { formatDateTime, pointLabel, splitSpecies, statusOf } from './portalUtils';
 
 const FILTERS = [
   { id: 'all', label: 'Semua' },
+  { id: 'lokal', label: 'Belum terkirim' },
   { id: 'approved', label: 'Tayang' },
   { id: 'pending', label: 'Menunggu' },
   { id: 'rejected', label: 'Perlu revisi' },
@@ -24,7 +25,8 @@ function Slot({ url, kind, point, onEdit }) {
       type="button"
       className="pt-slot pt-slot--empty"
       onClick={() => onEdit(point)}
-      aria-label={`Tambah foto ${kind} untuk ${formatPointCode(point.id)}`}
+      aria-label={`Tambah foto ${kind} untuk ${pointLabel(point)}`}
+      disabled={point.kirim === 'mengirim'}
     >
       <Plus aria-hidden="true" />
       <span>{kind}</span>
@@ -44,7 +46,7 @@ function PointCard({ point, onOpen, onEdit }) {
         <button type="button" className="pt-card__open" onClick={() => onOpen(point.id)}>
           {nama}
         </button>
-        <span className="pt-code">{formatPointCode(point.id)}</span>
+        <span className="pt-code">{pointLabel(point)}</span>
       </h3>
       {latin && <p className="pt-card__latin">{latin}</p>}
       <p className="pt-card__place">{point.lokasi_nama}</p>
@@ -53,9 +55,7 @@ function PointCard({ point, onOpen, onEdit }) {
   );
 }
 
-export default function PlantingGallery({ points, loading, error, onRetry, onOpen, onEdit }) {
-  const [filter, setFilter] = useState('all');
-
+export default function PlantingGallery({ points, loading, error, dataPada, filter, onFilter, onRetry, onOpen, onEdit }) {
   const countOf = (id) => (id === 'all' ? points.length : points.filter((p) => statusOf(p) === id).length);
   const visible = filter === 'all' ? points : points.filter((p) => statusOf(p) === filter);
   const rejected = countOf('rejected');
@@ -68,11 +68,12 @@ export default function PlantingGallery({ points, loading, error, onRetry, onOpe
           {points.length > 0 && (
             <p>Terbaru di depan. Kiri foto saat ditanam, kanan foto setelah 6 bulan.</p>
           )}
+          {dataPada && <p>Data server terakhir diperbarui {formatDateTime(dataPada)}.</p>}
         </div>
         {points.length > 0 && (
           <div className="pt-filters" role="group" aria-label="Saring menurut status">
             {FILTERS.filter(({ id }) => id === 'all' || id === filter || countOf(id) > 0).map(({ id, label }) => (
-              <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>
+              <button key={id} type="button" aria-pressed={filter === id} onClick={() => onFilter(id)}>
                 {label} <span>{countOf(id)}</span>
               </button>
             ))}
@@ -90,7 +91,7 @@ export default function PlantingGallery({ points, loading, error, onRetry, onOpe
       {rejected > 0 && filter !== 'rejected' && (
         <div className="pt-banner">
           <p>{rejected} titik perlu diperbaiki sebelum bisa tayang di peta.</p>
-          <button type="button" className="pt-textbtn" onClick={() => setFilter('rejected')}>Lihat titiknya</button>
+          <button type="button" className="pt-textbtn" onClick={() => onFilter('rejected')}>Lihat titiknya</button>
         </div>
       )}
 

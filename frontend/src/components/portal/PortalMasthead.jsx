@@ -1,7 +1,13 @@
 import React from 'react';
-import { Plus } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 
-export default function PortalMasthead({ namaTim, lokasi, ketua, jumlahAnggota, stats, onAdd }) {
+const KESIAPAN = {
+  siap: 'Siap dipakai tanpa sinyal',
+  menyiapkan: 'Menyiapkan pemakaian tanpa sinyal…',
+  belum: 'Belum siap dipakai tanpa sinyal. Buka lagi halaman ini saat ada internet.',
+};
+
+export default function PortalMasthead({ namaTim, lokasi, ketua, jumlahAnggota, stats, kesiapan, onAdd }) {
   const facts = [
     lokasi && ['Lokasi', lokasi],
     ketua && ['Ketua', ketua],
@@ -29,6 +35,10 @@ export default function PortalMasthead({ namaTim, lokasi, ketua, jumlahAnggota, 
             <Plus aria-hidden="true" />
             Catat titik tanam
           </button>
+          <p className="pt-ready" role="status">
+            {kesiapan === 'siap' && <Check aria-hidden="true" />}
+            {KESIAPAN[kesiapan]}
+          </p>
         </div>
 
         <div className="pt-tally">
@@ -37,6 +47,7 @@ export default function PortalMasthead({ namaTim, lokasi, ketua, jumlahAnggota, 
             <span>pohon terdata</span>
           </p>
           <dl className="pt-tally__stats">
+            {stats.total_lokal > 0 && <div><dt>Belum terkirim</dt><dd>{stats.total_lokal}</dd></div>}
             <div><dt>Disetujui</dt><dd>{stats.total_approved}</dd></div>
             <div><dt>Menunggu</dt><dd>{stats.total_pending}</dd></div>
             {stats.total_rejected > 0 && <div><dt>Perlu revisi</dt><dd>{stats.total_rejected}</dd></div>}

@@ -30,6 +30,15 @@ async function convertHeicIfNeeded(file) {
 
   if (!isHeic) return file;
 
+  // iPhone dan Mac bisa membaca HEIC langsung, jadi tidak perlu mengunduh pengonversi (penting saat tanpa sinyal).
+  try {
+    const bitmap = await createImageBitmap(file);
+    bitmap.close();
+    return file;
+  } catch {
+    // Browser ini tidak mengenal HEIC; lanjut ke pengonversi di bawah.
+  }
+
   // If already loaded in window
   if (window.heic2any) {
     try {
@@ -52,6 +61,7 @@ async function convertHeicIfNeeded(file) {
       script.src = 'https://unpkg.com/heic2any@0.0.4/dist/heic2any.min.js';
       script.onload = resolve;
       script.onerror = reject;
+      setTimeout(() => reject(new Error('Pengonversi HEIC tidak terunduh tepat waktu')), 10000);
       document.head.appendChild(script);
     });
 

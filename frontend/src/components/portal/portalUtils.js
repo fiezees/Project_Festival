@@ -1,5 +1,11 @@
 export const formatPointCode = (id) => `TP-${String(id).padStart(3, '0')}`;
 
+const jam = (value) =>
+  new Date(value).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+/** Kode resmi baru ada setelah titik sampai di server; sebelum itu titik dikenali dari jam pencatatannya. */
+export const pointLabel = (pt) => (pt.lokal ? `pukul ${jam(pt.dicatat_pada)}` : formatPointCode(pt.id));
+
 export const LOKASI_OPTIONS = [
   { id: 'batu-busuak', nama: 'Batu Busuak, Pauh' },
   { id: 'lambung-bukit', nama: 'Lambung Bukit, Pauh' },
@@ -23,7 +29,7 @@ export const STATUS_LABELS = {
   rejected: 'Perlu revisi',
 };
 
-export const statusOf = (pt) => (STATUS_LABELS[pt.status_verifikasi] ? pt.status_verifikasi : 'pending');
+export const statusOf = (pt) => pt.lokal ? 'lokal' : (STATUS_LABELS[pt.status_verifikasi] ? pt.status_verifikasi : 'pending');
 
 /** Titik yang pernah diperbarui dan sedang menunggu dicek ulang panitia. */
 export const isReverification = (pt) => statusOf(pt) === 'pending' && Boolean(pt.updated_at);
@@ -32,6 +38,11 @@ export const isReverification = (pt) => statusOf(pt) === 'pending' && Boolean(pt
 export function splitSpecies(jenis = '') {
   const match = jenis.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
   return match ? { nama: match[1], latin: match[2] } : { nama: jenis || 'Tanpa nama', latin: '' };
+}
+
+export function formatDateTime(value) {
+  const tanggal = formatDate(value);
+  return tanggal && `${tanggal}, ${jam(value)}`;
 }
 
 export function formatDate(value) {

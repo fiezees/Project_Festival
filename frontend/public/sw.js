@@ -1,100 +1,202 @@
-// Service Worker for Festival Tanam Hulu 2026 PWA
-const CACHE_NAME = 'festival-tanam-hulu-v5';
-const PRECACHE_URLS = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-  '/favicon.svg?v=3',
-  '/logo-festival.png?v=4',
-  '/logo-galapagos.png?v=2',
-];
+// Service Worker untuk PWA Festival Tanam Hulu 2026.
+// Tugas utamanya: Portal Tim tetap bisa dibuka di lokasi tanam yang tidak ada sinyal.
+const CACHE_NAME = 'festival-tanam-hulu-v6';
+const CACHE_FONT = 'festival-tanam-hulu-font-v1';
+const HALAMAN = '/index.html';
+const BATAS_TUNGGU_HALAMAN_MS = 4000;
 
-// Install: precache app shell
+const BERKAS_IKON = ['/manifest.json', '/favicon.svg?v=3', '/logo-festival.png?v=4'];
+// Gambar yang dipakai Portal Tim, di luar JS dan CSS.
+const BERKAS_PORTAL = ['/logo-festival.png', '/foto/sungai-hutan-gamaran.jpg'];
+
+const COCOK = { ignoreVary: true };
+const jeda = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Server menjawab index.html untuk alamat yang tidak ada, jadi HTML tidak boleh tersimpan sebagai aset.
+const asetSah = (res) =>
+  res && res.status === 200 && res.type === 'basic' && !(res.headers.get('content-type') || '').includes('text/html');
+
+const daftarAset = (html) => [...new Set(html.match(/\/assets\/[^"'\s>]+\.(?:js|css)/g) || [])];
+
+async function simpanBerkas(cache, url) {
+  if (await cache.match(url, COCOK)) return;
+  const res = await fetch(url);
+  if (!asetSah(res)) throw new Error(`Berkas tidak tersedia: ${url}`);
+  await cache.put(url, res);
+}
+
+/** Simpan halaman beserta JS/CSS pasangannya. Halaman ditulis terakhir supaya tidak pernah ada halaman tanpa asetnya. */
+async function simpanHalaman(res) {
+  const html = await res.text();
+  const aset = daftarAset(html);
+  if (aset.length === 0) return; // bukan halaman aplikasi
+  const cache = await caches.open(CACHE_NAME);
+  await Promise.all(aset.map((url) => simpanBerkas(cache, url)));
+  await cache.put(HALAMAN, new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+
+  for (const req of await cache.keys()) {
+    const { pathname } = new URL(req.url);
+    if (/^\/assets\/.+\.(js|css)$/.test(pathname) && !aset.includes(pathname)) await cache.delete(req);
+  }
+}
+
+async function perbaruiHalaman() {
+  const res = await fetch(HALAMAN, { cache: 'no-cache' });
+  if (res.ok) await simpanHalaman(res);
+}
+
+/** Huruf dari Google Fonts: pelengkap saja, kegagalannya tidak memengaruhi kesiapan offline. */
+async function simpanFont() {
+  const cache = await caches.open(CACHE_NAME);
+  const halaman = await cache.match(HALAMAN);
+  const url = halaman && (await halaman.text()).match(/https:\/\/fonts\.googleapis\.com\/[^"']+/)?.[0].replace(/&amp;/g, '&');
+  if (!url) return;
+  const fontCache = await caches.open(CACHE_FONT);
+  const res = await fetch(url, { mode: 'cors', credentials: 'omit' });
+  if (!res.ok) return;
+  const css = await res.clone().text();
+  await fontCache.put(url, res);
+  const blok = css.match(/\/\* latin \*\/\s*@font-face\s*{[^}]*}/g) || [];
+  const berkas = blok
+    .filter((b) => b.includes('Plus Jakarta Sans'))
+    .map((b) => b.match(/url\((https:[^)]+)\)/)?.[1])
+    .filter(Boolean);
+  for (const alamat of new Set(berkas)) {
+    if (await fontCache.match(alamat, COCOK)) continue;
+    const font = await fetch(alamat, { mode: 'cors', credentials: 'omit' });
+    if (font.ok) await fontCache.put(alamat, font);
+  }
+}
+
+async function portalSiap() {
+  const cache = await caches.open(CACHE_NAME);
+  const halaman = await cache.match(HALAMAN);
+  if (!halaman) return false;
+  const wajib = [...daftarAset(await halaman.text()), ...BERKAS_PORTAL];
+  const ada = await Promise.all(wajib.map((url) => cache.match(url, COCOK)));
+  return ada.every(Boolean);
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(PRECACHE_URLS);
-    }).then(() => self.skipWaiting())
+    (async () => {
+      await perbaruiHalaman();
+      const cache = await caches.open(CACHE_NAME);
+      await Promise.allSettled(BERKAS_IKON.map((url) => simpanBerkas(cache, url)));
+      await self.skipWaiting();
+    })()
   );
 });
 
-// Activate: cleanup old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((name) => {
-          if (name !== CACHE_NAME) {
-            return caches.delete(name);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((nama) => Promise.all(nama.filter((n) => n !== CACHE_NAME && n !== CACHE_FONT).map((n) => caches.delete(n))))
+      .then(() => self.clients.claim())
   );
 });
 
-// Fetch: Network-first for API, Stale-while-revalidate for static assets
+// Portal Tim bertanya: "sudah siap dibuka tanpa sinyal?"
+self.addEventListener('message', (event) => {
+  if (event.data?.jenis !== 'siapkan-portal') return;
+  const port = event.ports[0];
+  event.waitUntil(
+    (async () => {
+      if (await portalSiap()) port?.postMessage({ siap: true });
+      try {
+        await perbaruiHalaman();
+        const cache = await caches.open(CACHE_NAME);
+        await Promise.all(BERKAS_PORTAL.map((url) => simpanBerkas(cache, url)));
+      } catch {
+        // Tanpa sinyal: jawab menurut apa yang sudah tersimpan.
+      }
+      port?.postMessage({ siap: await portalSiap() });
+      await simpanFont().catch(() => {});
+    })()
+  );
+});
+
+/**
+ * Halaman: jaringan dulu supaya versi baru langsung tampil. Saat sinyal putus, atau ada tetapi
+ * terlalu lemah untuk menjawab dalam beberapa detik, pakai halaman yang tersimpan.
+ */
+async function jawabHalaman(jaringan) {
+  const cadangan = () => caches.match(HALAMAN);
+  try {
+    const res = await Promise.race([jaringan, jeda(BATAS_TUNGGU_HALAMAN_MS)]);
+    if (res && res.status < 500) return res;
+    return (await cadangan()) || res || (await jaringan);
+  } catch (err) {
+    const tersimpan = await cadangan();
+    if (tersimpan) return tersimpan;
+    throw err;
+  }
+}
+
+/** Nama berkas di /assets mengandung hash isi, jadi salinan tersimpan selalu sah. */
+async function jawabAset(request) {
+  const tersimpan = await caches.match(request, COCOK);
+  if (tersimpan) return tersimpan;
+  const res = await fetch(request);
+  if (asetSah(res)) {
+    const salinan = res.clone();
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(request, salinan);
+  }
+  return res;
+}
+
+/** CSS Google Fonts menahan tampilan halaman. Saat sinyal sangat lemah, lebih baik tampil dengan huruf bawaan. */
+async function jawabFont(request) {
+  const tersimpan = await caches.match(request.url, COCOK);
+  if (tersimpan) return tersimpan;
+  if (request.destination !== 'style') return fetch(request);
+  const kosong = () => new Response('', { headers: { 'Content-Type': 'text/css' } });
+  return Promise.race([fetch(request), jeda(3000).then(kosong)]).catch(kosong);
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
+  if (request.method !== 'GET') return;
   const url = new URL(request.url);
 
-  // Skip non-GET requests and browser extensions
-  if (request.method !== 'GET' || !url.protocol.startsWith('http')) {
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    event.respondWith(jawabFont(request));
     return;
   }
 
-  // API calls: Network-first, fallback to cache if available
-  if (url.pathname.startsWith('/api/')) {
-    event.respondWith(
-      fetch(request)
-        .then((networkResponse) => {
-          return networkResponse;
-        })
-        .catch(() => {
-          return caches.match(request);
-        })
-    );
-    return;
-  }
+  // API, foto unggahan, dan peta diurus langsung oleh browser.
+  if (url.origin !== self.location.origin || /^\/(api|uploads)\//.test(url.pathname)) return;
 
-  // Halaman (HTML): network-first agar versi baru langsung tampil setelah deploy.
-  // Cache hanya dipakai saat offline.
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const copy = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));
-          }
-          return networkResponse;
+    const jaringan = fetch(request);
+    event.waitUntil(
+      jaringan
+        .then((res) => {
+          const html = (res.headers.get('content-type') || '').includes('text/html');
+          return res.status === 200 && html ? simpanHalaman(res.clone()) : undefined;
         })
-        .catch(() => caches.match('/index.html'))
+        .catch(() => {})
     );
+    event.respondWith(jawabHalaman(jaringan));
     return;
   }
 
-  // Static assets (nama berkas ber-hash): Stale-While-Revalidate
-  event.respondWith(
-    caches.match(request).then((cachedResponse) => {
-      const fetchPromise = fetch(request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
-            const responseToCache = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(request, responseToCache);
-            });
-          }
-          return networkResponse;
-        })
-        .catch(() => {
-          // If offline and navigating to a page, serve app shell
-          if (request.mode === 'navigate') {
-            return caches.match('/index.html');
-          }
-        });
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(jawabAset(request));
+    return;
+  }
 
-      return cachedResponse || fetchPromise;
-    })
-  );
+  // Berkas statis lain: pakai salinan tersimpan, perbarui di belakang layar.
+  const terbaru = fetch(request).then(async (res) => {
+    if (asetSah(res)) {
+      const salinan = res.clone();
+      const cache = await caches.open(CACHE_NAME);
+      await cache.put(request, salinan);
+    }
+    return res;
+  });
+  event.waitUntil(terbaru.catch(() => {}));
+  event.respondWith(caches.match(request).then((tersimpan) => tersimpan || terbaru));
 });

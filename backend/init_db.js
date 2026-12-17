@@ -219,7 +219,11 @@ async function initDatabase() {
         geom POINT NOT NULL,
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME NULL DEFAULT NULL,
+        client_uuid CHAR(36) NULL,
+        dicatat_pada DATETIME NULL,
+        akurasi_gps_m INT UNSIGNED NULL,
         PRIMARY KEY (id),
+        UNIQUE KEY uq_titik_tanam_client (tim_id, client_uuid),
         SPATIAL INDEX idx_titik_tanam_geom (geom),
         INDEX idx_titik_tanam_jenis (jenis_pohon),
         INDEX idx_titik_tanam_lokasi (lokasi_id)
@@ -239,6 +243,12 @@ async function initDatabase() {
       'ALTER TABLE titik_tanam ADD COLUMN catatan_verifikasi TEXT NULL AFTER status_verifikasi',
       'ALTER TABLE titik_tanam ADD COLUMN created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP AFTER geom',
       'ALTER TABLE titik_tanam ADD COLUMN updated_at DATETIME NULL DEFAULT NULL AFTER created_at',
+      // Titik yang dicatat tanpa sinyal: penanda unik dari ponsel (agar kiriman ulang tidak dobel),
+      // waktu pencatatan di lapangan, dan akurasi GPS saat itu.
+      'ALTER TABLE titik_tanam ADD COLUMN client_uuid CHAR(36) NULL',
+      'ALTER TABLE titik_tanam ADD COLUMN dicatat_pada DATETIME NULL',
+      'ALTER TABLE titik_tanam ADD COLUMN akurasi_gps_m INT UNSIGNED NULL',
+      'ALTER TABLE titik_tanam ADD UNIQUE KEY uq_titik_tanam_client (tim_id, client_uuid)',
     ];
 
     for (const q of alterTitikQueries) {

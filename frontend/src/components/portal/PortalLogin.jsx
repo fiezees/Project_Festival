@@ -4,7 +4,7 @@ import { FOTO } from '../../data/fotoSementara';
 
 const photo = FOTO.sungaiGamaran;
 
-export default function PortalLogin({ form, onChange, onSubmit, loading, error, onNavigateHome }) {
+export default function PortalLogin({ form, onChange, onSubmit, loading, error, tertahan, onNavigateHome }) {
   const [showPassword, setShowPassword] = useState(false);
 
   return (
@@ -28,6 +28,15 @@ export default function PortalLogin({ form, onChange, onSubmit, loading, error, 
           <p className="pt-lead">
             Catat titik koordinat dan foto pohon yang ditanam kelompok Anda di Festival Tanam Hulu 2026.
           </p>
+
+          {tertahan.length > 0 && (
+            <div className="pt-note pt-login__tertahan">
+              <strong>Ada titik yang belum terkirim di ponsel ini.</strong>
+              {tertahan.map(({ timId, namaTim, jumlah }) => (
+                <p key={timId}>{namaTim}: {jumlah} titik. Masuk sebagai tim ini untuk mengirimnya.</p>
+              ))}
+            </div>
+          )}
 
           <form onSubmit={onSubmit}>
             <div className="pt-field">

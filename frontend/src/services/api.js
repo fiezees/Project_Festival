@@ -200,8 +200,22 @@ export function timLogin(username, password) {
   });
 }
 
+// Sinyal lemah bisa membuat permintaan menggantung tanpa pernah gagal; hentikan setelah batas ini.
+const BATAS_MUAT_MS = 30000;
+const BATAS_UNGGAH_MS = 120000;
+
+const batasWaktu = (ms) => {
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), ms);
+  return controller.signal;
+};
+
+/** Gagal karena jaringan (tidak ada jawaban server), bukan karena ditolak server. */
+export const isNetworkError = (err) => !err?.status;
+
 export function getTimProfile(timToken) {
   return request('/tim/me', {
+    signal: batasWaktu(BATAS_MUAT_MS),
     headers: {
       Authorization: `Bearer ${timToken}`,
     },
@@ -210,6 +224,7 @@ export function getTimProfile(timToken) {
 
 export function getTimPlantingPoints(timToken) {
   return request('/tim/titik-tanam', {
+    signal: batasWaktu(BATAS_MUAT_MS),
     headers: {
       Authorization: `Bearer ${timToken}`,
     },
@@ -219,17 +234,22 @@ export function getTimPlantingPoints(timToken) {
 async function uploadTimPlantingPoint(timToken, path, method, formData, fallbackError) {
   const response = await fetch(`${API_BASE}${path}`, {
     method,
+    signal: batasWaktu(BATAS_UNGGAH_MS),
     headers: {
       Authorization: `Bearer ${timToken}`,
     },
     body: formData,
   });
 
-  const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(data.error || fallbackError);
+    const data = await response.json().catch(() => ({}));
+    const error = new Error(data.error || fallbackError);
+    error.status = response.status;
+    error.retryAfter = Number(response.headers.get('Retry-After')) || 0;
+    throw error;
   }
-  return data;
+  // Jawaban yang terpotong dianggap gagal jaringan, bukan berhasil.
+  return response.json();
 }
 
 export function submitTimPlantingPoint(timToken, formData) {

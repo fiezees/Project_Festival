@@ -168,6 +168,16 @@
   .pt-masthead__inner { grid-template-columns: 1fr minmax(380px, 0.8fr); align-items: end; gap: 72px; padding-block: 36px 40px; }
 }
 
+.pt-ready { display: flex; align-items: flex-start; gap: 7px; margin-top: 14px; font-size: 14px; color: var(--pt-muted); }
+.pt-ready svg { width: 16px; height: 16px; margin-top: 3px; flex: none; stroke-width: 2.5; color: var(--pt-accent); }
+
+/* ── Titik yang belum terkirim ─────────────────────────────────────────── */
+.pt-sync { background: #FAF2DC; border-bottom: 1px solid var(--pt-line); }
+.pt-sync--penting { background: #F8E9E4; color: #7E2615; }
+.pt-sync__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; }
+.pt-sync p { padding-block: 11px; }
+.pt-sync .pt-textbtn { text-decoration-color: currentColor; white-space: nowrap; }
+
 /* ── Galeri ────────────────────────────────────────────────────────────── */
 .pt-root > main { flex: 1; }
 .pt-gallery { padding-block: 36px 72px; }
@@ -255,7 +265,7 @@
 .pt-status { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; font-weight: 600; line-height: 1.4; }
 .pt-status svg { width: 14px; height: 14px; margin-top: 2px; flex: none; stroke-width: 2.5; }
 .pt-status--approved { color: var(--pt-approved); }
-.pt-status--pending { color: var(--pt-pending); }
+.pt-status--pending, .pt-status--lokal { color: var(--pt-pending); }
 .pt-status--rejected { color: var(--pt-rejected); }
 
 .pt-empty { max-width: 46ch; padding: 32px 0; color: var(--pt-muted); }
@@ -342,6 +352,12 @@ html:has(.pt-dialog[open]) { overflow: hidden; }
 .pt-rows a { text-decoration: underline; text-underline-offset: 4px; }
 .pt-rows a svg { display: inline; width: 15px; height: 15px; margin-left: 4px; vertical-align: -2px; }
 
+/* Konfirmasi singkat di tengah layar */
+.pt-confirm { width: min(440px, calc(100vw - 32px)); max-width: none; margin: auto; padding: 24px; }
+.pt-confirm h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+.pt-confirm p { margin-top: 10px; }
+.pt-confirm .pt-actions { margin-top: 22px; }
+
 /* ── Form ──────────────────────────────────────────────────────────────── */
 .pt-sheet--form { width: min(600px, 100vw); }
 .pt-form { display: flex; flex: 1; flex-direction: column; min-height: 0; }
@@ -373,6 +389,10 @@ html:has(.pt-dialog[open]) { overflow: hidden; }
 }
 .pt-field input::placeholder { color: #6E7A75; }
 .pt-field input:focus, .pt-field select:focus { outline: 2px solid var(--pt-forest); outline-offset: -1px; }
+
+.pt-gps { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 14px 16px; border: 1px solid var(--pt-forest); font-size: 14px; }
+.pt-gps p { flex: 1 1 200px; font-variant-numeric: tabular-nums; }
+.pt-gps strong { display: block; font-size: 17px; }
 
 .pt-geo { padding: 12px 16px; border-left: 3px solid; font-size: 14px; }
 .pt-geo p { color: var(--pt-forest); }
@@ -460,6 +480,7 @@ html:has(.pt-dialog[open]) { overflow: hidden; }
 .pt-login__logo { width: 56px; height: 56px; margin-bottom: 14px; object-fit: contain; }
 .pt-login .pt-title { font-size: clamp(28px, 2.8vw, 34px); }
 .pt-lead { margin-top: 10px; color: var(--pt-muted); }
+.pt-login__tertahan { margin-top: 22px; }
 .pt-login form { display: grid; gap: 18px; margin-top: 26px; }
 .pt-password { position: relative; }
 .pt-password input { padding-right: 124px; }

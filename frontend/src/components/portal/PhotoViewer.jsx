@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import PortalDialog from './PortalDialog';
 import PointPhoto from './PointPhoto';
-import { formatPointCode } from './portalUtils';
+import { pointLabel } from './portalUtils';
 
 export default function PhotoViewer({ point, initialKind, onClose }) {
   const [kind, setKind] = useState(initialKind);
@@ -13,9 +13,9 @@ export default function PhotoViewer({ point, initialKind, onClose }) {
   const current = photos.find((p) => p.id === kind) || photos[0];
 
   return (
-    <PortalDialog className="pt-viewer" label={`Foto ${formatPointCode(point.id)}`} onClose={onClose}>
+    <PortalDialog className="pt-viewer" label={`Foto ${pointLabel(point)}`} onClose={onClose}>
       <div className="pt-viewer__bar">
-        <p><span className="pt-code">{formatPointCode(point.id)}</span> {current.label}, {current.note}</p>
+        <p><span className="pt-code">{pointLabel(point)}</span> {current.label}, {current.note}</p>
         {photos.length > 1 && (
           <div className="pt-filters" role="group" aria-label="Pilih foto">
             {photos.map((p) => (

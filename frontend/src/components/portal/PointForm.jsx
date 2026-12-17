@@ -1,7 +1,8 @@
 import React from 'react';
 import { Camera, Images, LocateFixed, X } from 'lucide-react';
 import PortalDialog from './PortalDialog';
-import { LOKASI_OPTIONS, formatPointCode } from './portalUtils';
+import useGps from './useGps';
+import { LOKASI_OPTIONS, pointLabel } from './portalUtils';
 
 function PhotoField({ kind, title, note, preview, stats, optimizing, onFile, onClear }) {
   const inputId = `foto-${kind}`;
@@ -68,13 +69,52 @@ function GeofenceNotice({ check, override, onOverride }) {
   );
 }
 
+function GpsReader({ gps, akurasi }) {
+  if (gps.membaca) {
+    return (
+      <div className="pt-gps" role="status">
+        <p>
+          <strong>{gps.akurasi == null ? 'Mencari satelit…' : `Akurasi ±${gps.akurasi} m`}</strong>{' '}
+          {gps.akurasi == null
+            ? `${gps.detik} detik. Tanpa sinyal, bacaan pertama bisa perlu satu dua menit.`
+            : 'Masih membaik. Tetap berdiri di samping pohon.'}
+        </p>
+        <button type="button" className="pt-btn" onClick={gps.berhenti}>
+          {gps.akurasi == null ? 'Batal' : 'Pakai titik ini'}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <>
+      <button type="button" className="pt-btn pt-btn--wide" onClick={gps.mulai}>
+        <LocateFixed aria-hidden="true" />
+        {akurasi == null ? 'Ambil lokasi saya' : 'Ukur ulang lokasi'}
+      </button>
+      {gps.pesan && <p className="pt-error" role="alert">{gps.pesan}</p>}
+      {akurasi != null && (
+        <p className="pt-hint">
+          Akurasi GPS ±{akurasi} m.
+          {akurasi > 20 && ' Masih longgar. Tunggu sebentar di samping pohon, lalu ukur ulang.'}
+        </p>
+      )}
+    </>
+  );
+}
+
 export default function PointForm({
   editingPoint, formData, setFormData, locationOptions, speciesOptions,
   onSubmit, onClose, isDirty, isSubmitting, error,
-  gps, geofence, before, after,
+  akurasi, onKoordinat, geofence, before, after,
 }) {
   const set = (patch) => setFormData((prev) => ({ ...prev, ...patch }));
-  const code = editingPoint ? formatPointCode(editingPoint.id) : '';
+  const code = editingPoint ? pointLabel(editingPoint) : '';
+  const lokal = Boolean(editingPoint?.lokal);
+  const gps = useGps(({ akurasi: meter, ...koordinat }) => onKoordinat(koordinat, meter));
+  const isiManual = (patch) => {
+    gps.berhenti();
+    onKoordinat(patch, null);
+  };
 
   return (
     <PortalDialog
@@ -90,7 +130,7 @@ export default function PointForm({
 
       <form className="pt-form" onSubmit={onSubmit}>
         <div className="pt-sheet__body">
-          {editingPoint && (
+          {editingPoint && !lokal && (
             <p className="pt-note">
               Kode titik tetap sama. Setelah disimpan, titik ini menunggu verifikasi ulang panitia sebelum tayang lagi di peta.
             </p>
@@ -98,21 +138,17 @@ export default function PointForm({
 
           <fieldset>
             <legend>Koordinat</legend>
-            <button type="button" className="pt-btn pt-btn--wide" onClick={gps.onLocate} disabled={gps.loading}>
-              <LocateFixed aria-hidden="true" />
-              {gps.loading ? 'Membaca GPS…' : 'Ambil lokasi saya'}
-            </button>
+            <GpsReader gps={gps} akurasi={akurasi} />
             <div className="pt-cols">
               <div className="pt-field">
                 <label htmlFor="titik-lat">Latitude</label>
-                <input id="titik-lat" type="text" required placeholder="-0.908500" value={formData.latitude} onChange={(e) => set({ latitude: e.target.value })} />
+                <input id="titik-lat" type="text" required placeholder="-0.908500" value={formData.latitude} onChange={(e) => isiManual({ latitude: e.target.value })} />
               </div>
               <div className="pt-field">
                 <label htmlFor="titik-lng">Longitude</label>
-                <input id="titik-lng" type="text" required placeholder="100.453200" value={formData.longitude} onChange={(e) => set({ longitude: e.target.value })} />
+                <input id="titik-lng" type="text" required placeholder="100.453200" value={formData.longitude} onChange={(e) => isiManual({ longitude: e.target.value })} />
               </div>
             </div>
-            {gps.accuracy != null && <p className="pt-hint">Akurasi GPS ±{gps.accuracy} m</p>}
             {geofence.check && (
               <GeofenceNotice check={geofence.check} override={geofence.override} onOverride={geofence.onOverride} />
             )}
@@ -166,7 +202,7 @@ export default function PointForm({
           <div className="pt-actions">
             <button type="button" className="pt-btn" onClick={onClose} disabled={isSubmitting}>Batal</button>
             <button type="submit" className="pt-btn pt-btn--solid" disabled={isSubmitting || before.optimizing || after.optimizing}>
-              {isSubmitting ? 'Mengunggah…' : editingPoint ? 'Simpan dan ajukan ulang' : 'Kirim titik tanam'}
+              {isSubmitting ? 'Menyimpan…' : !editingPoint ? 'Simpan titik tanam' : lokal ? 'Simpan perubahan' : 'Simpan dan ajukan ulang'}
             </button>
           </div>
         </div>
