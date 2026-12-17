@@ -1,0 +1,81 @@
+import React, { useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import { FOTO } from '../../data/fotoSementara';
+
+const photo = FOTO.sungaiGamaran;
+
+export default function PortalLogin({ form, onChange, onSubmit, loading, error, onNavigateHome }) {
+  const [showPassword, setShowPassword] = useState(false);
+
+  return (
+    <div className="pt-root pt-login">
+      <div className="pt-login__photo">
+        <img src={photo.src} alt={photo.alt} />
+        <p>
+          {photo.caption}. Foto: {photo.credit.artist}, {photo.credit.license}
+        </p>
+      </div>
+
+      <main className="pt-login__main">
+        <button type="button" className="pt-textbtn" onClick={onNavigateHome}>
+          <ArrowLeft aria-hidden="true" />
+          Kembali ke beranda
+        </button>
+
+        <div className="pt-login__form">
+          <img className="pt-login__logo" src="/logo-festival.png" alt="Festival Tanam Hulu" />
+          <h1 className="pt-title">Portal Tim Penanaman</h1>
+          <p className="pt-lead">
+            Catat titik koordinat dan foto pohon yang ditanam kelompok Anda di Festival Tanam Hulu 2026.
+          </p>
+
+          <form onSubmit={onSubmit}>
+            <div className="pt-field">
+              <label htmlFor="tim-username">Username tim</label>
+              <input
+                id="tim-username"
+                type="text"
+                required
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="Contoh: FTH1"
+                value={form.username}
+                onChange={(e) => onChange({ ...form, username: e.target.value })}
+              />
+            </div>
+
+            <div className="pt-field">
+              <label htmlFor="tim-password">Kata sandi</label>
+              <div className="pt-password">
+                <input
+                  id="tim-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  autoComplete="current-password"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={form.password}
+                  onChange={(e) => onChange({ ...form, password: e.target.value })}
+                />
+                <button type="button" aria-pressed={showPassword} onClick={() => setShowPassword((v) => !v)}>
+                  {showPassword ? 'Sembunyikan' : 'Tampilkan'}
+                </button>
+              </div>
+            </div>
+
+            {error && <p className="pt-error" role="alert">{error}</p>}
+
+            <button type="submit" className="pt-btn pt-btn--solid pt-btn--wide" disabled={loading}>
+              {loading ? 'Memeriksa akun…' : 'Masuk'}
+            </button>
+          </form>
+
+          <p className="pt-login__help">
+            Akun dibuat panitia untuk setiap kelompok terdaftar. Hubungi panitia bila belum punya akun atau lupa kata sandi.
+          </p>
+        </div>
+      </main>
+    </div>
+  );
+}
