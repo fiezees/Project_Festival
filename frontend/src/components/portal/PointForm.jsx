@@ -71,13 +71,16 @@ function GeofenceNotice({ check, override, onOverride }) {
 
 function GpsReader({ gps, akurasi }) {
   if (gps.membaca) {
+    const keterangan = gps.akurasi == null
+      ? `${gps.detik} detik. Tanpa sinyal, bacaan pertama bisa perlu satu sampai tiga menit.`
+      : gps.sisaRata != null
+        ? `Tetap diam di samping pohon. Merata-rata ${gps.jumlah} bacaan, ${gps.sisaRata} detik lagi.`
+        : `Masih membaik, ${gps.jumlah} bacaan. Tetap diam di samping pohon.`;
     return (
       <div className="pt-gps" role="status">
         <p>
           <strong>{gps.akurasi == null ? 'Mencari satelit…' : `Akurasi ±${gps.akurasi} m`}</strong>{' '}
-          {gps.akurasi == null
-            ? `${gps.detik} detik. Tanpa sinyal, bacaan pertama bisa perlu satu dua menit.`
-            : 'Masih membaik. Tetap berdiri di samping pohon.'}
+          {keterangan}
         </p>
         <button type="button" className="pt-btn" onClick={gps.berhenti}>
           {gps.akurasi == null ? 'Batal' : 'Pakai titik ini'}
@@ -94,8 +97,10 @@ function GpsReader({ gps, akurasi }) {
       {gps.pesan && <p className="pt-error" role="alert">{gps.pesan}</p>}
       {akurasi != null && (
         <p className="pt-hint">
-          Akurasi GPS ±{akurasi} m.
-          {akurasi > 20 && ' Masih longgar. Tunggu sebentar di samping pohon, lalu ukur ulang.'}
+          Akurasi GPS ±{akurasi} m{gps.jumlah > 1 && `, rata-rata dari ${gps.jumlah} bacaan`}.
+          {akurasi > 100
+            ? ' Sangat longgar. Pastikan izin lokasi browser memakai lokasi akurat (di iPhone: Lokasi Akurat menyala).'
+            : akurasi > 10 && ' Masih longgar. Tunggu sebentar di samping pohon, lalu ukur ulang.'}
         </p>
       )}
     </>

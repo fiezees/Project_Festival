@@ -1,20 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { BATAS_SAMPEL, rataRataBacaan } from './gpsRata';
 
-const CUKUP_TELITI_M = 10;
-const TANPA_PERBAIKAN_MS = 20000;
-const BATAS_MS = 120000;
+/** Akurasi yang dikejar. Di bawah ini HP biasa jarang bisa lebih baik lagi. */
+const TARGET_M = 5;
+/** Setelah target tercapai, kumpulkan bacaan sekian lama untuk dirata-rata. */
+const LAMA_RATA_MS = 20000;
+/** Berhenti bila akurasi tidak membaik lagi selama ini (mis. di bawah tajuk rapat). */
+const TANPA_PERBAIKAN_MS = 30000;
+/** Tanpa sinyal, satelit pertama bisa butuh lebih dari satu menit. */
+const BATAS_MS = 180000;
+
+const bulat = (m) => Math.max(1, Math.round(m));
 
 /**
- * Membaca GPS terus-menerus dan memakai bacaan yang paling teliti. GPS bekerja tanpa internet,
- * tetapi tanpa sinyal seluler bacaan pertamanya bisa perlu satu dua menit, jadi satu kali baca
- * dengan batas waktu pendek tidak cukup di lapangan.
+ * Membaca GPS terus-menerus. GPS bekerja tanpa internet, tetapi tanpa sinyal seluler bacaan
+ * pertamanya lebih lama dan masih kasar, jadi satu kali baca tidak cukup di lapangan.
  *
- * onTitik({ latitude, longitude, akurasi }) dipanggil setiap kali ada bacaan yang lebih teliti.
+ * Koordinat di form diperbarui setiap ada bacaan baru dengan rata-rata bacaan yang teliti.
+ * onTitik({ latitude, longitude, akurasi }) — akurasi = bacaan tunggal terbaik (perkiraan aman).
  */
 export default function useGps(onTitik) {
   const [membaca, setMembaca] = useState(false);
   const [akurasi, setAkurasi] = useState(null);
+  const [jumlah, setJumlah] = useState(0);
   const [detik, setDetik] = useState(0);
+  const [sisaRata, setSisaRata] = useState(null); // detik tersisa untuk merata-rata
   const [pesan, setPesan] = useState('');
   const aktif = useRef(null);
   const panggil = useRef(onTitik);
@@ -26,6 +36,7 @@ export default function useGps(onTitik) {
     clearInterval(aktif.current.jam);
     aktif.current = null;
     setMembaca(false);
+    setSisaRata(null);
   }, []);
 
   const mulai = useCallback(() => {
@@ -33,40 +44,53 @@ export default function useGps(onTitik) {
     setPesan('');
     setDetik(0);
     setAkurasi(null);
+    setJumlah(0);
     if (!navigator.geolocation) {
       setPesan('Perangkat ini tidak mendukung GPS. Isi latitude dan longitude secara manual.');
       return;
     }
 
     const mulaiPada = Date.now();
-    const bacaan = { terbaik: Infinity, membaikPada: 0, watch: null, jam: null };
+    const bacaan = { sampel: [], terbaik: Infinity, membaikPada: 0, targetPada: 0, watch: null, jam: null };
     aktif.current = bacaan;
     setMembaca(true);
 
     bacaan.jam = setInterval(() => {
       const kini = Date.now();
       setDetik(Math.round((kini - mulaiPada) / 1000));
-      const adaHasil = bacaan.terbaik < Infinity;
-      if (adaHasil && kini - bacaan.membaikPada > TANPA_PERBAIKAN_MS) berhenti();
-      else if (kini - mulaiPada > BATAS_MS) {
-        if (!adaHasil) setPesan('GPS belum menangkap satelit. Pindah ke tempat yang lebih terbuka, lalu coba lagi.');
+      if (bacaan.targetPada) {
+        const sisa = LAMA_RATA_MS - (kini - bacaan.targetPada);
+        setSisaRata(Math.max(0, Math.ceil(sisa / 1000)));
+        if (sisa <= 0) berhenti();
+      } else if (bacaan.sampel.length > 0 && kini - bacaan.membaikPada > TANPA_PERBAIKAN_MS) {
+        berhenti();
+      } else if (kini - mulaiPada > BATAS_MS) {
+        if (bacaan.sampel.length === 0) {
+          setPesan('GPS belum menangkap satelit. Pindah ke tempat yang lebih terbuka, lalu coba lagi.');
+        }
         berhenti();
       }
     }, 1000);
 
     bacaan.watch = navigator.geolocation.watchPosition(
       ({ coords }) => {
-        if (aktif.current !== bacaan || coords.accuracy >= bacaan.terbaik) return;
-        bacaan.terbaik = coords.accuracy;
-        bacaan.membaikPada = Date.now();
-        const dibulatkan = Math.max(1, Math.round(coords.accuracy));
-        setAkurasi(dibulatkan);
+        if (aktif.current !== bacaan) return;
+        bacaan.sampel.push({ latitude: coords.latitude, longitude: coords.longitude, akurasi: coords.accuracy });
+        if (bacaan.sampel.length > BATAS_SAMPEL) bacaan.sampel.shift();
+        if (coords.accuracy < bacaan.terbaik - 0.5) {
+          bacaan.terbaik = coords.accuracy;
+          bacaan.membaikPada = Date.now();
+        }
+        if (!bacaan.targetPada && bacaan.terbaik <= TARGET_M) bacaan.targetPada = Date.now();
+
+        const rata = rataRataBacaan(bacaan.sampel);
+        setAkurasi(bulat(rata.terbaik));
+        setJumlah(rata.jumlah);
         panggil.current({
-          latitude: coords.latitude.toFixed(6),
-          longitude: coords.longitude.toFixed(6),
-          akurasi: dibulatkan,
+          latitude: rata.latitude.toFixed(6),
+          longitude: rata.longitude.toFixed(6),
+          akurasi: bulat(rata.terbaik),
         });
-        if (coords.accuracy <= CUKUP_TELITI_M) berhenti();
       },
       (err) => {
         // Satelit belum tertangkap: biarkan terus mencoba sampai batas waktu.
@@ -80,5 +104,5 @@ export default function useGps(onTitik) {
 
   useEffect(() => berhenti, [berhenti]);
 
-  return { membaca, akurasi, detik, pesan, mulai, berhenti };
+  return { membaca, akurasi, jumlah, detik, sisaRata, pesan, mulai, berhenti };
 }
