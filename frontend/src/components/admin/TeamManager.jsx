@@ -78,7 +78,6 @@ function TeamFormModal({ team, onClose, onSubmit, saving }) {
     lokasi: team?.lokasi || '',
     nama_ketua: team?.nama_ketua || '',
     telepon: team?.telepon || '',
-    target_pohon: team?.target_pohon || 10,
     anggotaText: (team?.anggota || []).join('\n'),
     catatan: team?.catatan || '',
     username: '',
@@ -95,7 +94,6 @@ function TeamFormModal({ team, onClose, onSubmit, saving }) {
       lokasi: form.lokasi.trim(),
       nama_ketua: form.nama_ketua.trim(),
       telepon: form.telepon.trim(),
-      target_pohon: Number(form.target_pohon) || 10,
       anggota,
       catatan: form.catatan.trim(),
     };
@@ -133,10 +131,6 @@ function TeamFormModal({ team, onClose, onSubmit, saving }) {
               <label className={labelCls}>No. WhatsApp</label>
               <input value={form.telepon} onChange={set('telepon')} placeholder="08xx (opsional)" inputMode="tel" className={inputCls} />
             </div>
-          </div>
-          <div>
-            <label className={labelCls}>Target pohon</label>
-            <input type="number" min={1} max={60000} required value={form.target_pohon} onChange={set('target_pohon')} className={inputCls} />
           </div>
           <div>
             <label className={labelCls}>Catatan panitia</label>
@@ -211,7 +205,7 @@ function ImportModal({ onClose, onSubmit, saving }) {
   const [drafts, setDrafts] = useState(null);
 
   const handleParse = () => {
-    setDrafts(parseTeamList(text).map((t) => ({ ...t, target_pohon: 10 })));
+    setDrafts(parseTeamList(text));
   };
 
   const updateDraft = (idx, key, value) =>
@@ -269,13 +263,13 @@ function ImportModal({ onClose, onSubmit, saving }) {
             <>
               <p className="text-sm text-gray-700">
                 Terbaca <strong>{drafts.length} kelompok</strong> dengan total <strong>{totalMembers} anggota</strong>.
-                Periksa nama, lokasi, dan target pohon sebelum mendaftarkan.
+                Periksa nama dan lokasi sebelum mendaftarkan.
               </p>
               <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
                 {drafts.map((d, idx) => (
                   <div key={idx} className="p-4 rounded-xl border border-gray-200 bg-gray-50/60 space-y-3">
                     <div className="flex items-start gap-2">
-                      <div className="grid flex-1 gap-2 sm:grid-cols-[1.4fr_1.2fr_0.6fr]">
+                      <div className="grid flex-1 gap-2 sm:grid-cols-2">
                         <div>
                           <label className={labelCls}>Nama kelompok</label>
                           <input value={d.nama_tim} onChange={(e) => updateDraft(idx, 'nama_tim', e.target.value)} className={inputCls} />
@@ -283,10 +277,6 @@ function ImportModal({ onClose, onSubmit, saving }) {
                         <div>
                           <label className={labelCls}>Lokasi</label>
                           <input value={d.lokasi} onChange={(e) => updateDraft(idx, 'lokasi', e.target.value)} className={inputCls} />
-                        </div>
-                        <div>
-                          <label className={labelCls}>Target</label>
-                          <input type="number" min={1} max={60000} value={d.target_pohon} onChange={(e) => updateDraft(idx, 'target_pohon', e.target.value)} className={inputCls} />
                         </div>
                       </div>
                       <button
@@ -325,7 +315,6 @@ function ImportModal({ onClose, onSubmit, saving }) {
                   drafts.map((d) => ({
                     nama_tim: d.nama_tim.trim(),
                     lokasi: capitalizeWords(d.lokasi || ''),
-                    target_pohon: Number(d.target_pohon) || 10,
                     anggota: d.anggota,
                   }))
                 )
@@ -486,8 +475,6 @@ function CredentialsModal({ items, onClose }) {
 // ─────────────────────────────────────────────────────────────────────────────
 function TeamCard({ team, busy, onEdit, onResetPassword, onToggleActive, onDelete }) {
   const [expanded, setExpanded] = useState(false);
-  const target = team.target_pohon || 1;
-  const pct = Math.min(100, Math.round((team.total_approved / target) * 100));
   const shownMembers = expanded ? team.anggota : team.anggota.slice(0, 6);
   const hiddenCount = team.anggota.length - shownMembers.length;
 
@@ -545,15 +532,13 @@ function TeamCard({ team, busy, onEdit, onResetPassword, onToggleActive, onDelet
 
         <div className="space-y-1">
           <div className="flex items-center justify-between text-[11px] font-semibold text-gray-600">
-            <span className="flex items-center gap-1"><Sprout className="w-3 h-3 text-emerald-600" /> Pohon terverifikasi</span>
-            <span className="text-emerald-700 font-bold">{team.total_approved}/{team.target_pohon}</span>
+            <span className="flex items-center gap-1"><Sprout className="w-3 h-3 text-emerald-600" /> Pohon terdata</span>
+            <span className="text-sm text-emerald-700 font-bold">{team.total_planted}</span>
           </div>
-          <div className="w-full bg-gray-200 h-2 rounded-full overflow-hidden">
-            <div className="bg-emerald-600 h-full rounded-full transition-all" style={{ width: `${pct}%` }} />
-          </div>
-          <div className="flex items-center justify-between text-[10px] text-gray-400">
-            <span>Menunggu verifikasi: {team.total_pending}</span>
-            <span>Total input: {team.total_planted}</span>
+          <div className="flex flex-wrap items-center gap-x-4 text-[11px] text-gray-500">
+            <span>Disetujui: {team.total_approved}</span>
+            <span>Menunggu: {team.total_pending}</span>
+            {team.total_rejected > 0 && <span>Perlu revisi: {team.total_rejected}</span>}
           </div>
         </div>
       </div>
@@ -727,7 +712,7 @@ export default function TeamManager({ token, notify, onUnauthorized, onCountChan
     anggota: teams.reduce((s, t) => s + t.anggota.length, 0),
     aktif: teams.filter((t) => t.is_active).length,
     terverifikasi: teams.reduce((s, t) => s + t.total_approved, 0),
-    target: teams.reduce((s, t) => s + (t.target_pohon || 0), 0),
+    terdata: teams.reduce((s, t) => s + t.total_planted, 0),
   }), [teams]);
 
   return (
@@ -773,13 +758,16 @@ export default function TeamManager({ token, notify, onUnauthorized, onCountChan
             ['Kelompok terdaftar', summary.kelompok, Users],
             ['Total anggota', summary.anggota, UserRound],
             ['Akun aktif', `${summary.aktif}/${summary.kelompok}`, KeyRound],
-            ['Pohon terverifikasi', `${summary.terverifikasi.toLocaleString('id-ID')} / ${summary.target.toLocaleString('id-ID')}`, Sprout],
-          ].map(([label, value, Icon]) => (
+            ['Pohon terdata', summary.terdata.toLocaleString('id-ID'), Sprout, `${summary.terverifikasi.toLocaleString('id-ID')} disetujui`],
+          ].map(([label, value, Icon, note]) => (
             <div key={label} className="rounded-xl border border-gray-200 bg-gray-50/70 p-3">
               <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-500">
                 <Icon className="w-3.5 h-3.5 text-emerald-600" /> {label}
               </div>
-              <div className="mt-1 text-xl font-black text-[#063F35]">{value}</div>
+              <div className="mt-1 text-xl font-black text-[#063F35]">
+                {value}
+                {note && <span className="ml-2 text-xs font-semibold text-gray-500">{note}</span>}
+              </div>
             </div>
           ))}
         </div>

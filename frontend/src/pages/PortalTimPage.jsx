@@ -392,13 +392,12 @@ export default function PortalTimPage({ onNavigateHome }) {
   }
 
   const countStatus = (status) => pointsList.filter((p) => p.status_verifikasi === status).length;
-  const rawStats = profileData?.stats || {
-    target_pohon: timUser.target_pohon,
+  const stats = profileData?.stats || {
     total_submitted: pointsList.length,
     total_approved: countStatus('approved'),
     total_pending: countStatus('pending'),
+    total_rejected: countStatus('rejected'),
   };
-  const stats = { ...rawStats, target_pohon: Number(rawStats.target_pohon) || 10 };
 
   const isDirty =
     JSON.stringify(formData) !== formBaseline ||

@@ -104,7 +104,6 @@ function buildCredentials(req, team, username, password) {
     `• *Link Portal :* ${portalUrl}\n` +
     `• *Username   :* *${username}*\n` +
     `• *Kata Sandi :* *${password}*\n` +
-    `• *Target     :* *${team.target_pohon} pohon*\n` +
     `━━━━━━━━━━━━━━━━━━━━\n\n` +
     `📲 *Cara mencatat pohon di lapangan:*\n` +
     `1. Buka link portal di atas lewat browser HP.\n` +
