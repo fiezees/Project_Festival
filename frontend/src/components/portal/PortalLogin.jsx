@@ -1,11 +1,15 @@
 import React, { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { FOTO } from '../../data/fotoSementara';
+import PanduanLokasi from './PanduanLokasi';
+import { infoPerangkat } from './perangkat';
 
 const photo = FOTO.sungaiGamaran;
 
 export default function PortalLogin({ form, onChange, onSubmit, loading, error, tertahan, onNavigateHome }) {
   const [showPassword, setShowPassword] = useState(false);
+  // Browser lama sudah diberi spanduk oleh public/perangkat.js di seluruh situs.
+  const [inApp] = useState(() => Boolean(infoPerangkat()?.inApp));
 
   return (
     <div className="pt-root pt-login">
@@ -28,6 +32,12 @@ export default function PortalLogin({ form, onChange, onSubmit, loading, error, 
           <p className="pt-lead">
             Catat titik koordinat dan foto pohon yang ditanam kelompok Anda di Festival Tanam Hulu 2026.
           </p>
+
+          {inApp && (
+            <div className="pt-login__hp">
+              <PanduanLokasi kode="in-app" peran="status" />
+            </div>
+          )}
 
           {tertahan.length > 0 && (
             <div className="pt-note pt-login__tertahan">
@@ -82,6 +92,10 @@ export default function PortalLogin({ form, onChange, onSubmit, loading, error, 
 
           <p className="pt-login__help">
             Akun dibuat panitia untuk setiap kelompok terdaftar. Hubungi panitia bila belum punya akun atau lupa kata sandi.
+          </p>
+          <p className="pt-login__help pt-login__cek">
+            Sebelum turun ke lapangan, pastikan HP Anda bisa membaca lokasi.{' '}
+            <a className="pt-textbtn" href="/cek-hp.html">Cek HP sekarang</a>
           </p>
         </div>
       </main>

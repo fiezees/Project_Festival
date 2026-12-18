@@ -2,6 +2,8 @@ import React from 'react';
 import { Camera, Images, LocateFixed, X } from 'lucide-react';
 import PortalDialog from './PortalDialog';
 import useGps from './useGps';
+import PanduanLokasi from './PanduanLokasi';
+import { infoPerangkat } from './perangkat';
 import { LOKASI_OPTIONS, jenisTanaman, pointLabel } from './portalUtils';
 
 function PhotoField({ kind, title, note, preview, stats, optimizing, onFile, onClear }) {
@@ -88,21 +90,24 @@ function GpsReader({ gps, akurasi }) {
       </div>
     );
   }
+  if (gps.masalah) {
+    return <PanduanLokasi kode={gps.masalah} onCobaLagi={gps.mulai} />;
+  }
+  const inApp = akurasi == null && infoPerangkat()?.inApp;
   return (
     <>
+      {inApp && <PanduanLokasi kode="in-app" peran="status" />}
       <button type="button" className="pt-btn pt-btn--wide" onClick={gps.mulai}>
         <LocateFixed aria-hidden="true" />
         {akurasi == null ? 'Ambil lokasi saya' : 'Ukur ulang lokasi'}
       </button>
-      {gps.pesan && <p className="pt-error" role="alert">{gps.pesan}</p>}
       {akurasi != null && (
         <p className="pt-hint">
           Akurasi GPS ±{akurasi} m{gps.jumlah > 1 && `, rata-rata dari ${gps.jumlah} bacaan`}.
-          {akurasi > 100
-            ? ' Sangat longgar. Pastikan izin lokasi browser memakai lokasi akurat (di iPhone: Lokasi Akurat menyala).'
-            : akurasi > 10 && ' Masih longgar. Tunggu sebentar di samping pohon, lalu ukur ulang.'}
+          {akurasi > 10 && akurasi <= 100 && ' Masih longgar. Tunggu sebentar di samping pohon, lalu ukur ulang.'}
         </p>
       )}
+      {akurasi > 100 && <PanduanLokasi kode="kasar" akurasi={akurasi} peran="status" />}
     </>
   );
 }

@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cek HP · Portal Tim Festival Tanam Hulu</title>
+  <meta name="description" content="Periksa apakah HP Anda bisa membaca lokasi untuk mencatat titik tanam di Portal Tim Festival Tanam Hulu." />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#063F35" />
+  <link rel="icon" type="image/png" href="/logo-festival.png?v=4" />
+  <!--
+    Halaman ini sengaja berdiri sendiri: tanpa React, tanpa proses build, JavaScript lama (ES5).
+    Tujuannya tetap terbuka di HP yang browsernya terlalu lama untuk situs utama.
+  -->
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      background: #F7F5EF;
+      color: #063F35;
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    a { color: inherit; }
+    .kepala { display: flex; align-items: center; gap: 10px; padding: 14px 20px; background: #063F35; color: #F7F5EF; font-size: 14px; font-weight: 600; }
+    .kepala img { width: 32px; height: 32px; }
+    .kepala a { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    main { max-width: 560px; margin: 0 auto; padding: 28px 20px 48px; }
+    h1 { font-size: 28px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; }
+    .lead { margin-top: 10px; color: #52615B; }
+
+    .cek { list-style: none; margin-top: 24px; border-top: 1px solid rgba(6, 63, 53, 0.2); }
+    .cek > li { display: flex; gap: 14px; padding: 16px 0; border-bottom: 1px solid rgba(6, 63, 53, 0.2); }
+    .cek .isi { flex: 1; min-width: 0; }
+    .cek strong { display: block; font-size: 16px; }
+    .ket { font-size: 14px; color: #52615B; overflow-wrap: break-word; }
+    .tanda {
+      flex: none; width: 92px; height: 26px; line-height: 26px; text-align: center;
+      font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+      background: #EAE6DA; color: #52615B;
+    }
+    .tanda.ok { background: #1F6B55; color: #fff; }
+    .tanda.warn { background: #F4B91F; color: #063F35; }
+    .tanda.gagal { background: #A2341F; color: #fff; }
+    .tanda.baca { background: #063F35; color: #F7F5EF; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 16px;
+      border: 1px solid #063F35; background: transparent; color: #063F35;
+      font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer;
+      -webkit-appearance: none; border-radius: 0;
+    }
+    .btn--solid { background: #063F35; color: #F7F5EF; }
+    .btn--lebar { width: 100%; margin-top: 24px; }
+    .btn[disabled] { opacity: 0.6; cursor: default; }
+
+    .panduan { margin-top: 12px; padding: 12px 14px; border-left: 3px solid #F4B91F; background: #FAF2DC; font-size: 14px; }
+    .panduan > b { display: block; font-size: 15px; }
+    .panduan > p { margin-top: 4px; }
+    .panduan ol { margin: 8px 0 0 20px; }
+    .panduan li { margin-top: 4px; }
+    .aksi { margin-top: 12px; }
+    .aksi .btn { margin: 0 8px 8px 0; }
+
+    .hasil { margin-top: 24px; padding: 18px 18px 16px; border-left: 4px solid #1F6B55; background: #fff; }
+    .hasil.warn { border-left-color: #F4B91F; }
+    .hasil.gagal { border-left-color: #A2341F; }
+    .hasil h2 { font-size: 22px; line-height: 1.2; }
+    .hasil p { margin-top: 6px; }
+    .hasil .kecil { margin-top: 12px; font-size: 13px; color: #52615B; }
+    .kaki { margin-top: 28px; font-size: 14px; color: #52615B; }
+    .kaki a { font-weight: 600; color: #063F35; }
+    [hidden] { display: none !important; }
+  </style>
+  <script src="/perangkat.js?v=1"></script>
+</head>
+<body>
+  <header class="kepala">
+    <a href="/portal-tim"><img src="/logo-festival.png" alt="" /> Festival Tanam Hulu 2026 · Portal Tim</a>
+  </header>
+
+  <main>
+    <h1>Cek HP untuk Portal Tim</h1>
+    <p class="lead">Periksa apakah HP ini bisa mencatat titik tanam. Lakukan di luar ruangan, sekitar 30 detik.</p>
+
+    <ol class="cek">
+      <li id="cek-browser"><span class="tanda">…</span><div class="isi"><strong>Browser</strong><p class="ket"></p></div></li>
+      <li id="cek-izin"><span class="tanda">…</span><div class="isi"><strong>Izin lokasi</strong><p class="ket">Menunggu cek dimulai.</p></div></li>
+      <li id="cek-gps"><span class="tanda">…</span><div class="isi"><strong>Lokasi / GPS</strong><p class="ket">Menunggu cek dimulai.</p></div></li>
+      <li id="cek-akurasi"><span class="tanda">…</span><div class="isi"><strong>Ketelitian</strong><p class="ket">Menunggu cek dimulai.</p></div></li>
+    </ol>
+
+    <button type="button" id="mulai" class="btn btn--solid btn--lebar">Mulai cek lokasi</button>
+
+    <section id="hasil" class="hasil" hidden aria-live="polite">
+      <h2></h2>
+      <p class="alasan"></p>
+      <p class="kecil">Bila perlu bantuan, screenshot layar ini dan kirim ke grup panitia.</p>
+      <p class="kecil" id="info-hp"></p>
+    </section>
+
+    <noscript><p class="panduan">JavaScript di browser ini mati. Nyalakan JavaScript atau buka halaman ini di Chrome.</p></noscript>
+
+    <p class="kaki"><a href="/portal-tim">Buka Portal Tim</a> · <a href="/festival-tanam-hulu">Beranda Festival</a></p>
+  </main>
+
+  <script>
+  (function () {
+    'use strict';
+    var P = window.FTHPerangkat;
+    var tombolMulai = document.getElementById('mulai');
+    var kotakHasil = document.getElementById('hasil');
+
+    if (!P) {
+      tombolMulai.disabled = true;
+      document.querySelector('#cek-browser .ket').textContent =
+        'Halaman belum termuat lengkap. Sambungkan internet, lalu muat ulang halaman ini.';
+      return;
+    }
+
+    var info = P.kenali();
+    var model = '';
+    var sistem = info.sistem;
+    var LABEL = { ok: 'OK', warn: 'Kurang', gagal: 'Gagal', baca: 'Membaca', tunggu: '…' };
+    var status = {};
+
+    function baris(id) { return document.getElementById('cek-' + id); }
+
+    function atur(id, keadaan, ket, kodePanduan, opsi) {
+      var li = baris(id);
+      var tanda = li.querySelector('.tanda');
+      tanda.className = 'tanda ' + (keadaan === 'tunggu' ? '' : keadaan);
+      tanda.textContent = LABEL[keadaan];
+      li.querySelector('.ket').textContent = ket;
+      var lama = li.querySelector('.panduan');
+      if (lama) lama.parentNode.removeChild(lama);
+      if (kodePanduan) li.querySelector('.isi').appendChild(buatPanduan(kodePanduan, opsi));
+      status[id] = { keadaan: keadaan, kode: kodePanduan };
+    }
+
+    function buatPanduan(kode, opsi) {
+      var p = P.panduan(kode, { akurasi: opsi && opsi.akurasi, ulang: 'Cek ulang' });
+      var el = document.createElement('div');
+      el.className = 'panduan';
+      var judul = document.createElement('b');
+      judul.textContent = p.judul;
+      el.appendChild(judul);
+      if (p.isi) {
+        var isi = document.createElement('p');
+        isi.textContent = p.isi;
+        el.appendChild(isi);
+      }
+      if (p.langkah.length) {
+        var ol = document.createElement('ol');
+        for (var i = 0; i < p.langkah.length; i++) {
+          var li = document.createElement('li');
+          li.textContent = p.langkah[i];
+          ol.appendChild(li);
+        }
+        el.appendChild(ol);
+      }
+      if (p.tombol.length) {
+        var aksi = document.createElement('div');
+        aksi.className = 'aksi';
+        for (var j = 0; j < p.tombol.length; j++) aksi.appendChild(buatTombol(p.tombol[j]));
+        el.appendChild(aksi);
+      }
+      return el;
+    }
+
+    function buatTombol(t) {
+      if (t.href) {
+        var a = document.createElement('a');
+        a.className = 'btn btn--solid';
+        a.href = t.href;
+        a.textContent = t.label;
+        return a;
+      }
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn';
+      b.textContent = t.label;
+      b.onclick = function () {
+        P.salin(t.salin, function (berhasil) {
+          b.textContent = berhasil ? 'Link tersalin' : 'Salin dari kolom alamat di atas';
+        });
+      };
+      return b;
+    }
+
+    // ── 1. Browser: bisa dinilai langsung ────────────────────────────────
+    function cekBrowser() {
+      var ket = info.nama + ' · ' + info.sistem;
+      if (info.inApp) atur('browser', 'gagal', ket, 'in-app');
+      else if (info.lama) atur('browser', 'gagal', ket, 'lama');
+      else if (!info.geolokasi) atur('browser', 'gagal', ket, 'tidak-didukung');
+      else atur('browser', 'ok', ket);
+    }
+
+    function cekIzinAwal() {
+      if (!navigator.permissions || !navigator.permissions.query) return;
+      navigator.permissions.query({ name: 'geolocation' }).then(function (s) {
+        if (status.izin && status.izin.keadaan !== 'tunggu') return;
+        if (s.state === 'denied') atur('izin', 'gagal', 'Diblokir untuk situs ini.', 'izin-situs');
+        else if (s.state === 'granted') atur('izin', 'tunggu', 'Sudah diizinkan. Tekan Mulai cek lokasi.');
+        else atur('izin', 'tunggu', 'HP akan meminta izin saat cek dimulai. Pilih Izinkan.');
+      }, function () {});
+    }
+
+    // Tipe HP untuk laporan (hanya Chrome yang memberi tahu).
+    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+      navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then(function (d) {
+        if (d.model) model = 'HP ' + d.model;
+        if (info.android && d.platformVersion) sistem = 'Android ' + d.platformVersion.split('.')[0];
+      }, function () {});
+    }
+
+    // ── 2–4. Lokasi ──────────────────────────────────────────────────────
+    var TARGET_M = 5;
+    var MIN_DETIK = 10;
+    var LAMA_DETIK = 45;
+    var BATAS_DETIK = 180;
+    var baca = null;
+
+    function selesaiBaca() {
+      if (!baca) return null;
+      navigator.geolocation.clearWatch(baca.watch);
+      clearInterval(baca.jam);
+      var b = baca;
+      baca = null;
+      tombolMulai.disabled = false;
+      tombolMulai.textContent = 'Cek ulang';
+      return b;
+    }
+
+    function nilaiAkurasi(b) {
+      var m = Math.max(1, Math.round(b.terbaik));
+      var ket = '±' + m + ' m, terbaik dari ' + b.jumlah + ' bacaan.';
+      if (m <= 10) atur('akurasi', 'ok', ket + ' Cukup untuk mencatat titik.');
+      else if (m <= 30) atur('akurasi', 'warn', ket + ' Masih longgar. Coba di tempat yang lebih terbuka.');
+      else atur('akurasi', m > 100 ? 'gagal' : 'warn', ket, 'kasar', { akurasi: m });
+      tampilkanHasil(m);
+    }
+
+    function gagalLokasi(err) {
+      var b = selesaiBaca();
+      if (!b) return;
+      if (err.code === 3) {
+        atur('izin', 'ok', 'Diizinkan.');
+        atur('gps', 'gagal', 'Tidak ada bacaan setelah ' + BATAS_DETIK / 60 + ' menit.', 'tanpa-satelit');
+        atur('akurasi', 'tunggu', 'Tidak bisa dinilai.');
+        tampilkanHasil();
+        return;
+      }
+      if (err.code === 2) {
+        atur('izin', 'ok', 'Diizinkan.');
+        atur('gps', 'gagal', 'HP tidak memberi lokasi.', 'lokasi-mati');
+        atur('akurasi', 'tunggu', 'Tidak bisa dinilai.');
+        tampilkanHasil();
+        return;
+      }
+      // Ditolak: izin situs diblokir, atau Lokasi HP / izin aplikasi browser mati.
+      function lanjut(keadaanIzin) {
+        if (keadaanIzin === 'denied') {
+          atur('izin', 'gagal', 'Diblokir untuk situs ini.', 'izin-situs');
+          atur('gps', 'tunggu', 'Belum bisa dicek.');
+        } else if (info.inApp) {
+          atur('izin', 'gagal', 'Ditolak oleh aplikasi tempat halaman ini terbuka.', 'in-app');
+          atur('gps', 'tunggu', 'Belum bisa dicek.');
+        } else {
+          atur('izin', keadaanIzin === 'granted' ? 'ok' : 'tunggu', keadaanIzin === 'granted' ? 'Diizinkan untuk situs ini.' : 'Belum bisa dipastikan.');
+          atur('gps', 'gagal', 'HP tidak memberi lokasi.', 'lokasi-mati');
+        }
+        atur('akurasi', 'tunggu', 'Tidak bisa dinilai.');
+        tampilkanHasil();
+      }
+      if (navigator.permissions && navigator.permissions.query) {
+        navigator.permissions.query({ name: 'geolocation' }).then(function (s) { lanjut(s.state); }, function () { lanjut(null); });
+      } else {
+        lanjut(null);
+      }
+    }
+
+    function mulai() {
+      selesaiBaca();
+      kotakHasil.hidden = true;
+      if (!info.geolokasi) {
+        atur('izin', 'gagal', 'Browser ini tidak bisa membaca lokasi.', 'tidak-didukung');
+        tampilkanHasil();
+        return;
+      }
+      atur('izin', 'baca', 'Bila HP bertanya, pilih Izinkan.');
+      atur('gps', 'baca', 'Mencari satelit…');
+      atur('akurasi', 'tunggu', 'Menunggu bacaan pertama.');
+      tombolMulai.disabled = true;
+      tombolMulai.textContent = 'Membaca lokasi…';
+
+      var b = { mulai: Date.now(), terbaik: Infinity, jumlah: 0, watch: null, jam: null };
+      baca = b;
+
+      b.jam = setInterval(function () {
+        if (baca !== b) return;
+        var detik = Math.round((Date.now() - b.mulai) / 1000);
+        if (b.jumlah === 0) {
+          atur('gps', 'baca', 'Mencari satelit… ' + detik + ' detik. Tanpa sinyal internet bisa sampai 3 menit.');
+          if (detik >= BATAS_DETIK) gagalLokasi({ code: 3 });
+          return;
+        }
+        var cukup = (detik >= MIN_DETIK && b.terbaik <= TARGET_M) || detik >= LAMA_DETIK;
+        if (cukup) {
+          selesaiBaca();
+          atur('gps', 'ok', 'Lokasi terbaca dari HP.');
+          nilaiAkurasi(b);
+        } else {
+          atur('akurasi', 'baca', '±' + Math.max(1, Math.round(b.terbaik)) + ' m sejauh ini. Tetap diam, ' +
+            (LAMA_DETIK - detik) + ' detik lagi.');
+        }
+      }, 1000);
+
+      b.watch = navigator.geolocation.watchPosition(function (pos) {
+        if (baca !== b) return;
+        b.jumlah++;
+        if (pos.coords.accuracy < b.terbaik) b.terbaik = pos.coords.accuracy;
+        if (b.jumlah === 1) {
+          atur('izin', 'ok', 'Diizinkan.');
+          atur('gps', 'baca', 'Lokasi terbaca. Mengukur ketelitian…');
+        }
+      }, function (err) {
+        if (baca !== b) return;
+        if (err.code === 2 && b.jumlah > 0) return; // gangguan sesaat
+        gagalLokasi(err);
+      }, { enableHighAccuracy: true, maximumAge: 0, timeout: BATAS_DETIK * 1000 });
+    }
+
+    function tampilkanHasil(meter) {
+      var urutan = ['browser', 'izin', 'gps', 'akurasi'];
+      var gagal = null;
+      var kurang = null;
+      for (var i = 0; i < urutan.length; i++) {
+        var s = status[urutan[i]];
+        if (!s) continue;
+        if (s.keadaan === 'gagal' && !gagal) gagal = s;
+        if (s.keadaan === 'warn' && !kurang) kurang = s;
+      }
+      var judul, alasan, kelas;
+      if (gagal) {
+        kelas = 'gagal';
+        judul = 'HP ini belum bisa dipakai';
+        alasan = gagal.kode ? 'Sebab: ' + P.panduan(gagal.kode, { akurasi: meter }).judul + '. Ikuti langkah di atas, lalu tekan Cek ulang.' : '';
+      } else if (kurang) {
+        kelas = 'warn';
+        judul = 'Bisa dipakai, tapi kurang teliti';
+        alasan = 'Akurasi terbaik ±' + meter + ' m. Ulangi cek di tempat terbuka. Bila tetap di atas ±10 m, catat titik dengan HP lain atau Garmin.';
+      } else {
+        kelas = '';
+        judul = 'HP siap dipakai';
+        alasan = 'Akurasi terbaik ±' + meter + ' m. Di lapangan, tunggu sampai portal selesai merata-rata bacaan sebelum menyimpan titik.';
+      }
+      kotakHasil.className = 'hasil ' + kelas;
+      kotakHasil.querySelector('h2').textContent = judul;
+      kotakHasil.querySelector('.alasan').textContent = alasan;
+      var waktu = new Date();
+      var dua = function (n) { return (n < 10 ? '0' : '') + n; };
+      document.getElementById('info-hp').textContent = 'Diperiksa: ' + info.nama + ' · ' + sistem +
+        (model ? ' · ' + model : '') + ' · ' + dua(waktu.getDate()) + '/' + dua(waktu.getMonth() + 1) + '/' +
+        waktu.getFullYear() + ' ' + dua(waktu.getHours()) + '.' + dua(waktu.getMinutes());
+      kotakHasil.hidden = false;
+    }
+
+    cekBrowser();
+    cekIzinAwal();
+    tombolMulai.onclick = mulai;
+  })();
+  </script>
+</body>
+</html>

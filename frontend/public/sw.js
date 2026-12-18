@@ -3,11 +3,13 @@
 const CACHE_NAME = 'festival-tanam-hulu-v6';
 const CACHE_FONT = 'festival-tanam-hulu-font-v1';
 const HALAMAN = '/index.html';
+// Halaman Cek HP berdiri sendiri (bukan bagian aplikasi React), jadi disimpan terpisah.
+const HALAMAN_CEK = '/cek-hp.html';
 const BATAS_TUNGGU_HALAMAN_MS = 4000;
 
 const BERKAS_IKON = ['/manifest.json', '/favicon.svg?v=3', '/logo-festival.png?v=4'];
 // Gambar yang dipakai Portal Tim, di luar JS dan CSS.
-const BERKAS_PORTAL = ['/logo-festival.png', '/foto/sungai-hutan-gamaran.jpg'];
+const BERKAS_PORTAL = ['/logo-festival.png', '/foto/sungai-hutan-gamaran.jpg', '/perangkat.js?v=1'];
 
 const COCOK = { ignoreVary: true };
 const jeda = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -38,6 +40,14 @@ async function simpanHalaman(res) {
     const { pathname } = new URL(req.url);
     if (/^\/assets\/.+\.(js|css)$/.test(pathname) && !aset.includes(pathname)) await cache.delete(req);
   }
+}
+
+async function simpanHalamanCek() {
+  const res = await fetch(HALAMAN_CEK, { cache: 'no-cache' });
+  const html = (res.headers.get('content-type') || '').includes('text/html');
+  if (!res.ok || !html) return;
+  const cache = await caches.open(CACHE_NAME);
+  await cache.put(HALAMAN_CEK, res);
 }
 
 async function perbaruiHalaman() {
@@ -82,7 +92,8 @@ self.addEventListener('install', (event) => {
     (async () => {
       await perbaruiHalaman();
       const cache = await caches.open(CACHE_NAME);
-      await Promise.allSettled(BERKAS_IKON.map((url) => simpanBerkas(cache, url)));
+      await Promise.allSettled([...BERKAS_IKON, ...BERKAS_PORTAL].map((url) => simpanBerkas(cache, url)));
+      await simpanHalamanCek().catch(() => {});
       await self.skipWaiting();
     })()
   );
@@ -112,6 +123,7 @@ self.addEventListener('message', (event) => {
         // Tanpa sinyal: jawab menurut apa yang sudah tersimpan.
       }
       port?.postMessage({ siap: await portalSiap() });
+      await simpanHalamanCek().catch(() => {});
       await simpanFont().catch(() => {});
     })()
   );
@@ -129,6 +141,26 @@ async function jawabHalaman(jaringan) {
     return (await cadangan()) || res || (await jaringan);
   } catch (err) {
     const tersimpan = await cadangan();
+    if (tersimpan) return tersimpan;
+    throw err;
+  }
+}
+
+/** Halaman Cek HP: jaringan dulu, salinan tersimpan bila sinyal putus atau terlalu lemah. */
+async function jawabHalamanCek(jaringan) {
+  const simpan = jaringan.then(async (res) => {
+    if (res.status === 200 && (res.headers.get('content-type') || '').includes('text/html')) {
+      const cache = await caches.open(CACHE_NAME);
+      await cache.put(HALAMAN_CEK, res.clone());
+    }
+    return res;
+  });
+  try {
+    const res = await Promise.race([simpan, jeda(BATAS_TUNGGU_HALAMAN_MS)]);
+    if (res && res.ok) return res;
+    return (await caches.match(HALAMAN_CEK)) || res || (await simpan);
+  } catch (err) {
+    const tersimpan = await caches.match(HALAMAN_CEK);
     if (tersimpan) return tersimpan;
     throw err;
   }
@@ -168,6 +200,11 @@ self.addEventListener('fetch', (event) => {
 
   // API, foto unggahan, dan peta diurus langsung oleh browser.
   if (url.origin !== self.location.origin || /^\/(api|uploads)\//.test(url.pathname)) return;
+
+  if (request.mode === 'navigate' && url.pathname === HALAMAN_CEK) {
+    event.respondWith(jawabHalamanCek(fetch(request)));
+    return;
+  }
 
   if (request.mode === 'navigate') {
     const jaringan = fetch(request);

@@ -78,6 +78,11 @@
     }
     </script>
 
+    <!-- Halaman Cek HP berdiri sendiri supaya tetap terbuka di browser lama. -->
+    <script>if (/^\/cek-hp\/?$/i.test(location.pathname)) location.replace('/cek-hp.html');</script>
+    <!-- Deteksi HP dan browser: harus jalan sebelum aplikasi, dan juga di browser yang terlalu lama untuknya. -->
+    <script src="/perangkat.js?v=1" defer></script>
+
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

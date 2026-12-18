@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BATAS_SAMPEL, rataRataBacaan } from './gpsRata';
+import { infoPerangkat, statusIzinLokasi } from './perangkat';
 
 /** Akurasi yang dikejar. Di bawah ini HP biasa jarang bisa lebih baik lagi. */
 const TARGET_M = 5;
@@ -25,7 +26,8 @@ export default function useGps(onTitik) {
   const [jumlah, setJumlah] = useState(0);
   const [detik, setDetik] = useState(0);
   const [sisaRata, setSisaRata] = useState(null); // detik tersisa untuk merata-rata
-  const [pesan, setPesan] = useState('');
+  // Kode masalah untuk PanduanLokasi: tidak-didukung | in-app | izin-situs | lokasi-mati | tanpa-satelit.
+  const [masalah, setMasalah] = useState(null);
   const aktif = useRef(null);
   const panggil = useRef(onTitik);
   useEffect(() => { panggil.current = onTitik; });
@@ -41,12 +43,12 @@ export default function useGps(onTitik) {
 
   const mulai = useCallback(() => {
     berhenti();
-    setPesan('');
+    setMasalah(null);
     setDetik(0);
     setAkurasi(null);
     setJumlah(0);
     if (!navigator.geolocation) {
-      setPesan('Perangkat ini tidak mendukung GPS. Isi latitude dan longitude secara manual.');
+      setMasalah('tidak-didukung');
       return;
     }
 
@@ -65,9 +67,7 @@ export default function useGps(onTitik) {
       } else if (bacaan.sampel.length > 0 && kini - bacaan.membaikPada > TANPA_PERBAIKAN_MS) {
         berhenti();
       } else if (kini - mulaiPada > BATAS_MS) {
-        if (bacaan.sampel.length === 0) {
-          setPesan('GPS belum menangkap satelit. Pindah ke tempat yang lebih terbuka, lalu coba lagi.');
-        }
+        if (bacaan.sampel.length === 0) setMasalah('tanpa-satelit');
         berhenti();
       }
     }, 1000);
@@ -92,11 +92,27 @@ export default function useGps(onTitik) {
           akurasi: bulat(rata.terbaik),
         });
       },
-      (err) => {
-        // Satelit belum tertangkap: biarkan terus mencoba sampai batas waktu.
-        if (aktif.current !== bacaan || err.code !== err.PERMISSION_DENIED) return;
-        setPesan('Izin lokasi ditolak. Aktifkan izin lokasi untuk situs ini di pengaturan browser, lalu coba lagi.');
+      async (err) => {
+        if (aktif.current !== bacaan) return;
+        if (err.code === err.TIMEOUT) {
+          // Satelit belum tertangkap sampai batas waktu.
+          if (bacaan.sampel.length === 0) setMasalah('tanpa-satelit');
+          berhenti();
+          return;
+        }
+        // Gangguan sesaat setelah bacaan pertama: biarkan terus membaca.
+        if (err.code === err.POSITION_UNAVAILABLE && bacaan.sampel.length > 0) return;
         berhenti();
+        if (err.code === err.POSITION_UNAVAILABLE) {
+          setMasalah('lokasi-mati');
+          return;
+        }
+        // Ditolak: bisa karena izin situs diblokir, atau karena Lokasi HP / izin aplikasi browser mati.
+        if (infoPerangkat()?.inApp) {
+          setMasalah('in-app');
+          return;
+        }
+        setMasalah((await statusIzinLokasi()) === 'denied' ? 'izin-situs' : 'lokasi-mati');
       },
       { enableHighAccuracy: true, maximumAge: 0, timeout: BATAS_MS }
     );
@@ -104,5 +120,5 @@ export default function useGps(onTitik) {
 
   useEffect(() => berhenti, [berhenti]);
 
-  return { membaca, akurasi, jumlah, detik, sisaRata, pesan, mulai, berhenti };
+  return { membaca, akurasi, jumlah, detik, sisaRata, masalah, mulai, berhenti };
 }
