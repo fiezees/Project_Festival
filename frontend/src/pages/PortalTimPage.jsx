@@ -11,7 +11,9 @@ import {
   semuaTitik, ambilTitik, simpanCuplikan, ambilCuplikan,
   buatUuid, fotoKeSimpanan, mintaPenyimpananTetap
 } from '../utils/simpananTitik';
-import { LOKASI_OPTIONS, POHON_OPTIONS, formatPointCode, jenisTanaman, statusOf } from '../components/portal/portalUtils';
+import {
+  KODE_POHON_SAH, LOKASI_OPTIONS, POHON_OPTIONS, jenisTanaman, kunciCari, normalKodePohon, pointLabel, statusOf,
+} from '../components/portal/portalUtils';
 import useAntreanTitik, { keFormData } from '../components/portal/useAntreanTitik';
 import useSiapOffline from '../components/portal/useSiapOffline';
 import SyncBar from '../components/portal/SyncBar';
@@ -25,6 +27,8 @@ import PhotoViewer from '../components/portal/PhotoViewer';
 import '../components/portal/portal.css';
 
 const ISIAN_AWAL = {
+  // ID pohon tidak pernah diisi ulang dari titik sebelumnya: setiap pohon punya kartu sendiri.
+  kode_pohon: '',
   lokasi_id: LOKASI_OPTIONS[0].id,
   lokasi_nama: LOKASI_OPTIONS[0].nama,
   jenis_pohon: POHON_OPTIONS[0],
@@ -164,9 +168,12 @@ export default function PortalTimPage({ onNavigateHome }) {
     jamNotice.current = setTimeout(() => setActionNotice(''), 6000);
   }, []);
 
-  const loadTeamData = useCallback(async () => {
-    setLoadingPoints(true);
-    setLoadError('');
+  // diam: penyegaran latar (saat aplikasi dibuka lagi), tanpa animasi muat dan tanpa pesan galat.
+  const loadTeamData = useCallback(async ({ diam = false } = {}) => {
+    if (!diam) {
+      setLoadingPoints(true);
+      setLoadError('');
+    }
     const masihSesiIni = () => sesiAktif.current === timToken;
     try {
       const [profRes, pointsRes] = await Promise.all([
@@ -179,15 +186,18 @@ export default function PortalTimPage({ onNavigateHome }) {
       setPointsList(titik);
       setDataPada(null);
       setSesiBerakhir(false);
+      // Perpanjang masa login di perangkat ini. Disimpan untuk pembukaan berikutnya; token yang
+      // sedang dipakai tetap berlaku, jadi state tidak perlu diganti.
+      if (profRes.token_baru) localStorage.setItem('fth_tim_token', profRes.token_baru);
       simpanCuplikan(timId, { profil: profRes, titik }).catch((err) => console.warn('Cuplikan tidak tersimpan:', err));
     } catch (err) {
       if (!masihSesiIni()) return;
       console.error('Error loading team data:', err);
       // Jangan keluarkan tim secara paksa: di lapangan mereka tetap harus bisa mencatat.
       if (err.status === 401 || err.status === 403) setSesiBerakhir(true);
-      else if (navigator.onLine) setLoadError('Data tim belum bisa dimuat. Periksa koneksi internet, lalu coba lagi.');
+      else if (!diam && navigator.onLine) setLoadError('Data tim belum bisa dimuat. Periksa koneksi internet, lalu coba lagi.');
     } finally {
-      if (masihSesiIni()) setLoadingPoints(false);
+      if (masihSesiIni() && !diam) setLoadingPoints(false);
     }
   }, [timToken, timId]);
 
@@ -229,6 +239,27 @@ export default function PortalTimPage({ onNavigateHome }) {
       .finally(() => { if (!batal) loadTeamData(); });
     return () => { batal = true; };
   }, [timToken, timId, loadTeamData]);
+
+  // Aplikasi dibuka lagi (pindah dari aplikasi lain / layar dinyalakan): ambil data terbaru,
+  // termasuk titik yang ditambah atau diubah dari perangkat lain dengan akun yang sama.
+  useEffect(() => {
+    if (!timToken) return undefined;
+    let terakhir = Date.now();
+    const segarkan = () => {
+      if (document.visibilityState !== 'visible' || !navigator.onLine) return;
+      if (Date.now() - terakhir < 15000) return;
+      terakhir = Date.now();
+      loadTeamData({ diam: true });
+    };
+    document.addEventListener('visibilitychange', segarkan);
+    window.addEventListener('focus', segarkan);
+    const jam = setInterval(segarkan, 60000);
+    return () => {
+      document.removeEventListener('visibilitychange', segarkan);
+      window.removeEventListener('focus', segarkan);
+      clearInterval(jam);
+    };
+  }, [timToken, loadTeamData]);
 
   // Sinyal kembali: segarkan data server
   const onlineSebelumnya = useRef(antrean.online);
@@ -372,6 +403,7 @@ export default function PortalTimPage({ onNavigateHome }) {
     setDetailId(null);
     setEditingPoint(pt);
     const initial = {
+      kode_pohon: pt.kode_pohon || '',
       latitude: pt.latitude != null ? String(pt.latitude) : '',
       longitude: pt.longitude != null ? String(pt.longitude) : '',
       lokasi_id: pt.lokasi_id || ISIAN_AWAL.lokasi_id,
@@ -458,6 +490,23 @@ export default function PortalTimPage({ onNavigateHome }) {
     e.preventDefault();
     setFormError('');
 
+    const kodePohon = normalKodePohon(formData.kode_pohon);
+    if (!kodePohon) {
+      setFormError('ID pohon wajib diisi. Salin ID dari kartu laminasi yang dipasang di pohon ini.');
+      return;
+    }
+    if (!KODE_POHON_SAH.test(kodePohon) || kodePohon.length > 40) {
+      setFormError('ID pohon hanya boleh berisi huruf, angka, tanda hubung (-), titik, atau garis miring.');
+      return;
+    }
+    const kembar = semuaPoin.find(
+      (p) => p.id !== editingPoint?.id && kunciCari(p.kode_pohon) === kunciCari(kodePohon)
+    );
+    if (kembar) {
+      setFormError(`ID pohon ${kembar.kode_pohon} sudah dipakai titik lain di daftar Anda. Periksa lagi kartu laminasinya.`);
+      return;
+    }
+
     if (!formData.latitude || !formData.longitude) {
       setFormError('Koordinat GPS wajib diisi. Tekan “Ambil lokasi saya” atau isi manual.');
       return;
@@ -491,6 +540,7 @@ export default function PortalTimPage({ onNavigateHome }) {
 
     const data = {
       ...formData,
+      kode_pohon: kodePohon,
       latitude,
       longitude,
       umur_tanam_bulan: formData.umur_tanam_bulan === '' ? ISIAN_AWAL.umur_tanam_bulan : formData.umur_tanam_bulan,
@@ -512,7 +562,7 @@ export default function PortalTimPage({ onNavigateHome }) {
         else if (clearExistingAfter) formPayload.append('clear_foto_after', 'true');
 
         await updateTimPlantingPoint(timToken, editingPoint.id, formPayload);
-        beriTahu(`Titik ${formatPointCode(editingPoint.id)} diperbarui dan langsung tampil di peta.`);
+        beriTahu(`Titik ${kodePohon} diperbarui dan langsung tampil di peta.`);
         loadTeamData();
       }
       setIsModalOpen(false);
@@ -538,7 +588,7 @@ export default function PortalTimPage({ onNavigateHome }) {
       throw new Error(pesanGagal(err, 'Coba lagi.'));
     }
     setDetailId(null);
-    beriTahu(`Titik ${formatPointCode(point.id)} dihapus.`);
+    beriTahu(`Titik ${pointLabel(point)} dihapus.`);
     loadTeamData();
   };
 

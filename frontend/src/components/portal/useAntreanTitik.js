@@ -4,7 +4,8 @@ import { semuaTitik, ambilTitik, simpanTitik, hapusTitik, simpananKeFile } from 
 
 const JEDA_COBA_LAGI_MS = 30000;
 // Isian atau fotonya yang salah; mengirim ulang tanpa diperbaiki tidak akan berhasil.
-const DITOLAK = new Set([400, 413, 415, 422]);
+// 409: ID pohon sudah dipakai titik lain.
+const DITOLAK = new Set([400, 409, 413, 415, 422]);
 
 /** Catatan yang tersimpan → FormData untuk server. */
 export function keFormData(titik, { untukUbah = false } = {}) {

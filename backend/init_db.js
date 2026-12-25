@@ -246,8 +246,10 @@ async function initDatabase() {
         client_uuid CHAR(36) NULL,
         dicatat_pada DATETIME NULL,
         akurasi_gps_m INT UNSIGNED NULL,
+        kode_pohon VARCHAR(40) NULL,
         PRIMARY KEY (id),
         UNIQUE KEY uq_titik_tanam_client (tim_id, client_uuid),
+        UNIQUE KEY uq_titik_tanam_kode (kode_pohon),
         SPATIAL INDEX idx_titik_tanam_geom (geom),
         INDEX idx_titik_tanam_jenis (jenis_pohon),
         INDEX idx_titik_tanam_lokasi (lokasi_id)
@@ -273,6 +275,10 @@ async function initDatabase() {
       'ALTER TABLE titik_tanam ADD COLUMN dicatat_pada DATETIME NULL',
       'ALTER TABLE titik_tanam ADD COLUMN akurasi_gps_m INT UNSIGNED NULL',
       'ALTER TABLE titik_tanam ADD UNIQUE KEY uq_titik_tanam_client (tim_id, client_uuid)',
+      // ID pohon dari kartu laminasi yang dipasang peserta di pohon. Diisi manual di Portal User,
+      // unik di seluruh festival supaya bisa dicari di peta dan dipakai saat unggah foto After.
+      'ALTER TABLE titik_tanam ADD COLUMN kode_pohon VARCHAR(40) NULL',
+      'ALTER TABLE titik_tanam ADD UNIQUE KEY uq_titik_tanam_kode (kode_pohon)',
     ];
 
     for (const q of alterTitikQueries) {

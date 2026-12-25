@@ -143,9 +143,33 @@ export default function PointForm({
         <div className="pt-sheet__body">
           {editingPoint && !lokal && (
             <p className="pt-note">
-              Kode titik tetap sama. Perubahan langsung tampil di peta setelah disimpan.
+              Perubahan langsung tampil di peta setelah disimpan.
             </p>
           )}
+
+          <fieldset>
+            <legend>ID pohon</legend>
+            <div className="pt-field">
+              <label htmlFor="titik-kode">ID di kartu laminasi</label>
+              <input
+                id="titik-kode"
+                className="pt-input-kode"
+                type="text"
+                required
+                maxLength={40}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                placeholder="Tulis sesuai kartu laminasi"
+                value={formData.kode_pohon}
+                onChange={(e) => set({ kode_pohon: e.target.value })}
+              />
+            </div>
+            <p className="pt-hint">
+              Salin persis ID yang tertulis di kartu laminasi pohon ini. ID ini dipakai untuk mencari pohon di peta
+              dan saat mengunggah foto After nanti.
+            </p>
+          </fieldset>
 
           <fieldset>
             <legend>Koordinat</legend>

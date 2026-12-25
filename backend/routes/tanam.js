@@ -11,7 +11,7 @@ router.get('/', async (req, res) => {
     const [rows] = await pool.query(`
       SELECT id, nama_peserta, lokasi_id, lokasi_nama, jenis_pohon,
         umur_tanam_bulan, jangka_hidup_tahun, foto_before_url,
-        foto_after_url, akurasi_gps_m, dicatat_pada, created_at,
+        foto_after_url, akurasi_gps_m, dicatat_pada, created_at, kode_pohon,
         ST_AsGeoJSON(geom) AS geom_json
       FROM titik_tanam
       ${species ? 'WHERE jenis_pohon = ?' : ''}
@@ -23,6 +23,8 @@ router.get('/', async (req, res) => {
       geometry: typeof row.geom_json === 'string' ? JSON.parse(row.geom_json) : row.geom_json,
       properties: {
         id: row.id,
+        // ID pohon dari kartu laminasi di lapangan (null untuk titik lama).
+        kode_pohon: row.kode_pohon || null,
         nama_peserta: row.nama_peserta,
         lokasi_id: row.lokasi_id,
         lokasi_nama: row.lokasi_nama,

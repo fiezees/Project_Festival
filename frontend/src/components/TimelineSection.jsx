@@ -98,7 +98,7 @@ export default function TimelineSection({ onNavigateToNews }) {
             const Ikon = IKON[item.icon] || Calendar;
             const kiri = idx % 2 === 0;
             return (
-              <li key={item.step} className={`relative pb-6 last:pb-0 lg:pb-8 ${idx > 0 ? 'lg:-mt-24' : ''}`}>
+              <li key={item.step} className="relative pb-8 last:pb-0 lg:pb-12">
                 <ScrollReveal delay={Math.min(idx, 3) * 0.05}>
                   <div className="relative lg:grid lg:grid-cols-[1fr_5rem_1fr] lg:items-center">
                     {/* Penanda tahap */}

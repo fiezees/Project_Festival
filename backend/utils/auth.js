@@ -5,6 +5,20 @@ const PBKDF2_ITERATIONS = 210000;
 const LEGACY_PBKDF2_ITERATIONS = 10000;
 const TOKEN_TTL_SECONDS = Number(process.env.JWT_TTL_SECONDS) || 24 * 60 * 60; // 24 hours
 
+// Sesi login User (tim) dan Admin: tetap masuk sampai pengguna menekan Keluar. Token berlaku
+// 400 hari dan diperpanjang setiap kali halaman dibuka (lihat GET /me), jadi praktis tidak habis.
+const SESI_TTL_SECONDS = 400 * 24 * 60 * 60;
+
+// Sidik kata sandi di dalam token: bila admin mengganti kata sandi, sesi lama ikut berakhir.
+function sidikSandi(passwordHash) {
+  return crypto.createHash('sha256').update(String(passwordHash || '')).digest('base64url').slice(0, 16);
+}
+
+/** true bila token masih cocok dengan kata sandi sekarang (token lama tanpa sidik tetap diterima). */
+function sesiCocok(payload, passwordHash) {
+  return !payload.sv || payload.sv === sidikSandi(passwordHash);
+}
+
 function getJwtSecret() {
   const envSecret = process.env.JWT_SECRET ? process.env.JWT_SECRET.trim() : '';
   const isProd = process.env.NODE_ENV === 'production';
@@ -127,6 +141,9 @@ function verifyToken(token) {
 }
 
 module.exports = {
+  SESI_TTL_SECONDS,
+  sidikSandi,
+  sesiCocok,
   getJwtSecret,
   hashPassword,
   verifyPassword,

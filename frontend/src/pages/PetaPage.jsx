@@ -125,20 +125,28 @@ function escapeHtml(value) {
 
 /** Akurasi GPS saat titik dicatat, supaya kelihatan seberapa jauh titik bisa meleset. */
 function infoAkurasi(meter) {
-  if (meter == null) return { teks: 'Diisi manual', ket: 'akurasi tidak tercatat', warna: '#6b7280' };
+  if (meter == null) return { teks: 'Diisi manual', warna: '#6b7280' };
   const m = Number(meter);
-  if (m <= 5) return { teks: `±${m} m`, ket: 'sangat teliti', warna: '#1F6B55' };
-  if (m <= 10) return { teks: `±${m} m`, ket: 'teliti', warna: '#2E8068' };
-  if (m <= 30) return { teks: `±${m} m`, ket: 'kurang teliti', warna: '#865600' };
-  return { teks: `±${m} m`, ket: 'kasar', warna: '#A2341F' };
+  if (m <= 5) return { teks: `±${m} m`, warna: '#1F6B55' };
+  if (m <= 10) return { teks: `±${m} m`, warna: '#2E8068' };
+  if (m <= 30) return { teks: `±${m} m`, warna: '#865600' };
+  return { teks: `±${m} m`, warna: '#A2341F' };
 }
+
+/** ID yang tampil di peta: ID pohon dari kartu laminasi, atau kode lama untuk titik sebelum ada ID pohon. */
+function kodeTitik(p) {
+  return p.kode_pohon || `TP-${String(p.id ?? '').padStart(3, '0')}`;
+}
+
+/** "fth 0123", "FTH-0123", dan "fth0123" dianggap sama saat mencari. */
+const kunciCari = (teks) => String(teks ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 function createPointPopupHtml(p) {
   const treeLabel = escapeHtml(getTreeLabel(p.jenis_pohon));
   const treeColor = getTreeColor(p.jenis_pohon);
   const beforeUrl = p.foto_before_url ? escapeHtml(getAssetUrl(p.foto_before_url)) : '';
   const afterUrl = p.foto_after_url ? escapeHtml(getAssetUrl(p.foto_after_url)) : '';
-  const pointIdLabel = escapeHtml(String(p.id ?? '').padStart(3, '0'));
+  const pointIdLabel = escapeHtml(kodeTitik(p));
   const pesertaName = escapeHtml(p.nama_peserta || 'Tim Penanam');
   const lokasiName = escapeHtml(p.lokasi_nama || 'Padang');
   const umurBulan = escapeHtml(p.umur_tanam_bulan || 3);
@@ -152,7 +160,7 @@ function createPointPopupHtml(p) {
           ${treeLabel}
         </span>
         <span style="font-size: 10px; font-weight: 700; color: #94a3b8;">
-          #TP-${pointIdLabel}
+          ${pointIdLabel}
         </span>
       </div>
 
@@ -166,7 +174,6 @@ function createPointPopupHtml(p) {
 
       <div style="font-size: 11px; color: #334155; margin-bottom: 8px;">
         Akurasi GPS: <strong style="color: ${akurasi.warna};">${escapeHtml(akurasi.teks)}</strong>
-        <span style="color: #94a3b8;">(${escapeHtml(akurasi.ket)})</span>
       </div>
 
       <!-- Side-by-side Portrait Thumbnails -->
@@ -421,10 +428,12 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
   // Filter features based on search, tree class, and region
   const filteredFeatures = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
+    const kunci = kunciCari(query);
     return (tanam?.features || []).filter((feature) => {
       const p = feature.properties;
       const matchesSearch =
         !query ||
+        (kunci && kunciCari(kodeTitik(p)).includes(kunci)) ||
         [p.id, p.nama_peserta, p.jenis_pohon, p.lokasi_nama, p.lokasi_id].some((v) =>
           String(v ?? '').toLowerCase().includes(query)
         );
@@ -578,10 +587,20 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
             <div className="relative md:col-span-2">
               <Search className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
-                type="text"
-                placeholder="Cari ID titik (contoh: 101), nama tim, daerah, atau kelas..."
+                type="search"
+                enterKeyHint="search"
+                aria-label="Cari titik tanam"
+                placeholder="Cari ID pohon, nama tim, daerah, atau jenis..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyDown={(e) => {
+                  // Enter: langsung tuju pohon yang cocok (ID persis didahulukan).
+                  if (e.key !== 'Enter' || !filteredFeatures.length) return;
+                  e.preventDefault();
+                  const kunci = kunciCari(searchTerm);
+                  const persis = filteredFeatures.find((f) => kunci && kunciCari(kodeTitik(f.properties)) === kunci);
+                  handleSelectPoint(persis || filteredFeatures[0]);
+                }}
                 className="w-full border border-[#e5e7eb] rounded-xl pl-9 pr-4 py-2 text-xs sm:text-sm text-[#1a1a1a] placeholder-[#9ca3af] focus:outline-none focus:border-[#2E8068] focus:ring-1 focus:ring-[#2E8068]/30 transition-colors"
               />
             </div>
@@ -834,7 +853,7 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse shrink-0" />
                 <h3 className="font-bold text-[#063F35] text-sm truncate">
                   {selectedFeature
-                    ? `Titik #${String(selectedFeature.properties.id).padStart(3, '0')}`
+                    ? `Titik ${kodeTitik(selectedFeature.properties)}`
                     : selectedRegion
                     ? `Wilayah: ${selectedRegion.nama_wilayah}`
                     : `Titik Terdata (${filteredFeatures.length})`}
@@ -941,7 +960,7 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                           {getTreeLabel(selectedFeature.properties.jenis_pohon)}
                         </span>
                         <span className="text-xs font-bold text-gray-500">
-                          #TP-{String(selectedFeature.properties.id).padStart(3, '0')}
+                          {kodeTitik(selectedFeature.properties)}
                         </span>
                       </div>
                       <h4 className="font-extrabold text-[#063F35] text-sm sm:text-base leading-snug truncate mt-0.5">
@@ -1013,12 +1032,7 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                         <div className="col-span-2 bg-gray-50 p-2 rounded-lg border border-gray-100">
                           <span className="text-[9px] text-gray-400 font-bold block uppercase">Akurasi GPS saat dicatat</span>
                           <span className="font-semibold block" style={{ color: akurasi.warna }}>
-                            {akurasi.teks} <span className="font-normal text-gray-500">· {akurasi.ket}</span>
-                          </span>
-                          <span className="text-[10px] text-gray-500 block mt-0.5">
-                            {selectedFeature.properties.akurasi_gps_m == null
-                              ? 'Koordinat diketik manual, misalnya dari Garmin.'
-                              : `Titik asli berada dalam radius sekitar ${selectedFeature.properties.akurasi_gps_m} m dari tanda ini.`}
+                            {akurasi.teks}
                           </span>
                         </div>
                       );
@@ -1090,7 +1104,7 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                             <div className="flex items-center justify-between font-semibold text-[#063F35] mb-1">
                               <span className={`truncate pr-2 ${isSelected ? 'text-[#063F35] font-extrabold' : 'group-hover:text-[#2E8068]'}`}>
                                 {isSelected && <span className="mr-1">📍</span>}
-                                TP-{String(p.id).padStart(3, '0')} — {p.nama_peserta}
+                                {kodeTitik(p)} — {p.nama_peserta}
                               </span>
                               <span
                                 className="text-[10px] px-2 py-0.5 rounded font-bold text-white shrink-0 shadow-2xs"

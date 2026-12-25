@@ -1,5 +1,5 @@
 const pool = require('../db');
-const { verifyToken } = require('../utils/auth');
+const { verifyToken, sesiCocok, sidikSandi } = require('../utils/auth');
 
 async function requireTimAuth(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -15,16 +15,19 @@ async function requireTimAuth(req, res, next) {
 
   try {
     const [rows] = await pool.query(
-      'SELECT id, nama_tim, is_active FROM tim_users WHERE id = ? LIMIT 1',
+      'SELECT id, nama_tim, is_active, password_hash FROM tim_users WHERE id = ? LIMIT 1',
       [Number(decoded.id)]
     );
     if (rows.length === 0) {
       return res.status(401).json({ error: 'Akun tim tidak ditemukan.' });
     }
+    if (!sesiCocok(decoded, rows[0].password_hash)) {
+      return res.status(401).json({ error: 'Kata sandi akun ini sudah diganti panitia. Silakan masuk lagi.' });
+    }
     if (!rows[0].is_active) {
       return res.status(403).json({ error: 'Akun tim Anda sedang dinonaktifkan oleh panitia.' });
     }
-    req.tim = { ...decoded, id: rows[0].id, nama_tim: rows[0].nama_tim };
+    req.tim = { ...decoded, id: rows[0].id, nama_tim: rows[0].nama_tim, sv: sidikSandi(rows[0].password_hash) };
     return next();
   } catch (error) {
     console.error('requireTimAuth DB check failed:', error);

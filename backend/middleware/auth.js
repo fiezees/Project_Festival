@@ -1,5 +1,5 @@
 const pool = require('../db');
-const { verifyToken } = require('../utils/auth');
+const { verifyToken, sesiCocok, sidikSandi } = require('../utils/auth');
 
 const ALLOWED_ADMIN_ROLES = new Set(['admin', 'superadmin']);
 
@@ -22,13 +22,16 @@ async function requireAdminAuth(req, res, next) {
 
   try {
     const [rows] = await pool.query(
-      'SELECT id, username, role FROM admin_users WHERE id = ? LIMIT 1',
+      'SELECT id, username, role, password_hash FROM admin_users WHERE id = ? LIMIT 1',
       [Number(admin.id)]
     );
     if (rows.length === 0 || !ALLOWED_ADMIN_ROLES.has(rows[0].role)) {
       return res.status(403).json({ error: 'Akses ditolak: Akun administrator tidak aktif atau tidak ditemukan' });
     }
-    req.admin = { ...admin, id: rows[0].id, role: rows[0].role };
+    if (!sesiCocok(admin, rows[0].password_hash)) {
+      return res.status(401).json({ error: 'Kata sandi admin sudah diganti. Silakan masuk lagi.' });
+    }
+    req.admin = { ...admin, id: rows[0].id, role: rows[0].role, sv: sidikSandi(rows[0].password_hash) };
     return next();
   } catch (err) {
     console.error('requireAdminAuth DB check failed:', err);

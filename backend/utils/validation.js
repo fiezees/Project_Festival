@@ -37,6 +37,11 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Kata sandi wajib diisi').max(200),
 });
 
+/** "  fth  0123 " → "FTH 0123" */
+function normalKodePohon(teks) {
+  return String(teks ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
+}
+
 const plantingPointSchema = z.object({
   latitude: z.coerce
     .number({ invalid_type_error: 'Latitude wajib berupa angka' })
@@ -62,6 +67,15 @@ const plantingPointSchema = z.object({
     .optional()
     .catch(undefined),
   akurasi_gps: z.coerce.number().min(0).max(100000).optional().catch(undefined),
+  // ID pohon dari kartu laminasi, mis. "FTH-0123". Huruf besar, spasi dirapikan.
+  kode_pohon: z.preprocess(
+    (v) => (typeof v === 'string' ? normalKodePohon(v) || undefined : v),
+    z
+      .string()
+      .max(40, 'ID pohon maksimal 40 karakter.')
+      .regex(/^[A-Z0-9][A-Z0-9 ._/-]*$/, 'ID pohon hanya boleh berisi huruf, angka, tanda hubung (-), titik, atau garis miring.')
+      .optional()
+  ),
 });
 
 const optionalText = (max) =>
@@ -170,6 +184,7 @@ module.exports = {
   parsePositiveInt,
   loginSchema,
   plantingPointSchema,
+  normalKodePohon,
   teamCreateSchema,
   teamUpdateSchema,
   teamBulkCreateSchema,

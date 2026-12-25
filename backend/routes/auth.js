@@ -1,6 +1,6 @@
 const express = require('express');
 const pool = require('../db');
-const { verifyPassword, generateToken } = require('../utils/auth');
+const { verifyPassword, generateToken, sidikSandi, SESI_TTL_SECONDS } = require('../utils/auth');
 const { requireAdminAuth } = require('../middleware/auth');
 const { loginRateLimiter } = require('../middleware/rateLimiters');
 const { loginSchema } = require('../utils/validation');
@@ -38,12 +38,14 @@ router.post('/login', loginRateLimiter, async (req, res) => {
     // Update last_login
     await pool.query('UPDATE admin_users SET last_login = NOW() WHERE id = ?', [admin.id]);
 
+    // Sesi panjang: admin tetap masuk di perangkat ini sampai menekan Keluar.
     const token = generateToken({
       id: admin.id,
       username: admin.username,
       nama_lengkap: admin.nama_lengkap,
       role: admin.role,
-    });
+      sv: sidikSandi(admin.password_hash),
+    }, SESI_TTL_SECONDS);
 
     return res.json({
       message: 'Login berhasil',
@@ -76,7 +78,18 @@ router.get('/me', requireAdminAuth, async (req, res) => {
       return res.status(404).json({ error: 'Akun admin tidak ditemukan' });
     }
 
-    res.json({ user: rows[0] });
+    const u = rows[0];
+    res.json({
+      user: u,
+      // Perpanjangan sesi setiap kali panel admin dibuka.
+      token_baru: generateToken({
+        id: u.id,
+        username: u.username,
+        nama_lengkap: u.nama_lengkap,
+        role: u.role,
+        sv: req.admin.sv,
+      }, SESI_TTL_SECONDS),
+    });
   } catch (error) {
     console.error('GET /api/admin/me failed:', error);
     res.status(500).json({ error: 'Gagal mengambil data profil admin' });

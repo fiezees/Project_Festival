@@ -3,8 +3,20 @@ export const formatPointCode = (id) => `TP-${String(id).padStart(3, '0')}`;
 const jam = (value) =>
   new Date(value).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
-/** Kode resmi baru ada setelah titik sampai di server; sebelum itu titik dikenali dari jam pencatatannya. */
-export const pointLabel = (pt) => (pt.lokal ? `pukul ${jam(pt.dicatat_pada)}` : formatPointCode(pt.id));
+/**
+ * Nama titik: ID pohon dari kartu laminasi. Titik lama tanpa ID pohon memakai kode server,
+ * atau jam pencatatannya bila belum terkirim.
+ */
+export const pointLabel = (pt) =>
+  pt.kode_pohon || (pt.lokal ? `pukul ${jam(pt.dicatat_pada)}` : formatPointCode(pt.id));
+
+/** "  fth  0123 " → "FTH 0123" (sama dengan cara server menyimpannya). */
+export const normalKodePohon = (teks) => String(teks ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
+
+export const KODE_POHON_SAH = /^[A-Z0-9][A-Z0-9 ._/-]*$/;
+
+/** "fth 0123", "FTH-0123", dan "fth0123" dianggap sama saat mencari. */
+export const kunciCari = (teks) => String(teks ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /**
  * Kawasan tanam di Portal Tim. Guo dibagi dua blok hanya untuk pencatatan titik;

@@ -5,7 +5,7 @@ import {
   Newspaper, Pin, Archive, Plus, Edit, Upload, Tag
 } from 'lucide-react';
 import { 
-  adminLogin, downloadDatabaseBackup,
+  adminLogin, getAdminProfile, downloadDatabaseBackup,
   getAssetUrl,
   getAdminNews, createAdminNews, updateAdminNews, updateAdminNewsStatus,
   toggleAdminNewsFeature, deleteAdminNews, uploadAdminNewsImage,
@@ -111,6 +111,33 @@ export default function AdminPage({ onNavigateHome }) {
     localStorage.removeItem('fth_admin_token');
     localStorage.removeItem('fth_admin_user');
   };
+
+  // Login admin bertahan sampai tombol keluar ditekan: setiap kali halaman admin dibuka, masa
+  // berlakunya diperpanjang. Hanya keluar otomatis bila server menolak sesi ini (sandi admin
+  // diganti atau akun dinonaktifkan), bukan karena sinyal putus.
+  useEffect(() => {
+    if (!token) return undefined;
+    let batal = false;
+    getAdminProfile(token)
+      .then((res) => {
+        if (batal) return;
+        if (res.token_baru) localStorage.setItem('fth_admin_token', res.token_baru);
+        if (res.user) {
+          setAdminUser(res.user);
+          localStorage.setItem('fth_admin_user', JSON.stringify(res.user));
+        }
+      })
+      .catch((err) => {
+        if (batal) return;
+        if (err.status === 401 || err.status === 403) {
+          setToken('');
+          setAdminUser(null);
+          localStorage.removeItem('fth_admin_token');
+          localStorage.removeItem('fth_admin_user');
+        }
+      });
+    return () => { batal = true; };
+  }, [token]);
 
   // Fetch news list & stats for admin
   const fetchAdminNews = async () => {

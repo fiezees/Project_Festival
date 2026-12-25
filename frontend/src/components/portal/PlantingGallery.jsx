@@ -1,8 +1,8 @@
-import React from 'react';
-import { Plus } from 'lucide-react';
+import React, { useState } from 'react';
+import { Plus, Search, X } from 'lucide-react';
 import PointPhoto from './PointPhoto';
 import PointStatus from './PointStatus';
-import { formatDateTime, pointLabel, splitSpecies, statusOf } from './portalUtils';
+import { formatDateTime, kunciCari, pointLabel, splitSpecies, statusOf } from './portalUtils';
 
 const FILTERS = [
   { id: 'all', label: 'Semua' },
@@ -53,9 +53,50 @@ function PointCard({ point, onOpen, onEdit }) {
   );
 }
 
+/** Kotak pencarian ID pohon: untuk menemukan pohon yang sama saat mengunggah foto After. */
+function CariPohon({ value, onChange, jumlah }) {
+  return (
+    <div className="pt-search" role="search">
+      <label htmlFor="pt-cari" className="pt-field__label">Cari ID pohon</label>
+      <div className="pt-search__box">
+        <Search aria-hidden="true" />
+        <input
+          id="pt-cari"
+          type="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          placeholder="Ketik ID dari kartu laminasi"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        {value && (
+          <button type="button" className="pt-iconbtn" onClick={() => onChange('')} aria-label="Hapus pencarian"><X /></button>
+        )}
+      </div>
+      {value.trim() && (
+        <p className="pt-hint" aria-live="polite">
+          {jumlah ? `${jumlah} titik cocok.` : 'Tidak ada titik dengan ID ini.'}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Cocok dengan ID pohon (tanda hubung dan spasi diabaikan), kode titik lama, atau jenis tanaman. */
+function cocok(point, kunci) {
+  return [point.kode_pohon, pointLabel(point), point.jenis_pohon].some((v) => kunciCari(v).includes(kunci));
+}
+
 export default function PlantingGallery({ points, loading, error, dataPada, filter, onFilter, onRetry, onOpen, onEdit }) {
+  const [cari, setCari] = useState('');
+  const kunci = kunciCari(cari);
   const countOf = (id) => (id === 'all' ? points.length : points.filter((p) => statusOf(p) === id).length);
-  const visible = filter === 'all' ? points : points.filter((p) => statusOf(p) === filter);
+  // Saat mencari, semua titik ikut dicari apa pun saringan statusnya.
+  const visible = kunci
+    ? points.filter((p) => cocok(p, kunci))
+    : filter === 'all' ? points : points.filter((p) => statusOf(p) === filter);
 
   return (
     <section className="pt-wrap pt-gallery" aria-labelledby="pt-gallery-title" aria-busy={loading}>
@@ -67,7 +108,7 @@ export default function PlantingGallery({ points, loading, error, dataPada, filt
           )}
           {dataPada && <p>Data server terakhir diperbarui {formatDateTime(dataPada)}.</p>}
         </div>
-        {points.length > 0 && (
+        {points.length > 0 && !kunci && (
           <div className="pt-filters" role="group" aria-label="Saring menurut status">
             {FILTERS.filter(({ id }) => id === 'all' || id === filter || countOf(id) > 0).map(({ id, label }) => (
               <button key={id} type="button" aria-pressed={filter === id} onClick={() => onFilter(id)}>
@@ -77,6 +118,8 @@ export default function PlantingGallery({ points, loading, error, dataPada, filt
           </div>
         )}
       </div>
+
+      {points.length > 0 && <CariPohon value={cari} onChange={setCari} jumlah={kunci ? visible.length : 0} />}
 
       {error && (
         <div className="pt-banner" role="alert">
@@ -97,6 +140,11 @@ export default function PlantingGallery({ points, loading, error, dataPada, filt
             <li key={i} className="pt-card pt-card--loading"><div className="pt-diptych" /></li>
           ))}
         </ul>
+      ) : kunci ? (
+        <p className="pt-empty">
+          <strong>ID “{cari.trim()}” tidak ditemukan.</strong>
+          Periksa lagi tulisan di kartu laminasi. Titik yang dicatat dari ponsel lain muncul setelah halaman disegarkan.
+        </p>
       ) : points.length > 0 ? (
         <p className="pt-empty">Tidak ada titik dengan status ini.</p>
       ) : !error && (

@@ -2,7 +2,7 @@ const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const pool = require('../db');
-const { verifyPassword, generateToken } = require('../utils/auth');
+const { verifyPassword, generateToken, sidikSandi, SESI_TTL_SECONDS } = require('../utils/auth');
 const { requireTimAuth } = require('../middleware/timAuth');
 const { loginRateLimiter, timUploadRateLimiter } = require('../middleware/rateLimiters');
 const { checkGeofence } = require('../utils/geofence');
@@ -77,7 +77,7 @@ const POINT_COLUMNS = `
   id, tim_id, nama_peserta, lokasi_id, lokasi_nama, jenis_pohon,
   umur_tanam_bulan, jangka_hidup_tahun, foto_before_url, foto_after_url,
   status_verifikasi, catatan_verifikasi, created_at, updated_at,
-  client_uuid, dicatat_pada, akurasi_gps_m,
+  client_uuid, dicatat_pada, akurasi_gps_m, kode_pohon,
   ST_X(geom) AS longitude,
   ST_Y(geom) AS latitude
 `;
@@ -90,6 +90,22 @@ async function findPointByUuid(timId, clientUuid) {
   );
   return rows[0] || null;
 }
+
+const pesanKodeDipakai = (kode) =>
+  `ID pohon ${kode} sudah dipakai titik lain. Periksa lagi ID di kartu laminasi pohon ini.`;
+
+/** true bila ID pohon sudah dipakai titik lain (kecuali titik yang sedang diubah). */
+async function kodeSudahDipakai(kode, kecualiId = null) {
+  if (!kode) return false;
+  const [rows] = await pool.query(
+    'SELECT id FROM titik_tanam WHERE kode_pohon = ? AND id <> ? LIMIT 1',
+    [kode, kecualiId || 0]
+  );
+  return rows.length > 0;
+}
+
+const bentrokKode = (error) =>
+  error.code === 'ER_DUP_ENTRY' && String(error.sqlMessage || error.message).includes('uq_titik_tanam_kode');
 
 function sendDuplicate(res, point) {
   return res.json({ message: 'Titik ini sudah diterima sebelumnya.', id: point.id, duplicate: true, point });
@@ -147,6 +163,9 @@ function parseAndValidatePointInput(body) {
     clientUuid: data.client_uuid || null,
     dicatatPada: data.dicatat_pada || null,
     akurasiGps: data.akurasi_gps == null ? null : Math.round(data.akurasi_gps),
+    kodePohon: data.kode_pohon || null,
+    // Versi lama portal tidak mengirim kolom ini; saat itu ID pohon yang tersimpan dibiarkan.
+    kodeDikirim: Object.prototype.hasOwnProperty.call(body || {}, 'kode_pohon'),
   };
 }
 
@@ -183,12 +202,14 @@ router.post('/login', loginRateLimiter, async (req, res) => {
 
     await pool.query('UPDATE tim_users SET last_login = NOW() WHERE id = ?', [team.id]);
 
+    // Sesi panjang: tim tetap masuk di perangkat ini sampai menekan Keluar.
     const token = generateToken({
       id: team.id,
       username: team.username,
       nama_tim: team.nama_tim,
       role: 'tim',
-    });
+      sv: sidikSandi(team.password_hash),
+    }, SESI_TTL_SECONDS);
 
     res.json({
       message: 'Login tim berhasil',
@@ -247,6 +268,14 @@ router.get('/me', requireTimAuth, async (req, res) => {
         target_pohon: team.target_pohon,
         total_submitted: Number(stats.total_submitted) || 0,
       },
+      // Perpanjangan sesi: setiap kali halaman User dibuka, masa berlaku login dimulai lagi.
+      token_baru: generateToken({
+        id: team.id,
+        username: team.username,
+        nama_tim: team.nama_tim,
+        role: 'tim',
+        sv: req.tim.sv,
+      }, SESI_TTL_SECONDS),
     });
   } catch (error) {
     console.error('GET /api/tim/me error:', error);
@@ -301,6 +330,11 @@ router.post(
         return sendDuplicate(res, sudahAda);
       }
 
+      if (await kodeSudahDipakai(parsed.kodePohon)) {
+        cleanupUploadedFiles(req.files);
+        return res.status(409).json({ error: pesanKodeDipakai(parsed.kodePohon) });
+      }
+
       const beforeFile = req.files && req.files.foto_before ? req.files.foto_before[0] : null;
       const afterFile = req.files && req.files.foto_after ? req.files.foto_after[0] : null;
 
@@ -328,12 +362,12 @@ router.post(
           tim_id, nama_peserta, lokasi_id, lokasi_nama, jenis_pohon,
           umur_tanam_bulan, jangka_hidup_tahun, foto_before_url, foto_after_url,
           status_verifikasi, catatan_verifikasi, geom,
-          client_uuid, dicatat_pada, akurasi_gps_m
+          client_uuid, dicatat_pada, akurasi_gps_m, kode_pohon
         ) VALUES (
           ?, ?, ?, ?, ?,
           ?, ?, ?, ?,
           'approved', ?, ST_GeomFromText(?),
-          ?, ?, ?
+          ?, ?, ?, ?
         )
       `, [
         req.tim.id,
@@ -350,6 +384,7 @@ router.post(
         clientUuid,
         parsed.dicatatPada,
         parsed.akurasiGps,
+        parsed.kodePohon,
       ]);
 
       res.status(201).json({
@@ -375,6 +410,7 @@ router.post(
           client_uuid: clientUuid,
           dicatat_pada: parsed.dicatatPada,
           akurasi_gps_m: parsed.akurasiGps,
+          kode_pohon: parsed.kodePohon,
         },
       });
     } catch (error) {
@@ -386,6 +422,10 @@ router.post(
       if (error.code === 'ER_DUP_ENTRY' && clientUuid) {
         const point = await findPointByUuid(req.tim.id, clientUuid).catch(() => null);
         if (point) return sendDuplicate(res, point);
+      }
+      // ID pohon yang sama dikirim dua tim hampir bersamaan.
+      if (bentrokKode(error)) {
+        return res.status(409).json({ error: pesanKodeDipakai(String(req.body?.kode_pohon || '').trim().toUpperCase()) });
       }
 
       console.error('POST /api/tim/titik-tanam error:', error);
@@ -414,7 +454,7 @@ router.put(
 
     try {
       const [rows] = await pool.query(
-        'SELECT id, tim_id, foto_before_url, foto_after_url, akurasi_gps_m, ST_X(geom) AS longitude, ST_Y(geom) AS latitude FROM titik_tanam WHERE id = ? LIMIT 1',
+        'SELECT id, tim_id, foto_before_url, foto_after_url, akurasi_gps_m, kode_pohon, ST_X(geom) AS longitude, ST_Y(geom) AS latitude FROM titik_tanam WHERE id = ? LIMIT 1',
         [pointId]
       );
 
@@ -433,6 +473,12 @@ router.put(
       if (parsed.error) {
         cleanupUploadedFiles(req.files);
         return res.status(400).json({ error: parsed.error });
+      }
+
+      const kodePohon = parsed.kodeDikirim ? parsed.kodePohon : existing.kode_pohon;
+      if (kodePohon !== existing.kode_pohon && (await kodeSudahDipakai(kodePohon, existing.id))) {
+        cleanupUploadedFiles(req.files);
+        return res.status(409).json({ error: pesanKodeDipakai(kodePohon) });
       }
 
       const beforeFile = req.files && req.files.foto_before ? req.files.foto_before[0] : null;
@@ -478,6 +524,7 @@ router.put(
             catatan_verifikasi = ?,
             geom = ST_GeomFromText(?),
             akurasi_gps_m = ?,
+            kode_pohon = ?,
             updated_at = NOW()
         WHERE id = ? AND tim_id = ?
       `, [
@@ -491,6 +538,7 @@ router.put(
         parsed.initialCatatan,
         parsed.pointWkt,
         akurasiGps,
+        kodePohon,
         pointId,
         req.tim.id,
       ]);
@@ -519,12 +567,16 @@ router.put(
           foto_before_url: nextBeforeUrl,
           foto_after_url: nextAfterUrl,
           status_verifikasi: 'approved',
+          kode_pohon: kodePohon,
         },
       });
     } catch (error) {
       cleanupUploadedFiles(req.files);
       safeUnlink(savedBeforePath);
       safeUnlink(savedAfterPath);
+      if (bentrokKode(error)) {
+        return res.status(409).json({ error: pesanKodeDipakai(String(req.body?.kode_pohon || '').trim().toUpperCase()) });
+      }
       console.error('PUT /api/tim/titik-tanam/:id error:', error);
       return sendPointError(res, error, 'Server gagal memperbarui titik penanaman. Coba lagi sebentar.');
     }
