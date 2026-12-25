@@ -4,8 +4,17 @@ const pool = require('./db');
 const { hashPassword } = require('./utils/auth');
 const { getProposalsUploadDir } = require('./utils/storagePaths');
 const { performDatabaseBackup } = require('./utils/backupService');
+const { KATEGORI_BERITA, KATEGORI_LAMA, SLUG_CONTOH, BERITA_AWAL } = require('./data/beritaAwal');
 
 const LEGACY_PROPOSAL_TABLES = ['pendaftaran_proposal', 'proposals'];
+
+/** Menjalankan perubahan data satu kali saja; tercatat di tabel migrasi_data. */
+async function jalankanSekali(nama, kerja) {
+  const [sudah] = await pool.query('SELECT nama FROM migrasi_data WHERE nama = ? LIMIT 1', [nama]);
+  if (sudah.length > 0) return;
+  await kerja();
+  await pool.query('INSERT INTO migrasi_data (nama) VALUES (?)', [nama]);
+}
 
 /**
  * Removes the old proposal-registration tables and uploaded proposal files.
@@ -292,25 +301,12 @@ async function initDatabase() {
     `);
     console.log('[DB] Tabel kategori_berita siap.');
 
-    // Seed default categories if empty
-    const [existingCategories] = await pool.query('SELECT id FROM kategori_berita LIMIT 1');
-    if (existingCategories.length === 0) {
-      const defaultCategories = [
-        ['Persiapan', 'persiapan', 'Persiapan teknis & koordinasi lapangan penanaman', '#063F35'],
-        ['Edukasi', 'edukasi', 'Wawasan ekologi hulu sungai, DAS, dan botani pohon', '#2E8068'],
-        ['Pengumuman', 'pengumuman', 'Kabar resmi dan jadwal kegiatan', '#F4B91F'],
-        ['Konservasi', 'konservasi', 'Aksi restorasi lereng kritis dan resapan air', '#10b981'],
-        ['Inovasi', 'inovasi', 'Pemanfaatan WebGIS dan pemantauan vegetasi', '#3b82f6'],
-        ['Komunitas', 'komunitas', 'Kolaborasi pemuda, pegiat lingkungan, dan warga', '#8b5cf6'],
-      ];
-
-      for (const [nama, slug, deskripsi, warna] of defaultCategories) {
-        await pool.query(
-          'INSERT INTO kategori_berita (nama, slug, deskripsi, warna_badge) VALUES (?, ?, ?, ?)',
-          [nama, slug, deskripsi, warna]
-        );
-      }
-      console.log('[DB] 6 Kategori berita awal berhasil di-seed.');
+    // Kategori mengikuti tahapan timeline (lihat data/beritaAwal.js). Ditambahkan bila belum ada.
+    for (const [nama, slug, deskripsi, warna] of KATEGORI_BERITA) {
+      await pool.query(
+        'INSERT INTO kategori_berita (nama, slug, deskripsi, warna_badge) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE nama = nama',
+        [nama, slug, deskripsi, warna]
+      );
     }
 
     // 6. Create table berita
@@ -341,107 +337,53 @@ async function initDatabase() {
     `);
     console.log('[DB] Tabel berita siap.');
 
-    // Seed default articles if empty
-    const [existingArticles] = await pool.query('SELECT id FROM berita LIMIT 1');
-    if (existingArticles.length === 0) {
-      const defaultArticles = [
-        {
-          slug: 'persiapan-pemetaan-60000-titik-tanam-batu-busuak-pauh-padang',
-          judul: 'Persiapan Pemetaan 60.000 Titik Tanam di Pauh & Kuranji Resmi Dimulai',
-          ringkasan: 'Panitia Festival Tanam Hulu mematangkan persiapan pemetaan 60.000 titik penggalian di dua kawasan: Guo (Kuranji) dan Batu Busuak (Pauh).',
-          konten: `KOTA PADANG — Menjelang pembukaan Festival Tanam Hulu 2026 pada Oktober mendatang, panitia pelaksana bekerja sama dengan Dinas Lingkungan Hidup dan komunitas pemuda lokal telah memulai tahap awal validasi titik tanam.\n\nSebanyak 60.000 titik lubang tanam ditargetkan tersebar di dua kawasan aksi tanam hulu, yaitu Guo di Kelurahan Kuranji, Kecamatan Kuranji, dan Batu Busuak di Kelurahan Lambung Bukit, Kecamatan Pauh.\n\nPenyiapan titik ini memanfaatkan teknologi geospasial WebGIS untuk memastikan penanaman tidak hanya sekadar formalitas, namun memperhatikan topografi, kesuburan tanah, serta keamanan lereng dari potensi tanah longsor.\n\n"Kami ingin memastikan setiap bibit yang ditanam memiliki koordinat yang tercatat dan umur tanam yang dapat dipantau secara berkala melalui sistem GIS," ungkap ketua pelaksana dalam rapat kooperatif.`,
-          gambar_url: '/foto/berita-fth-lereng-guo.jpg',
-          kategori: 'Persiapan',
-          penulis: 'Dr. Hafiz Faqih',
-          waktu_baca: '4 menit',
-          status: 'published',
-          is_featured: 1,
-          views_count: 342,
-          published_at: '2026-09-20 10:00:00',
-        },
-        {
-          slug: 'kerapuhan-hulu-sungai-padang-mengapa-batu-busuak-jadi-fokus',
-          judul: 'Kerapuhan Hulu Sungai Padang: Mengapa Guo dan Batu Busuak Jadi Fokus?',
-          ringkasan: 'Ulasan mendalam mengenai pentingnya tutupan vegetasi kayu keras di Daerah Aliran Sungai (DAS) Pauh untuk mencegah banjir bandang Kota Padang.',
-          konten: `Daerah Aliran Sungai (DAS) Pauh dan Kuranji merupakan dua benteng resapan air terpenting bagi Kota Padang. Namun, maraknya pembukaan lahan dan alih fungsi hutan di kawasan hulu seperti Guo dan Batu Busuak menuntut perhatian ekstra.\n\nPohon-pohon spesifik seperti Surian, Mahoni, Kayu Manis, dan Bambu Betung memiliki sistem perakaran serabut dan tunggang yang sanggup mencengkeram tanah hingga kedalaman puluhan meter.\n\nDengan penanaman 60.000 bibit ini, diperkirakan tingkat retensi air hujan akan meningkat hingga 35%, mengurangi risiko debit limpasan ekstrem saat curah hujan tinggi di puncak musim penghujan.`,
-          gambar_url: '/foto/berita-bendung-batu-busuk.jpg',
-          kategori: 'Edukasi',
-          penulis: 'Dr. Fachri',
-          waktu_baca: '6 menit',
-          status: 'published',
-          is_featured: 0,
-          views_count: 215,
-          published_at: '2026-09-15 08:30:00',
-        },
-        {
-          slug: 'kolaborasi-pemuda-kuranji-dan-pauh-siapkan-pembibitan-pohon-endemik',
-          judul: 'Kolaborasi Pemuda Kuranji dan Pauh Siapkan Pembibitan Pohon Endemik',
-          ringkasan: 'Ratusan pemuda dari Kuranji dan Pauh bahu membahu menyiapkan rumah bibit swadaya untuk menyuplai bibit unggul berkualitas.',
-          konten: `Semangat gotong royong tampak menggelora di Kecamatan Pauh dan Kuranji. Pemuda karang taruna setempat telah mendirikan 4 titik persemaian bibit swadaya yang menampung jenis tanaman produktif dan kayu hutan.\n\nBibit buah seperti Durian Unggul, Alpukat, Manggis, dan Matoa dipilih agar selain berfungsi menjaga daya serap air, juga memberikan manfaat ekonomi berjangka bagi warga di masa mendatang.`,
-          gambar_url: '/foto/berita-penanaman-batang-kuranji.jpg',
-          kategori: 'Konservasi',
-          penulis: 'Dr. Fachri',
-          waktu_baca: '5 menit',
-          status: 'published',
-          is_featured: 0,
-          views_count: 178,
-          published_at: '2026-09-02 09:00:00',
-        },
-      ];
-
-      for (const a of defaultArticles) {
-        await pool.query(`
-          INSERT INTO berita (slug, judul, ringkasan, konten, gambar_url, kategori, penulis, waktu_baca, status, is_featured, views_count, published_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `, [
-          a.slug, a.judul, a.ringkasan, a.konten, a.gambar_url,
-          a.kategori, a.penulis, a.waktu_baca, a.status, a.is_featured,
-          a.views_count, a.published_at,
-        ]);
+    // Berita dari media lain: kartunya membuka tautan artikel aslinya.
+    for (const q of [
+      'ALTER TABLE berita ADD COLUMN sumber_url VARCHAR(500) NULL AFTER gambar_url',
+      'ALTER TABLE berita ADD COLUMN sumber_nama VARCHAR(150) NULL AFTER sumber_url',
+    ]) {
+      try {
+        await pool.query(q);
+      } catch {
+        // Kolom sudah ada.
       }
-      console.log('[DB] 3 Artikel berita awal berhasil di-seed.');
     }
 
-    // Kawasan tanam kini dua: Guo (Kuranji) dan Batu Busuak (Pauh). Artikel bawaan yang teksnya
-    // belum diubah admin ikut diperbarui; artikel yang sudah disunting admin tidak disentuh.
-    const SEED_TEXT_UPDATES = [
-      {
-        slug: "persiapan-pemetaan-60000-titik-tanam-batu-busuak-pauh-padang",
-        lama: { judul: "Persiapan Pemetaan 60.000 Titik Tanam di Pauh & Kuranji Resmi Dimulai", ringkasan: "Panitia Festival Tanam Hulu mematangkan persiapan pemetaan 60.000 titik penggalian di kawasan Batu Busuak, Lambung Bukit, Gunung Nago, dan Gunung Sarik.", konten: "KOTA PADANG — Menjelang pembukaan Festival Tanam Hulu 2026 pada Oktober mendatang, panitia pelaksana bekerja sama dengan Dinas Lingkungan Hidup dan komunitas pemuda lokal telah memulai tahap awal validasi titik tanam.\n\nSebanyak 60.000 titik lubang tanam ditargetkan tersebar di 4 objek lokasi strategis, yaitu Batu Busuak (18.000 titik), Lambung Bukit (15.000 titik), Gunung Nago (14.000 titik), dan Gunung Sarik (13.000 titik).\n\nPenyiapan titik ini memanfaatkan teknologi geospasial WebGIS untuk memastikan penanaman tidak hanya sekadar formalitas, namun memperhatikan topografi, kesuburan tanah, serta keamanan lereng dari potensi tanah longsor.\n\n\"Kami ingin memastikan setiap bibit yang ditanam memiliki koordinat yang tercatat dan umur tanam yang dapat dipantau secara berkala melalui sistem GIS,\" ungkap ketua pelaksana dalam rapat kooperatif." },
-        baru: { judul: "Persiapan Pemetaan 60.000 Titik Tanam di Pauh & Kuranji Resmi Dimulai", ringkasan: "Panitia Festival Tanam Hulu mematangkan persiapan pemetaan 60.000 titik penggalian di dua kawasan: Guo (Kuranji) dan Batu Busuak (Pauh).", konten: "KOTA PADANG — Menjelang pembukaan Festival Tanam Hulu 2026 pada Oktober mendatang, panitia pelaksana bekerja sama dengan Dinas Lingkungan Hidup dan komunitas pemuda lokal telah memulai tahap awal validasi titik tanam.\n\nSebanyak 60.000 titik lubang tanam ditargetkan tersebar di dua kawasan aksi tanam hulu, yaitu Guo di Kelurahan Kuranji, Kecamatan Kuranji, dan Batu Busuak di Kelurahan Lambung Bukit, Kecamatan Pauh.\n\nPenyiapan titik ini memanfaatkan teknologi geospasial WebGIS untuk memastikan penanaman tidak hanya sekadar formalitas, namun memperhatikan topografi, kesuburan tanah, serta keamanan lereng dari potensi tanah longsor.\n\n\"Kami ingin memastikan setiap bibit yang ditanam memiliki koordinat yang tercatat dan umur tanam yang dapat dipantau secara berkala melalui sistem GIS,\" ungkap ketua pelaksana dalam rapat kooperatif." },
-      },
-      {
-        slug: "kerapuhan-hulu-sungai-padang-mengapa-batu-busuak-jadi-fokus",
-        lama: { judul: "Kerapuhan Hulu Sungai Padang: Mengapa Batu Busuak dan Lambung Bukit Jadi Fokus?", ringkasan: "Ulasan mendalam mengenai pentingnya tutupan vegetasi kayu keras di Daerah Aliran Sungai (DAS) Pauh untuk mencegah banjir bandang Kota Padang.", konten: "Daerah Aliran Sungai (DAS) Pauh dan Kuranji merupakan dua benteng resapan air terpenting bagi Kota Padang. Namun, maraknya pembukaan lahan dan alih fungsi hutan di kawasan hulu seperti Batu Busuak dan Lambung Bukit menuntut perhatian ekstra.\n\nPohon-pohon spesifik seperti Surian, Mahoni, Kayu Manis, dan Bambu Betung memiliki sistem perakaran serabut dan tunggang yang sanggup mencengkeram tanah hingga kedalaman puluhan meter.\n\nDengan penanaman 60.000 bibit ini, diperkirakan tingkat retensi air hujan akan meningkat hingga 35%, mengurangi risiko debit limpasan ekstrem saat curah hujan tinggi di puncak musim penghujan." },
-        baru: { judul: "Kerapuhan Hulu Sungai Padang: Mengapa Guo dan Batu Busuak Jadi Fokus?", ringkasan: "Ulasan mendalam mengenai pentingnya tutupan vegetasi kayu keras di Daerah Aliran Sungai (DAS) Pauh untuk mencegah banjir bandang Kota Padang.", konten: "Daerah Aliran Sungai (DAS) Pauh dan Kuranji merupakan dua benteng resapan air terpenting bagi Kota Padang. Namun, maraknya pembukaan lahan dan alih fungsi hutan di kawasan hulu seperti Guo dan Batu Busuak menuntut perhatian ekstra.\n\nPohon-pohon spesifik seperti Surian, Mahoni, Kayu Manis, dan Bambu Betung memiliki sistem perakaran serabut dan tunggang yang sanggup mencengkeram tanah hingga kedalaman puluhan meter.\n\nDengan penanaman 60.000 bibit ini, diperkirakan tingkat retensi air hujan akan meningkat hingga 35%, mengurangi risiko debit limpasan ekstrem saat curah hujan tinggi di puncak musim penghujan." },
-      },
-      {
-        slug: "kolaborasi-pemuda-kuranji-dan-pauh-siapkan-pembibitan-pohon-endemik",
-        lama: { judul: "Kolaborasi Pemuda Kuranji dan Pauh Siapkan Pembibitan Pohon Endemik", ringkasan: "Ratusan pemuda dari Gunung Nago dan Gunung Sarik bahu membahu menyiapkan rumah bibit swadaya untuk menyuplai bibit unggul berkualitas.", konten: "Semangat gotong royong tampak menggelora di Kecamatan Pauh dan Kuranji. Pemuda karang taruna setempat telah mendirikan 4 titik persemaian bibit swadaya yang menampung jenis tanaman produktif dan kayu hutan.\n\nBibit buah seperti Durian Unggul, Alpukat, Manggis, dan Matoa dipilih agar selain berfungsi menjaga daya serap air, juga memberikan manfaat ekonomi berjangka bagi warga di masa mendatang." },
-        baru: { judul: "Kolaborasi Pemuda Kuranji dan Pauh Siapkan Pembibitan Pohon Endemik", ringkasan: "Ratusan pemuda dari Kuranji dan Pauh bahu membahu menyiapkan rumah bibit swadaya untuk menyuplai bibit unggul berkualitas.", konten: "Semangat gotong royong tampak menggelora di Kecamatan Pauh dan Kuranji. Pemuda karang taruna setempat telah mendirikan 4 titik persemaian bibit swadaya yang menampung jenis tanaman produktif dan kayu hutan.\n\nBibit buah seperti Durian Unggul, Alpukat, Manggis, dan Matoa dipilih agar selain berfungsi menjaga daya serap air, juga memberikan manfaat ekonomi berjangka bagi warga di masa mendatang." },
-      },
-    ];
-    for (const { slug, lama, baru } of SEED_TEXT_UPDATES) {
+    // Perubahan data yang hanya boleh berjalan sekali, supaya yang sudah diubah admin
+    // (mis. berita yang sengaja dihapus) tidak muncul lagi setiap server dinyalakan.
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS migrasi_data (
+        nama VARCHAR(100) NOT NULL,
+        dijalankan_pada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (nama)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    await jalankanSekali('berita-kategori-timeline-2026-12', async () => {
+      // Artikel contoh dari awal pembuatan situs diganti berita asli dari media.
       await pool.query(
-        'UPDATE berita SET judul = ?, ringkasan = ?, konten = ? WHERE slug = ? AND judul = ? AND ringkasan = ? AND konten = ?',
-        [baru.judul, baru.ringkasan, baru.konten, slug, lama.judul, lama.ringkasan, lama.konten]
+        `DELETE FROM berita WHERE slug IN (${SLUG_CONTOH.map(() => '?').join(', ')}) AND penulis IN ('Dr. Hafiz Faqih', 'Dr. Fachri')`,
+        SLUG_CONTOH
       );
-    }
+      for (const a of BERITA_AWAL) {
+        await pool.query(
+          `INSERT IGNORE INTO berita
+             (slug, judul, ringkasan, konten, gambar_url, sumber_url, sumber_nama, kategori, penulis, waktu_baca, status, is_featured, published_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?)`,
+          [a.slug, a.judul, a.ringkasan, a.konten, a.gambar_url, a.sumber_url, a.sumber_nama, a.kategori, a.penulis, a.waktu_baca, a.is_featured, a.published_at]
+        );
+      }
+      // Kategori generik lama dibuang bila sudah tidak dipakai berita mana pun.
+      await pool.query(
+        `DELETE k FROM kategori_berita k
+          WHERE k.nama IN (${KATEGORI_LAMA.map(() => '?').join(', ')})
+            AND NOT EXISTS (SELECT 1 FROM berita b WHERE b.kategori = k.nama)`,
+        KATEGORI_LAMA
+      );
+      console.log('[DB] Berita contoh diganti berita asli; kategori kini mengikuti tahapan timeline.');
+    });
 
-    // Ganti foto stok lama artikel bawaan dengan foto lokasi asli. Hanya baris
-    // yang masih memakai URL Unsplash bawaan yang diubah, jadi gambar yang sudah
-    // diganti admin tetap aman.
-    const SEED_IMAGE_UPDATES = [
-      ['persiapan-pemetaan-60000-titik-tanam-batu-busuak-pauh-padang', '/foto/berita-fth-lereng-guo.jpg'],
-      ['kerapuhan-hulu-sungai-padang-mengapa-batu-busuak-jadi-fokus', '/foto/berita-bendung-batu-busuk.jpg'],
-      ['kolaborasi-pemuda-kuranji-dan-pauh-siapkan-pembibitan-pohon-endemik', '/foto/berita-penanaman-batang-kuranji.jpg'],
-    ];
-    for (const [slug, gambarUrl] of SEED_IMAGE_UPDATES) {
-      await pool.query(
-        "UPDATE berita SET gambar_url = ? WHERE slug = ? AND gambar_url LIKE 'https://images.unsplash.com/%'",
-        [gambarUrl, slug]
-      );
-    }
+    // Verifikasi titik oleh admin ditiadakan: setiap titik langsung tayang di peta.
+    await pool.query("UPDATE titik_tanam SET status_verifikasi = 'approved' WHERE status_verifikasi <> 'approved'");
 
     await pool.query(
       "UPDATE berita SET status = 'archived' WHERE slug = ?",

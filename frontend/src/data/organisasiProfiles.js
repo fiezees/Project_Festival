@@ -38,8 +38,8 @@ export const ORGANISASI_PROFILES = {
     highlights: [
       {
         Icon: Sprout,
-        stat: '60.000',
-        statLabel: 'bibit ditargetkan',
+        stat: '2',
+        statLabel: 'kawasan aksi tanam',
         title: 'Festival Tanam Hulu',
         desc: 'Penanaman pohon hutan, agroforestri, bambu, dan vegetasi pengikat tanah di hulu DAS Batang Kuranji (Kecamatan Kuranji & Pauh). Setiap pohon dan rumpun bambu diberi geotag agar bisa dipantau.',
         cta: 'festival',

@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Tooltip, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Tooltip, CircleMarker, useMap } from 'react-leaflet';
 import L from 'leaflet';
-import { AlertTriangle, MapPin, ArrowUpRight } from 'lucide-react';
+import { AlertTriangle, MapPin, ArrowUpRight, Sprout } from 'lucide-react';
 import { LOCATIONS_DATA } from '../data/mockData';
 import ScrollReveal from './ScrollReveal';
+import { useRingkasanTanam, formatAngka } from '../data/ringkasanTanam';
 
 // Fallback image in case Unsplash or network link fails
 const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=1000&q=80";
@@ -58,6 +59,10 @@ export default function LocationsSection({ onSelectLocationMap }) {
   const [activeLocId, setActiveLocId] = useState(LOCATIONS_DATA[0].id);
 
   const activeLoc = LOCATIONS_DATA.find((item) => item.id === activeLocId) || LOCATIONS_DATA[0];
+  const { stats, titik } = useRingkasanTanam({ denganTitik: true });
+  // Guo 1 dan Guo 2 dari halaman User dihitung sebagai kawasan Guo.
+  const titikKawasan = (id) => titik.filter((t) => t.lokasiId === id || t.lokasiId.startsWith(`${id}-`));
+  const jumlahKawasan = (id) => stats?.per_kawasan?.[id] ?? titikKawasan(id).length;
 
   // Titik tengah peta yang mencakup Guo (Kuranji) dan Batu Busuak (Pauh)
   const defaultCenter = [-0.894, 100.438];
@@ -69,21 +74,32 @@ export default function LocationsSection({ onSelectLocationMap }) {
         
         {/* Section Header */}
         <ScrollReveal>
-          <div className="flex flex-col gap-2">
-            <div className="text-sm tracking-wide text-[#2E8068] uppercase font-semibold">
-              Kawasan Aksi Tanam Hulu
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+            <div className="flex flex-col gap-2">
+              <div className="text-sm tracking-wide text-[#2E8068] uppercase font-semibold">
+                Kawasan Aksi Tanam Hulu
+              </div>
+              <h2 className="text-3xl lg:text-5xl font-bold text-[#063F35]">
+                Dua Kawasan, Satu Gerakan
+              </h2>
+              <p className="text-[#374151] max-w-2xl mt-2 text-base lg:text-lg">
+                Festival Tanam Hulu berfokus pada dua kawasan hulu: Guo di Kecamatan Kuranji dan Batu Busuak di Kecamatan Pauh. Titik kuning di peta adalah pohon yang sudah dicatat peserta.
+              </p>
             </div>
-            <h2 className="text-3xl lg:text-4xl font-bold text-[#063F35]">
-              Dua Kawasan, Satu Gerakan
-            </h2>
-            <p className="text-[#374151] max-w-2xl mt-2 text-base">
-              Festival Tanam Hulu berfokus pada dua kawasan hulu: Guo di Kecamatan Kuranji dan Batu Busuak di Kecamatan Pauh. Arahkan kursor atau klik kartu untuk fokus pada peta interaktif.
-            </p>
+            <div className="flex gap-3 shrink-0">
+              {LOCATIONS_DATA.map((loc) => (
+                <div key={loc.id} className="rounded-xl bg-white border border-[#e5e7eb] px-5 py-3 shadow-sm min-w-[140px]">
+                  <div className="text-3xl font-bold text-[#063F35]">{stats ? formatAngka(jumlahKawasan(loc.id)) : '–'}</div>
+                  <div className="text-xs text-[#6b7280] font-medium mt-0.5">titik tanam di {loc.name}</div>
+                </div>
+              ))}
+            </div>
           </div>
         </ScrollReveal>
 
-        {/* 1. HORIZONTAL CARDS GRID */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Kartu kawasan: di desktop berada di kanan peta */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 lg:col-span-5 lg:order-2">
           {LOCATIONS_DATA.map((loc) => {
             const isHovered = hoveredLocId === loc.id;
             const isActive = activeLocId === loc.id;
@@ -165,9 +181,9 @@ export default function LocationsSection({ onSelectLocationMap }) {
 
                 {/* Card Footer */}
                 <div className="px-4 py-3 border-t border-[#e5e7eb] flex items-center justify-between text-sm">
-                  <span className={`flex items-center gap-1.5 font-medium ${isActive ? 'text-[#2E8068]' : 'text-[#6b7280]'}`}>
-                    <MapPin className="w-4 h-4" />
-                    {isActive ? 'Sedang dilihat' : 'Lihat di peta'}
+                  <span className={`flex items-center gap-1.5 font-semibold ${isActive ? 'text-[#2E8068]' : 'text-[#374151]'}`}>
+                    <Sprout className="w-4 h-4" />
+                    {stats ? `${formatAngka(jumlahKawasan(loc.id))} titik tanam` : isActive ? 'Sedang dilihat' : 'Lihat di peta'}
                   </span>
 
                   <button
@@ -189,10 +205,10 @@ export default function LocationsSection({ onSelectLocationMap }) {
           })}
         </div>
 
-        {/* 2. FULL-WIDTH MAP */}
-        <ScrollReveal amount={0.08}>
+        {/* Peta: di desktop besar di kiri dan ikut menempel saat menggulir */}
+        <ScrollReveal amount={0.08} className="lg:col-span-7 lg:order-1 lg:sticky lg:top-24">
           <div className="space-y-2">
-            <div className="h-[300px] sm:h-[350px] lg:h-[370px] w-full rounded-lg overflow-hidden border border-[#d1d5db] shadow-sm relative z-0">
+            <div className="h-[320px] sm:h-[380px] lg:h-[620px] w-full rounded-xl overflow-hidden border border-[#d1d5db] shadow-md relative z-0">
             <MapContainer
               center={defaultCenter}
               zoom={defaultZoom}
@@ -206,6 +222,15 @@ export default function LocationsSection({ onSelectLocationMap }) {
               />
 
               <MapController activeLoc={activeLoc} />
+
+              {titik.map((t) => (
+                <CircleMarker
+                  key={t.id}
+                  center={[t.lat, t.lng]}
+                  radius={4}
+                  pathOptions={{ color: '#063F35', weight: 1, fillColor: '#F4B91F', fillOpacity: 0.95 }}
+                />
+              ))}
 
               {LOCATIONS_DATA.map((loc) => {
                 const isHovered = hoveredLocId === loc.id;
@@ -294,6 +319,7 @@ export default function LocationsSection({ onSelectLocationMap }) {
           </div>
         </div>
         </ScrollReveal>
+        </div>
 
       </div>
     </section>

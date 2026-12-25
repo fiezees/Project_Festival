@@ -110,7 +110,7 @@ router.get('/', async (req, res) => {
     const total = countRows[0]?.total || 0;
 
     const [rows] = await pool.query(
-      `SELECT id, slug, judul, ringkasan, gambar_url, kategori, penulis, waktu_baca, is_featured, views_count, published_at, created_at
+      `SELECT id, slug, judul, ringkasan, gambar_url, sumber_url, sumber_nama, kategori, penulis, waktu_baca, is_featured, views_count, published_at, created_at
        FROM berita
        ${whereClause}
        ORDER BY is_featured DESC, published_at DESC, id DESC
@@ -154,7 +154,7 @@ router.get('/kategori', async (req, res) => {
 router.get('/headline', async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT id, slug, judul, ringkasan, konten, gambar_url, kategori, penulis, waktu_baca, is_featured, views_count, published_at, created_at
+      `SELECT id, slug, judul, ringkasan, konten, gambar_url, sumber_url, sumber_nama, kategori, penulis, waktu_baca, is_featured, views_count, published_at, created_at
        FROM berita
        WHERE status = 'published'
        ORDER BY is_featured DESC, published_at DESC, id DESC
@@ -207,7 +207,7 @@ router.get('/admin/list', requireAdminAuth, async (req, res) => {
     const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const [rows] = await pool.query(
-      `SELECT id, slug, judul, ringkasan, konten, gambar_url, kategori, penulis, waktu_baca, status, is_featured, views_count, published_at, created_at, updated_at
+      `SELECT id, slug, judul, ringkasan, konten, gambar_url, sumber_url, sumber_nama, kategori, penulis, waktu_baca, status, is_featured, views_count, published_at, created_at, updated_at
        FROM berita
        ${whereClause}
        ORDER BY is_featured DESC, updated_at DESC, id DESC`,
@@ -246,7 +246,7 @@ router.get('/:slugOrId', async (req, res) => {
     const isNumeric = /^\d+$/.test(slugOrId);
     const condition = isNumeric ? "id = ? AND status = 'published'" : "slug = ? AND status = 'published'";
     const [rows] = await pool.query(
-      `SELECT id, slug, judul, ringkasan, konten, gambar_url, kategori, penulis, waktu_baca, status, is_featured, views_count, published_at, created_at, updated_at
+      `SELECT id, slug, judul, ringkasan, konten, gambar_url, sumber_url, sumber_nama, kategori, penulis, waktu_baca, status, is_featured, views_count, published_at, created_at, updated_at
        FROM berita
        WHERE ${condition}
        LIMIT 1`,
@@ -287,19 +287,23 @@ router.post('/admin', requireAdminAuth, async (req, res) => {
     const cleanRingkasan = sanitizePlainText(data.ringkasan || cleanKonten.substring(0, 180), 1000);
     const cleanSlug = createSlug(cleanJudul);
     const calculatedReadTime = data.waktu_baca ? sanitizePlainText(data.waktu_baca, 50) : estimateReadingTime(cleanKonten);
-    const publishedAt = data.status === 'published' ? new Date() : null;
+    const publishedAt = data.status === 'published' ? data.tanggal_terbit || new Date() : null;
     const gambarUrl = data.gambar_url ? sanitizePlainText(data.gambar_url, 500) : null;
+    const sumberUrl = data.sumber_url || null;
+    const sumberNama = sumberUrl && data.sumber_nama ? sanitizePlainText(data.sumber_nama, 150) : null;
 
     const [result] = await pool.query(
       `INSERT INTO berita 
-       (slug, judul, ringkasan, konten, gambar_url, kategori, penulis, waktu_baca, status, is_featured, published_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (slug, judul, ringkasan, konten, gambar_url, sumber_url, sumber_nama, kategori, penulis, waktu_baca, status, is_featured, published_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         cleanSlug,
         cleanJudul,
         cleanRingkasan,
         cleanKonten,
         gambarUrl,
+        sumberUrl,
+        sumberNama,
         sanitizePlainText(data.kategori, 100),
         sanitizePlainText(data.penulis, 150),
         calculatedReadTime,
@@ -357,10 +361,16 @@ router.put('/admin/:id', requireAdminAuth, async (req, res) => {
           : 0
         : existing.is_featured;
 
-    let publishedAt = existing.published_at;
+    let publishedAt = data.tanggal_terbit || existing.published_at;
     if (newStatus === 'published' && !publishedAt) {
       publishedAt = new Date();
     }
+    const sumberUrl = data.sumber_url !== undefined ? data.sumber_url || null : existing.sumber_url;
+    const sumberNama = !sumberUrl
+      ? null
+      : data.sumber_nama !== undefined
+        ? (data.sumber_nama ? sanitizePlainText(data.sumber_nama, 150) : null)
+        : existing.sumber_nama;
 
     await pool.query(
       `UPDATE berita SET 
@@ -368,6 +378,8 @@ router.put('/admin/:id', requireAdminAuth, async (req, res) => {
          ringkasan = ?,
          konten = ?,
          gambar_url = ?,
+         sumber_url = ?,
+         sumber_nama = ?,
          kategori = ?,
          penulis = ?,
          waktu_baca = ?,
@@ -380,6 +392,8 @@ router.put('/admin/:id', requireAdminAuth, async (req, res) => {
         newRingkasan,
         newKonten,
         data.gambar_url !== undefined ? (data.gambar_url ? sanitizePlainText(data.gambar_url, 500) : null) : existing.gambar_url,
+        sumberUrl,
+        sumberNama,
         data.kategori ? sanitizePlainText(data.kategori, 100) : existing.kategori,
         data.penulis ? sanitizePlainText(data.penulis, 150) : existing.penulis,
         newReadTime,

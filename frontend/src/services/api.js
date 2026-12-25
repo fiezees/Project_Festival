@@ -167,29 +167,6 @@ export function deleteAdminTeam(token, id) {
   });
 }
 
-export function getAdminPlantingPoints(token, status = '') {
-  const query = status ? `?status=${encodeURIComponent(status)}` : '';
-  return request(`/admin/titik-tanam${query}`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-}
-
-export function verifyPlantingPoint(token, id, status_verifikasi, catatan_verifikasi = '') {
-  return request(`/admin/titik-tanam/${id}/verify`, {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({ status_verifikasi, catatan_verifikasi }),
-  });
-}
-
-// ==========================================
-// Team Portal (Khusus 10 Tim Penanam)
-// ==========================================
 export function timLogin(username, password) {
   return request('/tim/login', {
     method: 'POST',

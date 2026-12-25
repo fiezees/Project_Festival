@@ -234,25 +234,18 @@ router.get('/me', requireTimAuth, async (req, res) => {
     team.anggota = memberRows.map((m) => m.nama);
 
     const [statRows] = await pool.query(`
-      SELECT 
-        COUNT(*) AS total_submitted,
-        SUM(CASE WHEN status_verifikasi = 'approved' THEN 1 ELSE 0 END) AS total_approved,
-        SUM(CASE WHEN status_verifikasi = 'pending' THEN 1 ELSE 0 END) AS total_pending,
-        SUM(CASE WHEN status_verifikasi = 'rejected' THEN 1 ELSE 0 END) AS total_rejected
+      SELECT COUNT(*) AS total_submitted
       FROM titik_tanam
       WHERE tim_id = ?
     `, [req.tim.id]);
 
-    const stats = statRows[0] || { total_submitted: 0, total_approved: 0, total_pending: 0, total_rejected: 0 };
+    const stats = statRows[0] || { total_submitted: 0 };
 
     res.json({
       team,
       stats: {
         target_pohon: team.target_pohon,
         total_submitted: Number(stats.total_submitted) || 0,
-        total_approved: Number(stats.total_approved) || 0,
-        total_pending: Number(stats.total_pending) || 0,
-        total_rejected: Number(stats.total_rejected) || 0,
       },
     });
   } catch (error) {
@@ -339,7 +332,7 @@ router.post(
         ) VALUES (
           ?, ?, ?, ?, ?,
           ?, ?, ?, ?,
-          'pending', ?, ST_GeomFromText(?),
+          'approved', ?, ST_GeomFromText(?),
           ?, ?, ?
         )
       `, [
@@ -360,7 +353,7 @@ router.post(
       ]);
 
       res.status(201).json({
-        message: 'Titik penanaman berhasil dikirim! Menunggu verifikasi panitia.',
+        message: 'Titik penanaman tersimpan dan sudah tayang di peta.',
         id: insertResult.insertId,
         point: {
           id: insertResult.insertId,
@@ -375,7 +368,7 @@ router.post(
           longitude: parsed.lng,
           foto_before_url,
           foto_after_url,
-          status_verifikasi: 'pending',
+          status_verifikasi: 'approved',
           catatan_verifikasi: parsed.initialCatatan,
           created_at: new Date(),
           updated_at: null,
@@ -482,7 +475,6 @@ router.put(
             jangka_hidup_tahun = ?,
             foto_before_url = ?,
             foto_after_url = ?,
-            status_verifikasi = 'pending',
             catatan_verifikasi = ?,
             geom = ST_GeomFromText(?),
             akurasi_gps_m = ?,
@@ -511,7 +503,7 @@ router.put(
       }
 
       res.json({
-        message: 'Data titik penanaman berhasil diperbarui dengan kode yang sama dan diajukan untuk verifikasi ulang panitia.',
+        message: 'Titik penanaman diperbarui dan langsung tampil di peta.',
         id: existing.id,
         point: {
           id: existing.id,
@@ -526,7 +518,7 @@ router.put(
           longitude: parsed.lng,
           foto_before_url: nextBeforeUrl,
           foto_after_url: nextAfterUrl,
-          status_verifikasi: 'pending',
+          status_verifikasi: 'approved',
         },
       });
     } catch (error) {
@@ -540,7 +532,7 @@ router.put(
 );
 
 // =========================================================================
-// 6. DELETE /api/tim/titik-tanam/:id - Hapus Titik Tanam (jika belum approved)
+// 6. DELETE /api/tim/titik-tanam/:id - Hapus Titik Tanam milik tim sendiri
 // =========================================================================
 router.delete('/titik-tanam/:id', requireTimAuth, async (req, res) => {
   const pointId = parsePositiveInt(req.params.id);
@@ -561,10 +553,6 @@ router.delete('/titik-tanam/:id', requireTimAuth, async (req, res) => {
     const pt = rows[0];
     if (pt.tim_id !== req.tim.id) {
       return res.status(403).json({ error: 'Anda hanya dapat menghapus titik penanaman milik tim Anda.' });
-    }
-
-    if (pt.status_verifikasi === 'approved') {
-      return res.status(400).json({ error: 'Titik penanaman yang sudah disetujui panitia tidak dapat dihapus mandiri.' });
     }
 
     await pool.query('DELETE FROM titik_tanam WHERE id = ? AND tim_id = ?', [pointId, req.tim.id]);

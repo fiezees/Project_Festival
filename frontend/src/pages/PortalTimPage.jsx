@@ -199,7 +199,7 @@ export default function PortalTimPage({ onNavigateHome }) {
       setDetailId((id) => (id === `lokal-${titik.client_uuid}` ? titik.id : id));
     },
     onSelesai: (jumlah) => {
-      beriTahu(`${jumlah} titik terkirim. Menunggu verifikasi panitia.`);
+      beriTahu(`${jumlah} titik terkirim dan sudah tayang di peta.`);
       loadTeamData();
     },
   });
@@ -439,7 +439,7 @@ export default function PortalTimPage({ onNavigateHome }) {
           ? new Error('Titik belum tersimpan. Memori ponsel penuh atau browser menolak menyimpan data, dan server tidak tersambung. Kosongkan memori ponsel, lalu tekan simpan lagi.')
           : kirimErr;
       }
-      beriTahu('Titik tanam terkirim. Menunggu verifikasi panitia.');
+      beriTahu('Titik tanam terkirim dan sudah tayang di peta.');
       loadTeamData();
     }
     localStorage.setItem('fth_tim_isian', JSON.stringify({
@@ -512,7 +512,7 @@ export default function PortalTimPage({ onNavigateHome }) {
         else if (clearExistingAfter) formPayload.append('clear_foto_after', 'true');
 
         await updateTimPlantingPoint(timToken, editingPoint.id, formPayload);
-        beriTahu(`Titik ${formatPointCode(editingPoint.id)} diperbarui. Menunggu verifikasi ulang panitia.`);
+        beriTahu(`Titik ${formatPointCode(editingPoint.id)} diperbarui dan langsung tampil di peta.`);
         loadTeamData();
       }
       setIsModalOpen(false);
@@ -574,9 +574,7 @@ export default function PortalTimPage({ onNavigateHome }) {
   const stats = {
     total_submitted: semuaPoin.length,
     total_lokal: countStatus('lokal'),
-    total_approved: countStatus('approved'),
-    total_pending: countStatus('pending'),
-    total_rejected: countStatus('rejected'),
+    total_tayang: countStatus('tayang'),
   };
 
   const isDirty =
@@ -587,9 +585,9 @@ export default function PortalTimPage({ onNavigateHome }) {
     <div className="pt-root">
       <header className="pt-header">
         <div className="pt-wrap pt-header__inner">
-          <button type="button" className="pt-brand" onClick={onNavigateHome} aria-label="Portal Tim, kembali ke beranda festival">
+          <button type="button" className="pt-brand" onClick={onNavigateHome} aria-label="User, kembali ke beranda festival">
             <img src="/logo-festival.png" alt="" />
-            Portal Tim
+            User
           </button>
           <div className="pt-header__actions">
             <button type="button" className="pt-textbtn" onClick={() => { loadTeamData(); antrean.kirim({ paksa: true }); }} disabled={loadingPoints}>

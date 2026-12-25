@@ -28,7 +28,7 @@ export default function PortalLogin({ form, onChange, onSubmit, loading, error, 
 
         <div className="pt-login__form">
           <img className="pt-login__logo" src="/logo-festival.png" alt="Festival Tanam Hulu" />
-          <h1 className="pt-title">Portal Tim Penanaman</h1>
+          <h1 className="pt-title">User</h1>
           <p className="pt-lead">
             Catat titik koordinat dan foto pohon yang ditanam kelompok Anda di Festival Tanam Hulu 2026.
           </p>

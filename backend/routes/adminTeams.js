@@ -8,7 +8,6 @@ const {
   teamUpdateSchema,
   teamBulkCreateSchema,
   teamResetPasswordSchema,
-  verifyPointSchema,
   parsePositiveInt,
   sanitizePlainText,
 } = require('../utils/validation');
@@ -134,17 +133,11 @@ async function loadTeams(conn, ids = null) {
     SELECT
       u.id, u.username, u.nama_tim, u.lokasi, u.nama_ketua, u.telepon,
       u.target_pohon, u.catatan, u.is_active, u.last_login, u.created_at, u.updated_at,
-      COALESCE(t.total_planted, 0) AS total_planted,
-      COALESCE(t.total_approved, 0) AS total_approved,
-      COALESCE(t.total_pending, 0) AS total_pending,
-      COALESCE(t.total_rejected, 0) AS total_rejected
+      COALESCE(t.total_planted, 0) AS total_planted
     FROM tim_users u
     LEFT JOIN (
       SELECT tim_id,
-        COUNT(*) AS total_planted,
-        SUM(status_verifikasi = 'approved') AS total_approved,
-        SUM(status_verifikasi = 'pending') AS total_pending,
-        SUM(status_verifikasi = 'rejected') AS total_rejected
+        COUNT(*) AS total_planted
       FROM titik_tanam
       WHERE tim_id IS NOT NULL
       GROUP BY tim_id
@@ -171,9 +164,6 @@ async function loadTeams(conn, ids = null) {
     ...t,
     is_active: Boolean(t.is_active),
     total_planted: Number(t.total_planted),
-    total_approved: Number(t.total_approved),
-    total_pending: Number(t.total_pending),
-    total_rejected: Number(t.total_rejected),
     anggota: byTeam.get(t.id) || [],
   }));
 }
@@ -448,88 +438,6 @@ router.delete('/teams/:id', requireAdminAuth, async (req, res) => {
   } catch (error) {
     console.error('DELETE /api/admin/teams/:id error:', error);
     res.status(500).json({ error: 'Gagal menghapus kelompok.' });
-  }
-});
-
-// =========================================================================
-// 7. GET /api/admin/titik-tanam - Daftar Titik Tanam & Kurasi Panitia
-// =========================================================================
-router.get('/titik-tanam', requireAdminAuth, async (req, res) => {
-  const status = req.query.status; // 'pending' | 'approved' | 'rejected' | all
-  try {
-    let whereClause = '';
-    const params = [];
-    if (status && ['pending', 'approved', 'rejected'].includes(status)) {
-      whereClause = 'WHERE t.status_verifikasi = ?';
-      params.push(status);
-    }
-
-    const [rows] = await pool.query(`
-      SELECT 
-        t.id, t.tim_id, t.nama_peserta, t.lokasi_id, t.lokasi_nama, t.jenis_pohon,
-        t.umur_tanam_bulan, t.jangka_hidup_tahun, t.foto_before_url, t.foto_after_url,
-        t.status_verifikasi, t.catatan_verifikasi, t.created_at, t.updated_at,
-        t.dicatat_pada, t.akurasi_gps_m,
-        ST_X(t.geom) AS longitude,
-        ST_Y(t.geom) AS latitude,
-        u.nama_tim, u.telepon, u.nama_ketua
-      FROM titik_tanam t
-      LEFT JOIN tim_users u ON t.tim_id = u.id
-      ${whereClause}
-      ORDER BY COALESCE(t.updated_at, t.created_at) DESC, t.id DESC
-    `, params);
-
-    res.json({ data: rows });
-  } catch (error) {
-    console.error('GET /api/admin/titik-tanam error:', error);
-    res.status(500).json({ error: 'Gagal memuat titik penanaman.' });
-  }
-});
-
-// =========================================================================
-// 8. PATCH /api/admin/titik-tanam/:id/verify - Verifikasi Titik Tanam
-// =========================================================================
-router.patch('/titik-tanam/:id/verify', requireAdminAuth, async (req, res) => {
-  const pointId = parsePositiveInt(req.params.id);
-  if (!pointId) {
-    return res.status(400).json({ error: 'ID titik penanaman tidak valid.' });
-  }
-
-  const parsed = verifyPointSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Status verifikasi harus "approved", "rejected", atau "pending".' });
-  }
-
-  const { status_verifikasi } = parsed.data;
-  const catatan_verifikasi = parsed.data.catatan_verifikasi
-    ? sanitizePlainText(parsed.data.catatan_verifikasi, 2000)
-    : null;
-
-  try {
-    const [pointCheck] = await pool.query(
-      'SELECT id, tim_id, nama_peserta FROM titik_tanam WHERE id = ? LIMIT 1',
-      [pointId]
-    );
-
-    if (pointCheck.length === 0) {
-      return res.status(404).json({ error: 'Titik penanaman tidak ditemukan.' });
-    }
-
-    await pool.query(`
-      UPDATE titik_tanam 
-      SET status_verifikasi = ?, catatan_verifikasi = ?
-      WHERE id = ?
-    `, [status_verifikasi, catatan_verifikasi, pointId]);
-
-    res.json({
-      message: `Titik penanaman berhasil diubah menjadi "${status_verifikasi}".`,
-      id: pointId,
-      status_verifikasi,
-      catatan_verifikasi,
-    });
-  } catch (error) {
-    console.error('PATCH /api/admin/titik-tanam/:id/verify error:', error);
-    res.status(500).json({ error: 'Gagal memperbarui status verifikasi titik tanam.' });
   }
 });
 

@@ -1,29 +1,29 @@
 const express = require('express');
 const pool = require('../db');
-const { VALID_CLASSES } = require('./tanam');
 
 const router = express.Router();
 
+// Ringkasan untuk beranda dan peta: jumlah titik tanam yang sudah terdata, per kawasan.
+// Guo 1 dan Guo 2 dihitung sebagai satu kawasan Guo.
 router.get('/', async (req, res) => {
   try {
     const [rows] = await pool.query(`
       SELECT
         (SELECT COUNT(*) FROM titik_tanam) AS total,
-        (SELECT COALESCE(SUM(luas_ha), 0) FROM batas_wilayah) AS luas_ha,
-        ${VALID_CLASSES.map((treeClass) =>
-          `(SELECT COUNT(*) FROM titik_tanam WHERE jenis_pohon = ${pool.escape(treeClass)}) AS \`${treeClass}\``
-        ).join(',\n        ')}
+        (SELECT COUNT(*) FROM titik_tanam WHERE lokasi_id = 'guo' OR lokasi_id LIKE 'guo-%') AS guo,
+        (SELECT COUNT(*) FROM titik_tanam WHERE lokasi_id = 'batu-busuak' OR lokasi_id LIKE 'batu-busuak-%') AS batu_busuak,
+        (SELECT COUNT(DISTINCT jenis_pohon) FROM titik_tanam) AS jumlah_jenis,
+        (SELECT COUNT(DISTINCT tim_id) FROM titik_tanam WHERE tim_id IS NOT NULL) AS jumlah_tim,
+        (SELECT COALESCE(SUM(luas_ha), 0) FROM batas_wilayah) AS luas_ha
     `);
 
     const row = rows[0];
-    const perJenis = Object.fromEntries(
-      VALID_CLASSES.map((treeClass) => [treeClass, Number(row[treeClass])])
-    );
-
     res.json({
       total: Number(row.total),
+      per_kawasan: { guo: Number(row.guo), 'batu-busuak': Number(row.batu_busuak) },
+      jumlah_jenis: Number(row.jumlah_jenis),
+      jumlah_tim: Number(row.jumlah_tim),
       luas_ha: Number(row.luas_ha),
-      per_jenis: perJenis,
     });
   } catch (error) {
     console.error('GET /api/stats failed:', error);

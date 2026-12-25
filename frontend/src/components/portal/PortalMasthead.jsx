@@ -48,9 +48,7 @@ export default function PortalMasthead({ namaTim, lokasi, ketua, jumlahAnggota, 
           </p>
           <dl className="pt-tally__stats">
             {stats.total_lokal > 0 && <div><dt>Belum terkirim</dt><dd>{stats.total_lokal}</dd></div>}
-            <div><dt>Disetujui</dt><dd>{stats.total_approved}</dd></div>
-            <div><dt>Menunggu</dt><dd>{stats.total_pending}</dd></div>
-            {stats.total_rejected > 0 && <div><dt>Perlu revisi</dt><dd>{stats.total_rejected}</dd></div>}
+            <div><dt>Tayang di peta</dt><dd>{stats.total_tayang}</dd></div>
           </dl>
         </div>
       </div>

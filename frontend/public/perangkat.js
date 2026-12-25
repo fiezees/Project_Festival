@@ -131,7 +131,7 @@
     if (kode === 'lama') {
       if (info.ios) {
         p.judul = 'iPhone ini perlu diperbarui';
-        p.isi = (info.iosVersi ? 'iOS ' + info.iosVersi : 'Versi iOS ini') + ' belum didukung Portal Tim. Perlu iOS 16.4 ke atas.';
+        p.isi = (info.iosVersi ? 'iOS ' + info.iosVersi : 'Versi iOS ini') + ' belum didukung halaman User. Perlu iOS 16.4 ke atas.';
         p.langkah = [
           'Buka Pengaturan › Umum › Pembaruan Perangkat Lunak, lalu pasang pembaruannya.',
           'Bila iPhone tidak bisa diperbarui lagi, catat titik dengan HP lain atau Garmin.'
@@ -140,8 +140,8 @@
         var app = APLIKASI[info.browser];
         p.judul = 'Browser di HP ini versi lama';
         p.isi = app
-          ? info.nama + ' belum didukung Portal Tim. Perlu ' + app.nama + ' ' + app.minimal + ' ke atas.'
-          : 'Browser ini belum didukung Portal Tim. Pakai Chrome versi terbaru.';
+          ? info.nama + ' belum didukung halaman User. Perlu ' + app.nama + ' ' + app.minimal + ' ke atas.'
+          : 'Browser ini belum didukung halaman User. Pakai Chrome versi terbaru.';
         p.langkah = [
           'Tekan tombol di bawah, lalu tekan Update (atau Pasang) di Play Store.',
           'Setelah selesai, buka lagi galapagos.id/portal-tim' + (app ? '.' : ' di Chrome.')

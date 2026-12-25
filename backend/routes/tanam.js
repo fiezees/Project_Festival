@@ -2,37 +2,21 @@ const express = require('express');
 const pool = require('../db');
 
 const router = express.Router();
-const VALID_CLASSES = ['A', 'B', 'C'];
 
+// Peta publik: semua titik yang dicatat tim langsung tayang (tanpa verifikasi admin).
 router.get('/', async (req, res) => {
-  const species = typeof req.query.jenis === 'string' ? req.query.jenis.trim() : '';
-
-  if (species && !VALID_CLASSES.includes(species)) {
-    return res.status(400).json({
-      error: 'Jenis pohon tidak valid',
-      valid: VALID_CLASSES,
-    });
-  }
+  const species = typeof req.query.jenis === 'string' ? req.query.jenis.trim().slice(0, 80) : '';
 
   try {
-    const conditions = ["(status_verifikasi = 'approved' OR status_verifikasi IS NULL)"];
-    const params = [];
-
-    if (species) {
-      conditions.push('jenis_pohon = ?');
-      params.push(species);
-    }
-
-    const where = `WHERE ${conditions.join(' AND ')}`;
     const [rows] = await pool.query(`
       SELECT id, nama_peserta, lokasi_id, lokasi_nama, jenis_pohon,
         umur_tanam_bulan, jangka_hidup_tahun, foto_before_url,
-        foto_after_url,
+        foto_after_url, akurasi_gps_m, dicatat_pada, created_at,
         ST_AsGeoJSON(geom) AS geom_json
       FROM titik_tanam
-      ${where}
+      ${species ? 'WHERE jenis_pohon = ?' : ''}
       ORDER BY id
-    `, params);
+    `, species ? [species] : []);
 
     const features = rows.map((row) => ({
       type: 'Feature',
@@ -47,6 +31,9 @@ router.get('/', async (req, res) => {
         jangka_hidup_tahun: row.jangka_hidup_tahun,
         foto_before_url: row.foto_before_url,
         foto_after_url: row.foto_after_url,
+        // Ketelitian GPS saat titik dicatat (meter). null = koordinat diisi manual.
+        akurasi_gps_m: row.akurasi_gps_m == null ? null : Number(row.akurasi_gps_m),
+        dicatat_pada: row.dicatat_pada || row.created_at,
       },
     }));
 
@@ -57,4 +44,4 @@ router.get('/', async (req, res) => {
   }
 });
 
-module.exports = { router, VALID_CLASSES };
+module.exports = { router };

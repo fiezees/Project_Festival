@@ -43,17 +43,8 @@ export const POHON_OPTIONS = JENIS_TANAMAN.map((j) => j.nama);
 
 export const jenisTanaman = (nama) => JENIS_TANAMAN.find((j) => j.nama === nama) || null;
 
-/** Label status yang dilihat tim. Status lain dari server dianggap menunggu. */
-export const STATUS_LABELS = {
-  approved: 'Tayang di peta',
-  pending: 'Menunggu verifikasi',
-  rejected: 'Perlu revisi',
-};
-
-export const statusOf = (pt) => pt.lokal ? 'lokal' : (STATUS_LABELS[pt.status_verifikasi] ? pt.status_verifikasi : 'pending');
-
-/** Titik yang pernah diperbarui dan sedang menunggu dicek ulang panitia. */
-export const isReverification = (pt) => statusOf(pt) === 'pending' && Boolean(pt.updated_at);
+/** Titik yang sudah sampai di server langsung tayang di peta (tanpa verifikasi panitia). */
+export const statusOf = (pt) => (pt.lokal ? 'lokal' : 'tayang');
 
 /** "Durian (Durio zibethinus)" → { nama: 'Durian', latin: 'Durio zibethinus' } */
 export function splitSpecies(jenis = '') {

@@ -123,6 +123,16 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+/** Akurasi GPS saat titik dicatat, supaya kelihatan seberapa jauh titik bisa meleset. */
+function infoAkurasi(meter) {
+  if (meter == null) return { teks: 'Diisi manual', ket: 'akurasi tidak tercatat', warna: '#6b7280' };
+  const m = Number(meter);
+  if (m <= 5) return { teks: `±${m} m`, ket: 'sangat teliti', warna: '#1F6B55' };
+  if (m <= 10) return { teks: `±${m} m`, ket: 'teliti', warna: '#2E8068' };
+  if (m <= 30) return { teks: `±${m} m`, ket: 'kurang teliti', warna: '#865600' };
+  return { teks: `±${m} m`, ket: 'kasar', warna: '#A2341F' };
+}
+
 function createPointPopupHtml(p) {
   const treeLabel = escapeHtml(getTreeLabel(p.jenis_pohon));
   const treeColor = getTreeColor(p.jenis_pohon);
@@ -133,6 +143,7 @@ function createPointPopupHtml(p) {
   const lokasiName = escapeHtml(p.lokasi_nama || 'Padang');
   const umurBulan = escapeHtml(p.umur_tanam_bulan || 3);
   const jangkaTahun = escapeHtml(p.jangka_hidup_tahun || 50);
+  const akurasi = infoAkurasi(p.akurasi_gps_m);
 
   return `
     <div style="font-family: system-ui, -apple-system, sans-serif; padding: 4px 2px; min-width: 210px; max-width: 250px; color: #1e293b;">
@@ -149,8 +160,13 @@ function createPointPopupHtml(p) {
         ${pesertaName}
       </div>
 
-      <div style="font-size: 11px; color: #64748b; margin-bottom: 8px;">
+      <div style="font-size: 11px; color: #64748b; margin-bottom: 4px;">
         📍 ${lokasiName}
+      </div>
+
+      <div style="font-size: 11px; color: #334155; margin-bottom: 8px;">
+        Akurasi GPS: <strong style="color: ${akurasi.warna};">${escapeHtml(akurasi.teks)}</strong>
+        <span style="color: #94a3b8;">(${escapeHtml(akurasi.ket)})</span>
       </div>
 
       <!-- Side-by-side Portrait Thumbnails -->
@@ -991,6 +1007,22 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                         🌱 {selectedFeature.properties.umur_tanam_bulan} bln · ⏳ {selectedFeature.properties.jangka_hidup_tahun} thn
                       </span>
                     </div>
+                    {(() => {
+                      const akurasi = infoAkurasi(selectedFeature.properties.akurasi_gps_m);
+                      return (
+                        <div className="col-span-2 bg-gray-50 p-2 rounded-lg border border-gray-100">
+                          <span className="text-[9px] text-gray-400 font-bold block uppercase">Akurasi GPS saat dicatat</span>
+                          <span className="font-semibold block" style={{ color: akurasi.warna }}>
+                            {akurasi.teks} <span className="font-normal text-gray-500">· {akurasi.ket}</span>
+                          </span>
+                          <span className="text-[10px] text-gray-500 block mt-0.5">
+                            {selectedFeature.properties.akurasi_gps_m == null
+                              ? 'Koordinat diketik manual, misalnya dari Garmin.'
+                              : `Titik asli berada dalam radius sekitar ${selectedFeature.properties.akurasi_gps_m} m dari tanda ini.`}
+                          </span>
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   {/* External Google Maps Link */}
@@ -1069,7 +1101,9 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                             </div>
                             <div className="text-[11px] text-[#6b7280] flex items-center justify-between">
                               <span className="truncate">Daerah: {p.lokasi_nama}</span>
-                              <span className="shrink-0 font-medium">Umur: {p.umur_tanam_bulan} bln</span>
+                              <span className="shrink-0 font-medium">
+                                {p.akurasi_gps_m == null ? 'Manual' : `±${p.akurasi_gps_m} m`} · {p.umur_tanam_bulan} bln
+                              </span>
                             </div>
                           </div>
                         );

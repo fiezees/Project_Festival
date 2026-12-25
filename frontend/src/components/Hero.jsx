@@ -67,7 +67,7 @@ export default function Hero({ onNavigateToMap, onScrollToTimeline }) {
 
           <div className="pt-8 border-t border-white/20 mt-8">
             <p className="text-sm text-white/70">
-              10 Oktober 2026 · 60.000 Titik Tanam · Pauh & Kuranji
+              Aksi Tanam 14–31 Desember 2026 · Guo &amp; Batu Busuak · Hulu DAS Batang Kuranji
             </p>
           </div>
 

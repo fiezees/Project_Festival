@@ -26,7 +26,7 @@ export default function HomePage({
         onScrollToTimeline={handleScrollToTimeline}
       />
 
-      <StatsSection />
+      <StatsSection onNavigateToMap={onNavigateToMap} />
 
       <AboutSection />
 
@@ -34,10 +34,10 @@ export default function HomePage({
         onSelectLocationMap={onSelectLocationMap}
       />
 
-      <TimelineSection />
+      <TimelineSection onNavigateToNews={onNavigateToNews} />
 
       <NewsSection
-        onNavigateToNews={onNavigateToNews}
+        onNavigateToNews={() => onNavigateToNews()}
         onSelectArticle={onSelectArticle}
       />
     </main>

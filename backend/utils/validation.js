@@ -127,24 +127,42 @@ const teamResetPasswordSchema = z.object({
     .or(z.literal('').transform(() => undefined)),
 });
 
-const verifyPointSchema = z.object({
-  status_verifikasi: z.enum(['approved', 'rejected', 'pending']),
-  catatan_verifikasi: z.string().trim().max(2000).nullable().optional(),
-});
-
-const beritaCreateSchema = z.object({
+// Tanpa nilai bawaan: dipakai juga untuk pembaruan sebagian, yang tidak boleh menimpa kolom yang tidak dikirim.
+const beritaFields = {
   judul: z.string().trim().min(3, 'Judul berita minimal 3 karakter').max(255),
   ringkasan: z.string().trim().max(1000).optional(),
   konten: z.string().trim().min(10, 'Konten artikel berita minimal 10 karakter').max(100000),
   gambar_url: z.string().trim().max(500).nullable().optional(),
-  kategori: z.string().trim().min(1).max(100).optional().default('Umum'),
-  penulis: z.string().trim().min(1).max(150).optional().default('Tim Redaksi Festival'),
+  kategori: z.string({ error: 'Kategori berita wajib dipilih' }).trim().min(1, 'Kategori berita wajib dipilih').max(100),
+  penulis: z.string().trim().min(1).max(150),
   waktu_baca: z.string().trim().max(50).optional(),
-  status: z.enum(['published', 'draft', 'archived']).optional().default('published'),
-  is_featured: z.union([z.boolean(), z.number(), z.string()]).optional().default(0),
+  status: z.enum(['published', 'draft', 'archived']),
+  is_featured: z.union([z.boolean(), z.number(), z.string()]),
+  // Berita dari media lain: kartu berita membuka tautan aslinya.
+  sumber_url: z
+    .union([
+      z.literal(''),
+      z.string().trim().max(500).url('Link berita asli tidak valid').regex(/^https?:\/\//i, 'Link berita asli harus diawali http:// atau https://'),
+    ])
+    .nullable()
+    .optional(),
+  sumber_nama: z.string().trim().max(150).nullable().optional(),
+  // Tanggal terbit asli (YYYY-MM-DD), terutama untuk berita dari media lain.
+  tanggal_terbit: z
+    .union([z.literal(''), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Tanggal terbit tidak valid')])
+    .nullable()
+    .optional()
+    .transform((v) => (v ? `${v} 08:00:00` : undefined)),
+};
+
+const beritaCreateSchema = z.object({
+  ...beritaFields,
+  penulis: beritaFields.penulis.optional().default('Tim Redaksi Festival'),
+  status: beritaFields.status.optional().default('published'),
+  is_featured: beritaFields.is_featured.optional().default(0),
 });
 
-const beritaUpdateSchema = beritaCreateSchema.partial();
+const beritaUpdateSchema = z.object(beritaFields).partial();
 
 module.exports = {
   sanitizePlainText,
@@ -156,7 +174,6 @@ module.exports = {
   teamUpdateSchema,
   teamBulkCreateSchema,
   teamResetPasswordSchema,
-  verifyPointSchema,
   beritaCreateSchema,
   beritaUpdateSchema,
 };

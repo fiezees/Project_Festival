@@ -27,6 +27,10 @@ export default function App() {
   const [activePage, setActivePage] = useState(initialRoute.page);
   const [selectedLocationMap, setSelectedLocationMap] = useState(null);
   const [selectedArticle, setSelectedArticle] = useState(null);
+  // Kategori berita yang dibuka dari tombol "Lihat dokumentasi" di timeline.
+  const [newsCategory, setNewsCategory] = useState(null);
+  // Begitu keluar dari halaman berita, kategori dilupakan agar kunjungan berikutnya mulai dari "Semua".
+  if (activePage !== 'berita' && newsCategory !== null) setNewsCategory(null);
   const [organizationSection, setOrganizationSection] = useState(initialRoute.section);
   const isFirstSync = useRef(true);
 
@@ -204,7 +208,7 @@ export default function App() {
       />
 
       {/* Main Dynamic View — AnimatePresence drives page transitions */}
-      <div className="flex-grow overflow-hidden">
+      <div className="flex-grow overflow-clip">
         <AnimatePresence mode="wait">
           {activePage === 'home' && (
             <motion.div
@@ -220,7 +224,8 @@ export default function App() {
                   setActivePage('peta');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                onNavigateToNews={() => {
+                onNavigateToNews={(kategori) => {
+                  setNewsCategory(typeof kategori === 'string' ? kategori : null);
                   setActivePage('berita');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
@@ -259,6 +264,8 @@ export default function App() {
               transition={pageTransition}
             >
               <BeritaPage
+                key={newsCategory || 'semua'}
+                initialCategory={newsCategory}
                 onNavigateHome={() => {
                   setActivePage('home');
                   window.scrollTo({ top: 0, behavior: 'smooth' });

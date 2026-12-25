@@ -9,7 +9,7 @@ const BATAS_TUNGGU_HALAMAN_MS = 4000;
 
 const BERKAS_IKON = ['/manifest.json', '/favicon.svg?v=3', '/logo-festival.png?v=4'];
 // Gambar yang dipakai Portal Tim, di luar JS dan CSS.
-const BERKAS_PORTAL = ['/logo-festival.png', '/foto/sungai-hutan-gamaran.jpg', '/perangkat.js?v=1'];
+const BERKAS_PORTAL = ['/logo-festival.png', '/foto/sungai-hutan-gamaran.jpg', '/perangkat.js?v=2'];
 
 const COCOK = { ignoreVary: true };
 const jeda = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

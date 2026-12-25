@@ -15,7 +15,7 @@ import { DATA_ASLI, isUrl, linkRelawan } from '../data/dataAsli';
 
 // Angka & teks Festival Tanam Hulu diambil dari profil Yayasan (organisasiProfiles).
 const FTH_FIGURES = [
-  { value: '60.000', desc: 'Bibit ditargetkan untuk hulu DAS Batang Kuranji' },
+  { value: '2', desc: 'Kawasan aksi tanam: Guo (Kuranji) dan Batu Busuak (Pauh)' },
   { value: '±30', desc: 'Minggu gerakan menanam yang terukur' },
   { value: '3', desc: 'Klaster gerakan: konsolidasi, edukasi, kompetisi' },
   { value: '9 Sep', desc: 'Penanaman perdana di Guo, Kuranji, 2026' },

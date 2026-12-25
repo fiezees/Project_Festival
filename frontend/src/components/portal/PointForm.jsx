@@ -143,7 +143,7 @@ export default function PointForm({
         <div className="pt-sheet__body">
           {editingPoint && !lokal && (
             <p className="pt-note">
-              Kode titik tetap sama. Setelah disimpan, titik ini menunggu verifikasi ulang panitia sebelum tayang lagi di peta.
+              Kode titik tetap sama. Perubahan langsung tampil di peta setelah disimpan.
             </p>
           )}
 

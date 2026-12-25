@@ -78,10 +78,10 @@ export default function Navbar({ activePage, setActivePage }) {
             <button
               onClick={() => handleNavClick('tim')}
               className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-emerald-900/60 hover:bg-emerald-800 border border-emerald-400/30 text-emerald-100 transition-all duration-200 cursor-pointer"
-              title="Portal Khusus Kelompok Peserta"
+              title="Halaman User untuk kelompok peserta"
             >
               <Sprout className="w-4 h-4 text-[#F4B91F]" />
-              <span className="hidden lg:inline">Portal Tim</span>
+              <span className="hidden lg:inline">User</span>
             </button>
 
             {/* Admin Portal Button */}
@@ -173,7 +173,7 @@ export default function Navbar({ activePage, setActivePage }) {
                   className="flex items-center gap-2 text-left px-4 py-3 text-base font-semibold rounded-lg bg-emerald-900/60 text-emerald-100 border border-emerald-400/30"
                 >
                   <Sprout className="w-5 h-5 text-[#F4B91F]" />
-                  <span>Portal Tim Penanam</span>
+                  <span>User</span>
                 </motion.button>
 
                 <motion.button

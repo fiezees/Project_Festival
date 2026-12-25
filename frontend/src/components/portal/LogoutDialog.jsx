@@ -3,8 +3,8 @@ import PortalDialog from './PortalDialog';
 
 export default function LogoutDialog({ jumlah, online, onBatal, onKeluar }) {
   return (
-    <PortalDialog className="pt-confirm" label="Keluar dari Portal Tim" onClose={onBatal}>
-      <h2>Keluar dari Portal Tim?</h2>
+    <PortalDialog className="pt-confirm" label="Keluar dari halaman User" onClose={onBatal}>
+      <h2>Keluar dari halaman User?</h2>
       {jumlah > 0 && (
         <p>
           {jumlah} titik belum terkirim. Catatannya tetap tersimpan di ponsel ini dan baru dikirim setelah tim yang sama masuk lagi.

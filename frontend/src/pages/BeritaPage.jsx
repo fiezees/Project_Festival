@@ -1,18 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Newspaper, Search, ArrowLeft, Calendar, User, Clock, 
-  ChevronRight, X, Tag, Share2, Eye, Check, ExternalLink
+  X, Tag, Share2, Eye, Check, ExternalLink
 } from 'lucide-react';
-import { getNews, getNewsCategories, getNewsDetail, getAssetUrl } from '../services/api';
-import { NEWS_DATA } from '../data/mockData';
+import { getNews, getNewsCategories, getNewsDetail } from '../services/api';
+import { NEWS_DATA, TIMELINE_DATA } from '../data/mockData';
 import { fotoBySrc } from '../data/fotoSementara';
+import { KATEGORI_BERITA, formatBerita, urutkanKategori, warnaKategori, fotoGagal } from '../data/berita';
+import { TautanBerita, LencanaKategori, LencanaSumber, AjakanBaca } from '../components/BeritaKartu';
 
-export default function BeritaPage({ onNavigateHome, selectedArticle, setSelectedArticle }) {
+const KATEGORI_TETAP = KATEGORI_BERITA.map((k) => k.nama);
+
+export default function BeritaPage({ onNavigateHome, selectedArticle, setSelectedArticle, initialCategory }) {
   const [newsList, setNewsList] = useState([]);
-  const [categories, setCategories] = useState(['Semua']);
+  const [categories, setCategories] = useState(['Semua', ...KATEGORI_TETAP]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeCategory, setActiveCategory] = useState('Semua');
+  const [activeCategory, setActiveCategory] = useState(initialCategory || 'Semua');
   const [copiedLink, setCopiedLink] = useState(false);
   const [fullArticleDetail, setFullArticleDetail] = useState(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
@@ -32,47 +36,19 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
         if (!isMounted) return;
 
         if (newsRes && newsRes.data && newsRes.data.length > 0) {
-          // Normalize API data to UI structure
-          const formatted = newsRes.data.map((item) => ({
-            id: item.id,
-            slug: item.slug,
-            title: item.judul,
-            category: item.kategori,
-            date: item.published_at
-              ? new Date(item.published_at).toLocaleDateString('id-ID', {
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                })
-              : new Date(item.created_at).toLocaleDateString('id-ID', {
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                }),
-            author: item.penulis,
-            summary: item.ringkasan,
-            content: item.konten || item.ringkasan,
-            image: getAssetUrl(item.gambar_url) || 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=1000&q=80',
-            readTime: item.waktu_baca || '3 menit',
-            viewsCount: item.views_count || 0,
-            isFeatured: Boolean(item.is_featured),
-          }));
+          const formatted = newsRes.data.map((item) => formatBerita(item));
           setNewsList(formatted);
         } else {
           // Fallback to initial mock data if API empty/offline
           setNewsList(NEWS_DATA);
         }
 
-        if (catsRes && catsRes.data && catsRes.data.length > 0) {
-          const catNames = ['Semua', ...catsRes.data.map((c) => c.nama)];
-          setCategories(catNames);
-        } else {
-          setCategories(['Semua', 'Persiapan', 'Edukasi', 'Pengumuman', 'Konservasi', 'Inovasi', 'Komunitas']);
-        }
+        // Semua tahap selalu tampil sebagai kategori, walau dokumentasinya belum ada.
+        const dariApi = catsRes?.data?.map((c) => c.nama) || [];
+        setCategories(['Semua', ...urutkanKategori([...KATEGORI_TETAP, ...dariApi])]);
       } catch (err) {
         console.warn('Gagal memuat berita dinamis, menggunakan data cadangan:', err);
         setNewsList(NEWS_DATA);
-        setCategories(['Semua', 'Persiapan', 'Edukasi', 'Pengumuman', 'Konservasi', 'Inovasi', 'Komunitas']);
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -102,30 +78,7 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
       .then((res) => {
         if (res && res.data) {
           const d = res.data;
-          setFullArticleDetail({
-            id: d.id,
-            slug: d.slug,
-            title: d.judul,
-            category: d.kategori,
-            date: d.published_at
-              ? new Date(d.published_at).toLocaleDateString('id-ID', {
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                })
-              : new Date(d.created_at).toLocaleDateString('id-ID', {
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                }),
-            author: d.penulis,
-            summary: d.ringkasan,
-            content: d.konten,
-            image: getAssetUrl(d.gambar_url) || selectedArticle.image,
-            readTime: d.waktu_baca || '3 menit',
-            viewsCount: d.views_count,
-            isFeatured: Boolean(d.is_featured),
-          });
+          setFullArticleDetail(formatBerita(d, selectedArticle.image));
         } else {
           setFullArticleDetail(selectedArticle);
         }
@@ -144,12 +97,18 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
     const matchesSearch =
       (item.title || '').toLowerCase().includes(q) ||
       (item.summary || '').toLowerCase().includes(q) ||
-      (item.author || '').toLowerCase().includes(q);
+      (item.author || '').toLowerCase().includes(q) ||
+      (item.sumberNama || '').toLowerCase().includes(q);
 
     return matchesCategory && matchesSearch;
   });
 
   const activeArticle = fullArticleDetail || selectedArticle;
+  const tahapAktif = TIMELINE_DATA.find((t) => t.kategori === activeCategory);
+  const jumlahPerKategori = newsList.reduce((acc, item) => {
+    acc[item.category] = (acc[item.category] || 0) + 1;
+    return acc;
+  }, {});
   const activeFoto = fotoBySrc(activeArticle?.image);
 
   const handleCopyLink = () => {
@@ -183,92 +142,120 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-1">
               <h1 className="text-2xl sm:text-3xl font-bold text-[#063F35]">
-                Warta &amp; Kabar Konservasi
+                Berita &amp; Dokumentasi
               </h1>
               <p className="text-[#6b7280] text-sm max-w-2xl">
-                Dokumentasi persiapan aksi lapangan, publikasi edukasi Daerah Aliran Sungai (DAS), dan kabar resmi Festival Tanam Hulu 2026.
+                Dokumentasi Festival Tanam Hulu 2026 dikelompokkan per tahap kegiatan, ditambah unggahan dari Instagram.
+                Berita dari media lain dibuka langsung di situs aslinya.
               </p>
             </div>
 
             <div className="text-xs text-gray-500 bg-white border border-gray-200 px-3.5 py-2 rounded-xl shadow-xs shrink-0 flex items-center gap-2">
               <Newspaper className="w-4 h-4 text-[#2E8068]" />
-              <span>{newsList.length} Artikel Resmi Terpublikasi</span>
+              <span>{newsList.length} berita &amp; dokumentasi</span>
             </div>
           </div>
         </div>
 
         {/* Filter & Search Bar */}
         <div className="space-y-4">
-          
-          {/* Search bar */}
+
           <div className="relative max-w-xl">
             <Search className="w-4 h-4 text-[#6b7280] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Cari kata kunci berita, nama penulis, atau topik..."
+              placeholder="Cari judul, nama media, atau penulis..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full bg-white border border-[#d1d5db] rounded-xl pl-10 pr-4 py-2.5 text-sm text-[#1a1a1a] placeholder-[#9ca3af] focus:outline-none focus:border-[#2E8068] focus:ring-1 focus:ring-[#2E8068]/30 shadow-xs"
             />
           </div>
 
-          {/* Category Tabs */}
+          {/* Kategori = tahapan timeline */}
           <div className="flex flex-wrap gap-2 pt-1">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer shadow-2xs ${
-                  activeCategory === cat
-                    ? 'bg-[#063F35] text-[#F4B91F] shadow-sm ring-1 ring-[#063F35]'
-                    : 'bg-white border border-[#e5e7eb] text-[#374151] hover:bg-[#f3f4f6]'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
+            {categories.map((cat) => {
+              const tahap = KATEGORI_BERITA.find((k) => k.nama === cat)?.tahap;
+              const aktif = activeCategory === cat;
+              const jumlah = cat === 'Semua' ? newsList.length : jumlahPerKategori[cat] || 0;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setActiveCategory(cat)}
+                  aria-pressed={aktif}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
+                    aktif
+                      ? 'bg-[#063F35] text-white shadow-sm'
+                      : 'bg-white border border-[#e5e7eb] text-[#374151] hover:bg-[#f3f4f6]'
+                  }`}
+                >
+                  {tahap && (
+                    <span
+                      className="w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center text-white"
+                      style={{ backgroundColor: aktif ? '#F4B91F' : warnaKategori(cat), color: aktif ? '#063F35' : '#fff' }}
+                    >
+                      {tahap}
+                    </span>
+                  )}
+                  {cat}
+                  <span className={`text-[11px] ${aktif ? 'text-white/70' : 'text-[#9ca3af]'}`}>{jumlah}</span>
+                </button>
+              );
+            })}
           </div>
+
+          {tahapAktif && (
+            <div
+              className="bg-white border-l-4 rounded-r-xl px-4 py-3 text-sm text-[#374151] max-w-3xl"
+              style={{ borderColor: warnaKategori(activeCategory) }}
+            >
+              <div className="font-semibold text-[#063F35]">
+                Tahap {tahapAktif.step} · {tahapAktif.title}
+              </div>
+              <div className="text-xs text-[#6b7280] mt-0.5">
+                {tahapAktif.date}{tahapAktif.laporan ? ` · Laporan ${tahapAktif.laporan}` : ''}
+              </div>
+              <p className="mt-1.5">{tahapAktif.description}</p>
+            </div>
+          )}
+          {activeCategory === 'Feed Instagram' && (
+            <div className="bg-white border-l-4 border-[#B4305E] rounded-r-xl px-4 py-3 text-sm text-[#374151] max-w-3xl">
+              Unggahan dari akun Instagram Galapagos dan Festival Tanam Hulu. Ketuk kartu untuk membuka unggahannya di Instagram.
+            </div>
+          )}
 
         </div>
 
-        {/* Loading state */}
         {loading && (
           <div className="py-20 text-center space-y-3">
             <div className="w-8 h-8 border-3 border-[#2E8068] border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-sm text-gray-500">Memuat kabar berita terbaru...</p>
+            <p className="text-sm text-gray-500">Memuat berita...</p>
           </div>
         )}
 
-        {/* News Grid */}
         {!loading && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredNews.map((article) => (
-              <div
+              <TautanBerita
                 key={article.id || article.slug}
-                onClick={() => setSelectedArticle(article)}
+                article={article}
+                onOpen={setSelectedArticle}
                 className="cursor-pointer bg-white border border-[#e5e7eb] rounded-2xl overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1"
               >
                 <div>
                   <div className="relative h-48 overflow-hidden bg-gray-100">
                     <img
                       src={article.image}
-                      alt={article.title}
+                      alt=""
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=1000&q=80';
-                      }}
+                      onError={fotoGagal}
                     />
-                    <div className="absolute top-3 left-3 bg-[#063F35]/90 backdrop-blur-sm text-[#F4B91F] text-[10px] font-extrabold px-2.5 py-1 rounded-lg shadow-xs uppercase tracking-wide">
-                      {article.category}
+                    <div className="absolute top-3 left-3">
+                      <LencanaKategori nama={article.category} />
                     </div>
-
-                    {article.isFeatured && (
-                      <div className="absolute top-3 right-3 bg-amber-400 text-amber-950 text-[10px] font-black px-2 py-0.5 rounded-lg shadow-sm flex items-center gap-1">
-                        <span>📌</span>
-                        <span>Headline</span>
-                      </div>
-                    )}
+                    <div className="absolute top-3 right-3">
+                      <LencanaSumber article={article} />
+                    </div>
                   </div>
 
                   <div className="p-5 space-y-3">
@@ -282,7 +269,7 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
                         <Clock className="w-3.5 h-3.5 text-[#2E8068]" />
                         {article.readTime}
                       </span>
-                      {article.viewsCount > 0 && (
+                      {!article.eksternal && article.viewsCount > 0 && (
                         <>
                           <span>•</span>
                           <span className="flex items-center gap-1 text-gray-400">
@@ -293,7 +280,7 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
                       )}
                     </div>
 
-                    <h3 className="text-lg font-bold text-[#063F35] group-hover:text-[#2E8068] transition-colors line-clamp-2 leading-snug">
+                    <h3 className="text-lg font-bold text-[#063F35] group-hover:text-[#2E8068] transition-colors line-clamp-3 leading-snug">
                       {article.title}
                     </h3>
 
@@ -303,18 +290,16 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
                   </div>
                 </div>
 
-                <div className="p-5 pt-0 border-t border-[#f3f4f6] mt-3 flex items-center justify-between text-xs font-semibold text-[#2E8068] transition-colors">
-                  <span className="flex items-center gap-1.5 text-[#374151] truncate max-w-[150px]">
-                    <User className="w-3.5 h-3.5 text-[#6b7280]" />
-                    {article.author}
+                <div className="px-5 py-4 border-t border-[#f3f4f6] flex items-center justify-between gap-3 text-xs">
+                  <span className="flex items-center gap-1.5 text-[#374151] truncate min-w-0">
+                    <User className="w-3.5 h-3.5 text-[#6b7280] shrink-0" />
+                    <span className="truncate">{article.author}</span>
                   </span>
-                  <span className="flex items-center gap-1 group-hover:text-[#0B5D4B] shrink-0">
-                    Baca Artikel
-                    <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  <span className="shrink-0">
+                    <AjakanBaca article={article} />
                   </span>
                 </div>
-
-              </div>
+              </TautanBerita>
             ))}
           </div>
         )}
@@ -322,8 +307,19 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
         {!loading && filteredNews.length === 0 && (
           <div className="text-center py-16 bg-white rounded-2xl border border-[#e5e7eb] shadow-xs">
             <Newspaper className="w-12 h-12 text-[#9ca3af] mx-auto mb-3" />
-            <h3 className="text-lg font-bold text-[#063F35]">Tidak ada artikel berita ditemukan</h3>
-            <p className="text-[#6b7280] text-xs sm:text-sm mt-1">Coba gunakan kata kunci pencarian lain atau pilih kategori 'Semua'.</p>
+            {searchTerm ? (
+              <>
+                <h3 className="text-lg font-bold text-[#063F35]">Tidak ada berita yang cocok</h3>
+                <p className="text-[#6b7280] text-xs sm:text-sm mt-1">Coba kata kunci lain atau pilih kategori Semua.</p>
+              </>
+            ) : (
+              <>
+                <h3 className="text-lg font-bold text-[#063F35]">Dokumentasi tahap ini belum tersedia</h3>
+                <p className="text-[#6b7280] text-xs sm:text-sm mt-1">
+                  Berita dan foto kegiatan akan ditambahkan di sini setelah tersedia.
+                </p>
+              </>
+            )}
           </div>
         )}
 
@@ -433,6 +429,18 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
                 <div className="text-[#374151] text-sm sm:text-base leading-relaxed whitespace-pre-line space-y-4">
                   {activeArticle.content}
                 </div>
+
+                {activeArticle.eksternal && (
+                  <a
+                    href={activeArticle.sumberUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 bg-[#2E8068] hover:bg-[#063F35] text-white font-semibold px-4 py-2 rounded-xl text-sm"
+                  >
+                    Baca berita lengkap di {activeArticle.sumberNama}
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
+                )}
 
                 <div className="pt-6 border-t border-[#e5e7eb] flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="flex items-center gap-2 text-xs text-[#6b7280] font-medium">

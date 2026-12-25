@@ -11,7 +11,7 @@ const SITE_ORIGIN = 'https://galapagos.id';
 const DESCRIPTIONS = {
   yayasan: 'Galapagos — perkumpulan pencinta alam dari SMAN 1 Padang sejak 1986: SISPALA, Perkumpulan, dan Yayasan Galapagos Lestari Indonesia.',
   organisasi: 'Tiga tingkatan organisasi Galapagos di Padang: SISPALA Galapagos SMAN 1 Padang, Perkumpulan, dan Yayasan Galapagos Lestari Indonesia.',
-  home: 'Festival Tanam Hulu 2026 oleh Galapagos: aksi tanam 60.000 pohon di hulu DAS Batang Kuranji, Pauh dan Kuranji, Kota Padang.',
+  home: 'Festival Tanam Hulu 2026 oleh Galapagos: aksi tanam di hulu DAS Batang Kuranji, Guo (Kuranji) dan Batu Busuak (Pauh), Kota Padang. Setiap pohon tercatat di peta.',
   peta: 'Peta WebGIS titik tanam Festival Tanam Hulu 2026 di Guo (Kuranji) dan Batu Busuak (Pauh), Kota Padang.',
   berita: 'Berita dan kabar terbaru Festival Tanam Hulu 2026 dari Galapagos, Kota Padang.',
 };
@@ -57,7 +57,7 @@ export function setTabBranding(page = 'yayasan', section = null) {
   } else if (page === 'berita') {
     document.title = 'Berita & Kabar Aksi — Festival Tanam Hulu 2026';
   } else if (page === 'tim') {
-    document.title = 'Portal Tim Penanaman — Festival Tanam Hulu 2026';
+    document.title = 'User — Festival Tanam Hulu 2026';
   } else if (page === 'admin') {
     document.title = 'Panel Admin Panitia — Festival Tanam Hulu 2026';
   } else {

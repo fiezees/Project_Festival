@@ -3,7 +3,7 @@ import { ArrowUpRight, Plus, X } from 'lucide-react';
 import PortalDialog from './PortalDialog';
 import PointPhoto from './PointPhoto';
 import PointStatus from './PointStatus';
-import { formatDate, formatDateTime, pointLabel, splitSpecies, statusOf } from './portalUtils';
+import { formatDate, formatDateTime, pointLabel, splitSpecies } from './portalUtils';
 
 function DetailPhoto({ url, title, note, onView, onAdd, disabled }) {
   return (
@@ -86,13 +86,6 @@ export default function PointDetail({ point, order, onClose, onEdit, onView, onD
           </div>
         )}
 
-        {point.catatan_verifikasi && (
-          <div className={`pt-note ${statusOf(point) === 'rejected' ? 'pt-note--rejected' : ''}`}>
-            <strong>Catatan panitia</strong>
-            <p>{point.catatan_verifikasi}</p>
-          </div>
-        )}
-
         <div className="pt-pair">
           <DetailPhoto url={point.foto_before_url} title="Before" note="saat ditanam" onView={() => onView('before')} onAdd={edit} disabled={mengirim} />
           <DetailPhoto url={point.foto_after_url} title="After" note="setelah 6 bulan" onView={() => onView('after')} onAdd={edit} disabled={mengirim} />
@@ -119,9 +112,7 @@ export default function PointDetail({ point, order, onClose, onEdit, onView, onD
           </>
         ) : (
           <div className="pt-actions">
-            {statusOf(point) !== 'approved' && (
-              <button type="button" className="pt-textbtn pt-textbtn--danger" disabled={mengirim} onClick={() => setConfirming(true)}>Hapus titik</button>
-            )}
+            <button type="button" className="pt-textbtn pt-textbtn--danger" disabled={mengirim} onClick={() => setConfirming(true)}>Hapus titik</button>
             <button type="button" className="pt-btn pt-btn--solid" onClick={edit} disabled={mengirim}>
               {point.lokal || point.foto_after_url ? 'Edit data' : 'Edit atau tambah After'}
             </button>

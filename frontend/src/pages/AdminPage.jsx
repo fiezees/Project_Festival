@@ -1,20 +1,28 @@
 import React, { useState, useEffect } from 'react';
 import {
   Lock, User, LogOut, Search, RefreshCw, CheckCircle2, Clock, AlertCircle,
-  Trash2, Eye, ExternalLink, ArrowLeft, X, Save, Database, Users, Sprout,
-  Compass, AlertTriangle, Newspaper, Pin, Archive, Plus, Edit, Upload, Tag, Camera
+  Trash2, Eye, ExternalLink, ArrowLeft, X, Save, Database, Users,
+  Newspaper, Pin, Archive, Plus, Edit, Upload, Tag
 } from 'lucide-react';
 import { 
   adminLogin, downloadDatabaseBackup,
-  getAdminPlantingPoints, verifyPlantingPoint,
   getAssetUrl,
   getAdminNews, createAdminNews, updateAdminNews, updateAdminNewsStatus,
   toggleAdminNewsFeature, deleteAdminNews, uploadAdminNewsImage,
   getNewsCategories, createAdminNewsCategory, updateAdminNewsCategory, deleteAdminNewsCategory
 } from '../services/api';
-import { validatePointGeofence } from '../utils/geofence';
 import { optimizeImageForWeb } from '../utils/imageOptimizer';
 import TeamManager from '../components/admin/TeamManager';
+import { KATEGORI_BERITA } from '../data/berita';
+
+// published_at dari API → 'YYYY-MM-DD' (tanggal setempat) untuk input tanggal.
+function keTanggalIso(nilai) {
+  if (!nilai) return '';
+  const d = new Date(nilai);
+  if (Number.isNaN(d.getTime())) return '';
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
 
 export default function AdminPage({ onNavigateHome }) {
   // Auth state
@@ -36,16 +44,9 @@ export default function AdminPage({ onNavigateHome }) {
   const [actionSuccessMsg, setActionSuccessMsg] = useState('');
   const [backingUp, setBackingUp] = useState(false);
 
-  // Admin Tabs: 'teams' | 'curation' | 'news'
+  // Admin Tabs: 'teams' | 'news'
   const [activeAdminTab, setActiveAdminTab] = useState('teams');
   const [teamCount, setTeamCount] = useState(0);
-
-  // Planting points curation tab state
-  const [adminPointsList, setAdminPointsList] = useState([]);
-  const [loadingAdminPoints, setLoadingAdminPoints] = useState(false);
-  const [pointsFilter, setPointsFilter] = useState('Semua');
-  const [verifyingPointId, setVerifyingPointId] = useState(null);
-  const [previewCurPhoto, setPreviewCurPhoto] = useState(null);
 
   // News & Articles Management State
   const [adminNewsList, setAdminNewsList] = useState([]);
@@ -63,12 +64,15 @@ export default function AdminPage({ onNavigateHome }) {
     judul: '',
     ringkasan: '',
     konten: '',
-    kategori: 'Persiapan',
+    kategori: KATEGORI_BERITA[0].nama,
     penulis: '',
     gambar_url: '',
     waktu_baca: '',
     status: 'published',
     is_featured: 0,
+    sumber_url: '',
+    sumber_nama: '',
+    tanggal_terbit: '',
   });
   const [newsThumbFile, setNewsThumbFile] = useState(null);
   const [newsThumbPreview, setNewsThumbPreview] = useState('');
@@ -95,31 +99,17 @@ export default function AdminPage({ onNavigateHome }) {
         else if (newsEditorModalOpen) setNewsEditorModalOpen(false);
         else if (categoryModalOpen) setCategoryModalOpen(false);
         else if (deleteNewsConfirmId) setDeleteNewsConfirmId(null);
-        else if (previewCurPhoto) setPreviewCurPhoto(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [previewNewsModal, newsEditorModalOpen, categoryModalOpen, deleteNewsConfirmId, previewCurPhoto]);
+  }, [previewNewsModal, newsEditorModalOpen, categoryModalOpen, deleteNewsConfirmId]);
 
   const handleLogout = () => {
     setToken('');
     setAdminUser(null);
     localStorage.removeItem('fth_admin_token');
     localStorage.removeItem('fth_admin_user');
-  };
-
-  // Fetch curation points
-  const fetchAdminPoints = async (status = '') => {
-    setLoadingAdminPoints(true);
-    try {
-      const res = await getAdminPlantingPoints(token, status === 'Semua' ? '' : status);
-      setAdminPointsList(res.data || []);
-    } catch (err) {
-      console.error('Fetch admin points error:', err);
-    } finally {
-      setLoadingAdminPoints(false);
-    }
   };
 
   // Fetch news list & stats for admin
@@ -157,14 +147,12 @@ export default function AdminPage({ onNavigateHome }) {
   // Load data according to active tab
   useEffect(() => {
     if (token) {
-      if (activeAdminTab === 'curation') {
-        fetchAdminPoints(pointsFilter);
-      } else if (activeAdminTab === 'news') {
+      if (activeAdminTab === 'news') {
         fetchAdminNews();
         fetchAdminNewsCategories();
       }
     }
-  }, [token, activeAdminTab, pointsFilter, newsFilterStatus, newsFilterCategory, newsSearchQuery]);
+  }, [token, activeAdminTab, newsFilterStatus, newsFilterCategory, newsSearchQuery]);
 
   // Open Create News Modal
   const handleOpenCreateNews = () => {
@@ -173,12 +161,15 @@ export default function AdminPage({ onNavigateHome }) {
       judul: '',
       ringkasan: '',
       konten: '',
-      kategori: newsCategories[0]?.nama || 'Persiapan',
+      kategori: newsCategories[0]?.nama || KATEGORI_BERITA[0].nama,
       penulis: adminUser?.nama_lengkap || 'Admin Redaksi',
       gambar_url: '',
       waktu_baca: '',
       status: 'published',
       is_featured: 0,
+      sumber_url: '',
+      sumber_nama: '',
+      tanggal_terbit: '',
     });
     setNewsThumbFile(null);
     setNewsThumbPreview('');
@@ -194,12 +185,15 @@ export default function AdminPage({ onNavigateHome }) {
       judul: article.judul || '',
       ringkasan: article.ringkasan || '',
       konten: article.konten || '',
-      kategori: article.kategori || 'Persiapan',
+      kategori: article.kategori || KATEGORI_BERITA[0].nama,
       penulis: article.penulis || adminUser?.nama_lengkap || 'Admin Redaksi',
       gambar_url: article.gambar_url || '',
       waktu_baca: article.waktu_baca || '',
       status: article.status || 'published',
       is_featured: article.is_featured || 0,
+      sumber_url: article.sumber_url || '',
+      sumber_nama: article.sumber_nama || '',
+      tanggal_terbit: keTanggalIso(article.published_at),
     });
     setNewsThumbFile(null);
     setNewsThumbPreview(article.gambar_url ? getAssetUrl(article.gambar_url) : '');
@@ -239,8 +233,12 @@ export default function AdminPage({ onNavigateHome }) {
       alert('Judul berita wajib diisi.');
       return;
     }
-    if (!newsFormData.konten.trim()) {
-      alert('Konten berita wajib diisi.');
+    // Berita dari media lain cukup ringkasan; isi lengkapnya ada di tautan asli.
+    const kontenFinal = newsFormData.konten.trim() || (newsFormData.sumber_url.trim() ? newsFormData.ringkasan.trim() : '');
+    if (kontenFinal.length < 10) {
+      alert(newsFormData.sumber_url.trim()
+        ? 'Isi ringkasan (minimal 10 karakter) atau konten berita.'
+        : 'Konten berita wajib diisi (minimal 10 karakter).');
       return;
     }
 
@@ -261,6 +259,7 @@ export default function AdminPage({ onNavigateHome }) {
       const finalStatus = overrideStatus || newsFormData.status || 'published';
       const payload = {
         ...newsFormData,
+        konten: kontenFinal,
         gambar_url: finalImageUrl,
         status: finalStatus,
       };
@@ -360,26 +359,6 @@ export default function AdminPage({ onNavigateHome }) {
     }
   };
 
-  // Verify planting point
-  const handleVerifyPoint = async (pointId, newStatus, note = '') => {
-    setVerifyingPointId(pointId);
-    try {
-      await verifyPlantingPoint(token, pointId, newStatus, note);
-      setAdminPointsList((prev) =>
-        prev.map((pt) =>
-          pt.id === pointId
-            ? { ...pt, status_verifikasi: newStatus, catatan_verifikasi: note || null }
-            : pt
-        )
-      );
-      showNotification(`Titik penanaman berhasil diverifikasi menjadi "${newStatus}".`);
-    } catch (err) {
-      alert(`Gagal verifikasi titik tanam: ${err.message}`);
-    } finally {
-      setVerifyingPointId(null);
-    }
-  };
-
   // Download database backup (.sql)
   const handleDownloadBackup = async () => {
     setBackingUp(true);
@@ -456,7 +435,7 @@ export default function AdminPage({ onNavigateHome }) {
               Panel Administrasi Panitia
             </h1>
             <p className="text-sm text-gray-600">
-              Masuk untuk mengelola tim peserta, verifikasi titik tanam, dan berita Festival Tanam Hulu 2026
+              Masuk untuk mengelola tim peserta dan berita Festival Tanam Hulu 2026
             </p>
           </div>
 
@@ -606,7 +585,7 @@ export default function AdminPage({ onNavigateHome }) {
           </div>
         )}
 
-        {/* Navigation Tabs (Tim Peserta / Verifikasi / Berita) */}
+        {/* Navigation Tabs (Tim Peserta / Berita) */}
         <div className="flex items-center gap-2 border-b border-gray-200 pb-2 overflow-x-auto text-xs sm:text-sm font-bold">
           <button
             type="button"
@@ -622,24 +601,6 @@ export default function AdminPage({ onNavigateHome }) {
             {teamCount > 0 && (
               <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 text-white font-mono">
                 {teamCount}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveAdminTab('curation')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
-              activeAdminTab === 'curation'
-                ? 'bg-[#063F35] text-white shadow-md'
-                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100 bg-white border border-gray-200'
-            }`}
-          >
-            <Sprout className="w-4 h-4 text-[#F4B91F]" />
-            <span>Verifikasi Titik Tanam</span>
-            {adminPointsList.filter((p) => p.status_verifikasi === 'pending').length > 0 && (
-              <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-amber-400 text-amber-950 font-mono font-bold animate-pulse">
-                {adminPointsList.filter((p) => p.status_verifikasi === 'pending').length} Baru
               </span>
             )}
           </button>
@@ -674,245 +635,6 @@ export default function AdminPage({ onNavigateHome }) {
             }}
             onCountChange={setTeamCount}
           />
-        )}
-
-        {/* TAB 3: VERIFIKASI TITIK TANAM WEBGIS */}
-        {activeAdminTab === 'curation' && (
-          <div className="space-y-6 animate-fade-in">
-            <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-black text-[#063F35]">
-                    Verifikasi Titik Tanam WebGIS
-                  </h2>
-                  <p className="text-xs text-gray-500">
-                    Periksa koordinat GPS dan bukti foto aksi penanaman tim sebelum titik resmi diterbitkan ke peta WebGIS publik.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <select
-                    value={pointsFilter}
-                    onChange={(e) => setPointsFilter(e.target.value)}
-                    className="text-xs font-semibold bg-gray-50 border border-gray-300 rounded-lg px-3 py-2 text-gray-700 focus:bg-white focus:outline-none"
-                  >
-                    <option value="Semua">Semua Titik</option>
-                    <option value="pending">⏳ Menunggu Verifikasi</option>
-                    <option value="approved">✅ Disetujui (Tayang)</option>
-                    <option value="rejected">⚠️ Perlu Revisi</option>
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => fetchAdminPoints(pointsFilter)}
-                    disabled={loadingAdminPoints}
-                    className="flex items-center gap-1.5 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg transition-colors cursor-pointer"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${loadingAdminPoints ? 'animate-spin' : ''}`} />
-                    <span>Segarkan</span>
-                  </button>
-                </div>
-              </div>
-
-              {adminPointsList.length === 0 ? (
-                <div className="p-8 text-center border-2 border-dashed border-gray-200 rounded-xl space-y-2">
-                  <Sprout className="w-10 h-10 text-gray-400 mx-auto" />
-                  <h4 className="text-sm font-bold text-gray-700">Tidak Ada Titik Tanam Ditemukan</h4>
-                  <p className="text-xs text-gray-500 max-w-md mx-auto">
-                    Belum ada data titik tanam yang cocok dengan filter ini. Titik tanam akan masuk saat kelompok peserta menginput melalui Portal Tim (/portal-tim).
-                  </p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
-                  {adminPointsList.map((pt) => {
-                    const geo = validatePointGeofence(pt.latitude, pt.longitude, pt.lokasi_id || pt.lokasi_nama);
-                    return (
-                    <div 
-                      key={pt.id} 
-                      className={`p-4 rounded-xl border bg-white shadow-xs space-y-3 transition-all ${
-                        geo.status === 'out_of_bounds' 
-                          ? 'border-rose-300 ring-1 ring-rose-200' 
-                          : 'border-gray-200'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[10px] font-mono font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
-                              #TP-{String(pt.id).padStart(3, '0')}
-                            </span>
-                            <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">
-                              {pt.nama_tim || pt.nama_peserta}
-                            </span>
-                            {pt.status_verifikasi === 'pending' && pt.updated_at && (
-                              <span className="text-[10px] font-bold text-sky-800 bg-sky-100 border border-sky-200 px-2 py-0.5 rounded-full">
-                                Pembaruan • Verifikasi Ulang
-                              </span>
-                            )}
-                            {geo.status === 'out_of_bounds' && (
-                              <span className="text-[10px] font-black text-rose-800 bg-rose-100 border border-rose-300 px-2 py-0.5 rounded-full flex items-center gap-1 animate-pulse">
-                                <AlertTriangle className="w-3 h-3 text-rose-600" />
-                                <span>Di Luar Zona ({geo.distanceFormatted})</span>
-                              </span>
-                            )}
-                          </div>
-                          <h4 className="text-sm font-black text-[#063F35] mt-1">{pt.jenis_pohon}</h4>
-                          <p className="text-xs text-gray-500 flex items-center gap-1">
-                            <Compass className="w-3 h-3 text-gray-400" />
-                            <span>{pt.lokasi_nama}</span>
-                          </p>
-                        </div>
-                        <div>
-                          {pt.status_verifikasi === 'approved' ? (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                              Disetujui
-                            </span>
-                          ) : pt.status_verifikasi === 'rejected' ? (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
-                              Ditolak
-                            </span>
-                          ) : (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 animate-pulse">
-                              Pending
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Geofence Alert Banner if point is far outside zone */}
-                      {geo.status === 'out_of_bounds' && (
-                        <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-[11px] text-rose-900 space-y-1">
-                          <div className="flex items-center gap-1.5 font-bold">
-                            <AlertTriangle className="w-3.5 h-3.5 text-rose-600 flex-shrink-0" />
-                            <span>Peringatan Geofence (Titik Di Luar Zona Konservasi)</span>
-                          </div>
-                          <p className="text-rose-800 leading-relaxed text-[10px]">
-                            Titik ini terdeteksi berada <strong>{geo.distanceFormatted}</strong> di luar batas resmi polygon {pt.lokasi_nama}. Kemungkinan direkam dari rumah/kosan, bukan di hulu sungai lokasi penanaman.
-                          </p>
-                        </div>
-                      )}
-
-                      {/* Before / After Photos (Portrait 3:4) */}
-                      <div className="grid grid-cols-2 gap-2">
-                        {pt.foto_before_url ? (
-                        <div 
-                          onClick={() => setPreviewCurPhoto(pt.foto_before_url)}
-                          className="relative rounded-lg overflow-hidden bg-gray-100 aspect-[3/4] border border-gray-200 cursor-pointer group shadow-xs"
-                          title="Klik untuk melihat foto saat pertama ditanam penuh"
-                        >
-                          <img 
-                            src={getAssetUrl(pt.foto_before_url)}
-                            alt="Before (Awal Tanam)"
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                            onError={(e) => {
-                              e.currentTarget.onerror = null;
-                              e.currentTarget.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400" fill="%23f1f5f9"><rect width="300" height="400" fill="%23f1f5f9"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="12" fill="%2394a3b8">🌱 Foto Belum Tersedia</text></svg>';
-                            }}
-                          />
-                          <span className="absolute bottom-1.5 left-1.5 bg-black/70 backdrop-blur-xs text-white text-[9px] font-bold px-1.5 py-0.5 rounded">Before · Awal</span>
-                          <span className="absolute top-1.5 right-1.5 bg-black/50 text-white text-[8px] px-1 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity">🔍</span>
-                        </div>
-                        ) : (
-                          <div className="relative rounded-lg bg-slate-50 aspect-[3/4] border-2 border-dashed border-slate-200 flex flex-col items-center justify-center p-2.5 text-center gap-1">
-                            <Camera className="w-5 h-5 text-slate-400" />
-                            <span className="text-[10px] font-bold text-slate-600 leading-tight">
-                              Before (Awal)
-                            </span>
-                            <span className="text-[9px] text-slate-500 leading-snug">
-                              Tidak diunggah oleh tim
-                            </span>
-                          </div>
-                        )}
-                        {pt.foto_after_url ? (
-                          <div
-                            onClick={() => setPreviewCurPhoto(pt.foto_after_url)}
-                            className="relative rounded-lg overflow-hidden bg-gray-100 aspect-[3/4] border border-gray-200 cursor-pointer group shadow-xs"
-                            title="Klik untuk melihat foto perkembangan 6 bulan penuh"
-                          >
-                            <img
-                              src={getAssetUrl(pt.foto_after_url)}
-                              alt="After (6 Bulan)"
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                              onError={(e) => {
-                                e.currentTarget.onerror = null;
-                                e.currentTarget.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400" fill="%23f1f5f9"><rect width="300" height="400" fill="%23f1f5f9"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="12" fill="%2394a3b8">🌱 Foto Belum Tersedia</text></svg>';
-                              }}
-                            />
-                            <span className="absolute bottom-1.5 left-1.5 bg-emerald-950/85 backdrop-blur-xs text-[#F4B91F] text-[9px] font-bold px-1.5 py-0.5 rounded">After · 6 Bln</span>
-                            <span className="absolute top-1.5 right-1.5 bg-black/50 text-white text-[8px] px-1 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity">🔍</span>
-                          </div>
-                        ) : (
-                          <div className="relative rounded-lg bg-slate-50 aspect-[3/4] border-2 border-dashed border-slate-200 flex flex-col items-center justify-center p-2.5 text-center gap-1">
-                            <Clock className="w-5 h-5 text-slate-400" />
-                            <span className="text-[10px] font-bold text-slate-600 leading-tight">
-                              After (6 Bulan)
-                            </span>
-                            <span className="text-[9px] text-slate-500 leading-snug">
-                              Menunggu pembaruan 6 bulan oleh tim
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Coordinates */}
-                      <div className="flex items-center justify-between text-xs text-gray-500 pt-1 border-t border-gray-100">
-                        <a
-                          href={`https://www.google.com/maps/search/?api=1&query=${pt.latitude},${pt.longitude}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex items-center gap-1 text-[11px] font-mono text-emerald-700 hover:underline"
-                          title="Buka titik koordinat di Google Maps (Citra Satelit)"
-                        >
-                          <Compass className="w-3.5 h-3.5" />
-                          <span>{pt.latitude}, {pt.longitude}{pt.akurasi_gps_m != null && ` (±${pt.akurasi_gps_m} m)`}</span>
-                          <ExternalLink className="w-3 h-3 text-gray-400" />
-                        </a>
-                        <span className="text-[10px] text-gray-400">
-                          {pt.updated_at ? `Diperbarui ${formatDate(pt.updated_at)}` : formatDate(pt.dicatat_pada || pt.created_at)}
-                        </span>
-                      </div>
-
-                      {/* Catatan verifikasi */}
-                      {pt.catatan_verifikasi && (
-                        <div className="p-2 bg-amber-50 rounded-lg text-[11px] text-amber-900 border border-amber-200">
-                          Catatan: {pt.catatan_verifikasi}
-                        </div>
-                      )}
-
-                      {/* Action buttons */}
-                      <div className="pt-2 flex items-center justify-end gap-1.5 border-t border-gray-100">
-                        {pt.status_verifikasi !== 'approved' && (
-                          <button
-                            type="button"
-                            disabled={verifyingPointId === pt.id}
-                            onClick={() => handleVerifyPoint(pt.id, 'approved')}
-                            className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-bold transition-colors cursor-pointer"
-                          >
-                            Setujui
-                          </button>
-                        )}
-                        {pt.status_verifikasi !== 'rejected' && (
-                          <button
-                            type="button"
-                            disabled={verifyingPointId === pt.id}
-                            onClick={() => {
-                              const defaultReason = geo.status === 'out_of_bounds'
-                                ? `Ditolak: Koordinat terdeteksi berjarak ${geo.distanceFormatted} di luar batas resmi ${pt.lokasi_nama}. Mohon catat titik saat berada di lokasi penanaman langsung.`
-                                : (pt.catatan_verifikasi || '');
-                              const note = prompt('Masukkan catatan revisi / penolakan untuk tim:', defaultReason);
-                              if (note !== null) handleVerifyPoint(pt.id, 'rejected', note);
-                            }}
-                            className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-md text-xs font-bold transition-colors cursor-pointer"
-                          >
-                            Tolak/Revisi
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-                </div>
-              )}
-            </div>
-          </div>
         )}
 
         {/* TAB 4: NEWS & ARTICLES MANAGEMENT */}
@@ -1178,6 +900,16 @@ export default function AdminPage({ onNavigateHome }) {
                           <p className="text-xs text-gray-600 line-clamp-2 mt-1 leading-relaxed">
                             {art.ringkasan || (art.konten ? art.konten.slice(0, 140) + '...' : '-')}
                           </p>
+                          {art.sumber_url && (
+                            <a
+                              href={art.sumber_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-block mt-1 text-[11px] font-semibold text-[#2E8068] underline underline-offset-2"
+                            >
+                              Link asli: {art.sumber_nama || art.sumber_url} ↗
+                            </a>
+                          )}
                         </div>
 
                         {/* Meta & Action Controls */}
@@ -1271,31 +1003,6 @@ export default function AdminPage({ onNavigateHome }) {
 
       </main>
 
-      {/* MODAL: Fullsize Curation Photo Viewer */}
-      {previewCurPhoto && (
-        <div 
-          onClick={() => setPreviewCurPhoto(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fade-in cursor-zoom-out"
-        >
-          <div className="relative max-w-2xl w-full" onClick={(e) => e.stopPropagation()}>
-            <img 
-              src={getAssetUrl(previewCurPhoto)} 
-              alt="Foto Verifikasi Lokasi"
-              className="w-full max-h-[85vh] object-contain rounded-xl shadow-2xl" 
-              onError={(e) => {
-                e.currentTarget.onerror = null;
-                e.currentTarget.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400" fill="%231e293b"><rect width="600" height="400" fill="%231e293b"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="14" fill="%2394a3b8">🌱 Foto Belum Dapat Ditampilkan</text></svg>';
-              }}
-            />
-            <button
-              onClick={() => setPreviewCurPhoto(null)}
-              className="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/60 text-white font-bold flex items-center justify-center hover:bg-black cursor-pointer"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* ─────────────────────────────────────────────────────────────
           MODAL 1: News Editor (Create / Edit Article with Universal Image Optimizer)
@@ -1394,6 +1101,48 @@ export default function AdminPage({ onNavigateHome }) {
                 </div>
               </div>
 
+              {/* Berita dari media lain atau unggahan Instagram */}
+              <div className="rounded-xl border border-[#2E8068]/25 bg-[#2E8068]/5 p-4 space-y-3">
+                <div>
+                  <div className="text-xs font-bold text-gray-700 uppercase">Berita dari media lain / Instagram (opsional)</div>
+                  <p className="text-[11px] text-gray-500 mt-0.5">
+                    Isi link berita asli bila berita ini dari media atau Instagram. Di situs, kartunya langsung membuka link tersebut di tab baru.
+                    Untuk berita seperti itu, konten lengkap boleh dikosongkan.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="sm:col-span-3">
+                    <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">Link berita asli</label>
+                    <input
+                      type="url"
+                      value={newsFormData.sumber_url}
+                      onChange={(e) => setNewsFormData({ ...newsFormData, sumber_url: e.target.value })}
+                      placeholder="https://sumbar.antaranews.com/berita/... atau https://www.instagram.com/p/..."
+                      className="w-full px-3.5 py-2 bg-white border border-gray-300 rounded-xl text-gray-800 focus:outline-none focus:border-[#063F35] text-xs"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">Nama media</label>
+                    <input
+                      type="text"
+                      value={newsFormData.sumber_nama}
+                      onChange={(e) => setNewsFormData({ ...newsFormData, sumber_nama: e.target.value })}
+                      placeholder="Contoh: ANTARA Sumbar, Instagram @galapagos"
+                      className="w-full px-3.5 py-2 bg-white border border-gray-300 rounded-xl text-gray-800 focus:outline-none focus:border-[#063F35] text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">Tanggal terbit</label>
+                    <input
+                      type="date"
+                      value={newsFormData.tanggal_terbit}
+                      onChange={(e) => setNewsFormData({ ...newsFormData, tanggal_terbit: e.target.value })}
+                      className="w-full px-3.5 py-2 bg-white border border-gray-300 rounded-xl text-gray-800 focus:outline-none focus:border-[#063F35] text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+
               {/* Ringkasan Singkat / Lead */}
               <div>
                 <label className="block text-xs font-bold text-gray-700 uppercase mb-1">
@@ -1412,7 +1161,7 @@ export default function AdminPage({ onNavigateHome }) {
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-xs font-bold text-gray-700 uppercase">
-                    Konten Lengkap Berita <span className="text-rose-500">*</span>
+                    Konten Lengkap Berita {newsFormData.sumber_url.trim() ? <span className="text-gray-400 normal-case font-medium">(opsional untuk berita dari media lain)</span> : <span className="text-rose-500">*</span>}
                   </label>
                   <span className="text-[11px] text-gray-400">
                     {(newsFormData.konten || '').trim().split(/\s+/).filter(Boolean).length} kata

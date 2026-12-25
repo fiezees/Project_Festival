@@ -107,7 +107,7 @@ function TeamFormModal({ team, onClose, onSubmit, saving }) {
   return (
     <Modal
       title={isEdit ? 'Ubah Data Kelompok' : 'Daftarkan Kelompok Peserta'}
-      subtitle={isEdit ? team.nama_tim : 'Akun Portal Tim dibuat otomatis setelah disimpan.'}
+      subtitle={isEdit ? team.nama_tim : 'Akun User dibuat otomatis setelah disimpan.'}
       icon={isEdit ? Pencil : UserPlus}
       onClose={onClose}
       wide
@@ -372,7 +372,7 @@ function CredentialsModal({ items, onClose }) {
 
   return (
     <Modal
-      title={items.length > 1 ? `${items.length} Akun Portal Tim Siap` : 'Akun Portal Tim Siap'}
+      title={items.length > 1 ? `${items.length} Akun User Siap` : 'Akun User Siap'}
       subtitle="Kirim ke tiap kelompok sekarang."
       icon={KeyRound}
       onClose={onClose}
@@ -535,11 +535,6 @@ function TeamCard({ team, busy, onEdit, onResetPassword, onToggleActive, onDelet
             <span className="flex items-center gap-1"><Sprout className="w-3 h-3 text-emerald-600" /> Pohon terdata</span>
             <span className="text-sm text-emerald-700 font-bold">{team.total_planted}</span>
           </div>
-          <div className="flex flex-wrap items-center gap-x-4 text-[11px] text-gray-500">
-            <span>Disetujui: {team.total_approved}</span>
-            <span>Menunggu: {team.total_pending}</span>
-            {team.total_rejected > 0 && <span>Perlu revisi: {team.total_rejected}</span>}
-          </div>
         </div>
       </div>
 
@@ -670,7 +665,7 @@ export default function TeamManager({ token, notify, onUnauthorized, onCountChan
 
   const handleToggleActive = async (team) => {
     const next = !team.is_active;
-    if (!next && !window.confirm(`Nonaktifkan akun "${team.nama_tim}"? Kelompok ini tidak bisa masuk ke Portal Tim sampai diaktifkan lagi.`)) return;
+    if (!next && !window.confirm(`Nonaktifkan akun "${team.nama_tim}"? Kelompok ini tidak bisa masuk ke halaman User sampai diaktifkan lagi.`)) return;
     setBusyId(team.id);
     try {
       const res = await updateAdminTeam(token, team.id, { is_active: next });
@@ -711,7 +706,6 @@ export default function TeamManager({ token, notify, onUnauthorized, onCountChan
     kelompok: teams.length,
     anggota: teams.reduce((s, t) => s + t.anggota.length, 0),
     aktif: teams.filter((t) => t.is_active).length,
-    terverifikasi: teams.reduce((s, t) => s + t.total_approved, 0),
     terdata: teams.reduce((s, t) => s + t.total_planted, 0),
   }), [teams]);
 
@@ -723,7 +717,7 @@ export default function TeamManager({ token, notify, onUnauthorized, onCountChan
           <div>
             <h2 className="text-lg font-black text-[#063F35]">Tim Peserta Festival</h2>
             <p className="text-xs text-gray-500 max-w-xl">
-              Daftarkan kelompok peserta beserta anggotanya. Setiap kelompok otomatis mendapat akun Portal Tim
+              Daftarkan kelompok peserta beserta anggotanya. Setiap kelompok otomatis mendapat akun User
               untuk mencatat titik tanam beserta foto dan koordinat GPS.
             </p>
           </div>
@@ -758,7 +752,7 @@ export default function TeamManager({ token, notify, onUnauthorized, onCountChan
             ['Kelompok terdaftar', summary.kelompok, Users],
             ['Total anggota', summary.anggota, UserRound],
             ['Akun aktif', `${summary.aktif}/${summary.kelompok}`, KeyRound],
-            ['Pohon terdata', summary.terdata.toLocaleString('id-ID'), Sprout, `${summary.terverifikasi.toLocaleString('id-ID')} disetujui`],
+            ['Pohon terdata', summary.terdata.toLocaleString('id-ID'), Sprout],
           ].map(([label, value, Icon, note]) => (
             <div key={label} className="rounded-xl border border-gray-200 bg-gray-50/70 p-3">
               <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-500">

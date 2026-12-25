@@ -7,9 +7,7 @@ import { formatDateTime, pointLabel, splitSpecies, statusOf } from './portalUtil
 const FILTERS = [
   { id: 'all', label: 'Semua' },
   { id: 'lokal', label: 'Belum terkirim' },
-  { id: 'approved', label: 'Tayang' },
-  { id: 'pending', label: 'Menunggu' },
-  { id: 'rejected', label: 'Perlu revisi' },
+  { id: 'tayang', label: 'Tayang di peta' },
 ];
 
 function Slot({ url, kind, point, onEdit }) {
@@ -58,7 +56,6 @@ function PointCard({ point, onOpen, onEdit }) {
 export default function PlantingGallery({ points, loading, error, dataPada, filter, onFilter, onRetry, onOpen, onEdit }) {
   const countOf = (id) => (id === 'all' ? points.length : points.filter((p) => statusOf(p) === id).length);
   const visible = filter === 'all' ? points : points.filter((p) => statusOf(p) === filter);
-  const rejected = countOf('rejected');
 
   return (
     <section className="pt-wrap pt-gallery" aria-labelledby="pt-gallery-title" aria-busy={loading}>
@@ -85,13 +82,6 @@ export default function PlantingGallery({ points, loading, error, dataPada, filt
         <div className="pt-banner" role="alert">
           <p>{error}</p>
           <button type="button" className="pt-textbtn" onClick={onRetry}>Coba lagi</button>
-        </div>
-      )}
-
-      {rejected > 0 && filter !== 'rejected' && (
-        <div className="pt-banner">
-          <p>{rejected} titik perlu diperbaiki sebelum bisa tayang di peta.</p>
-          <button type="button" className="pt-textbtn" onClick={() => onFilter('rejected')}>Lihat titiknya</button>
         </div>
       )}
 

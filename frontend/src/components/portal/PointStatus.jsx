@@ -1,14 +1,10 @@
 import React from 'react';
-import { Check, Clock, RotateCcw, Smartphone } from 'lucide-react';
-import { STATUS_LABELS, statusOf, isReverification } from './portalUtils';
-
-const ICONS = { approved: Check, pending: Clock, rejected: RotateCcw };
+import { Check, RotateCcw, Smartphone } from 'lucide-react';
 
 const LABEL_KIRIM = { menunggu: 'Belum terkirim', mengirim: 'Mengirim…', ditolak: 'Perlu diperiksa' };
 
 export default function PointStatus({ point }) {
-  const status = statusOf(point);
-  if (status === 'lokal') {
+  if (point.lokal) {
     return (
       <span className={`pt-status pt-status--${point.kirim === 'ditolak' ? 'rejected' : 'lokal'}`}>
         {point.kirim === 'ditolak' ? <RotateCcw aria-hidden="true" /> : <Smartphone aria-hidden="true" />}
@@ -16,11 +12,10 @@ export default function PointStatus({ point }) {
       </span>
     );
   }
-  const Icon = ICONS[status];
   return (
-    <span className={`pt-status pt-status--${status}`}>
-      <Icon aria-hidden="true" />
-      {isReverification(point) ? 'Menunggu verifikasi ulang' : STATUS_LABELS[status]}
+    <span className="pt-status pt-status--approved">
+      <Check aria-hidden="true" />
+      Tayang di peta
     </span>
   );
 }
