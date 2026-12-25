@@ -123,6 +123,7 @@ export default function LocationsSection({ onSelectLocationMap }) {
                   <img
                     src={loc.image}
                     alt={loc.imageAlt || loc.name}
+                    style={loc.imagePosition ? { objectPosition: loc.imagePosition } : undefined}
                     loading="lazy"
                     onError={(e) => {
                       e.target.onerror = null;

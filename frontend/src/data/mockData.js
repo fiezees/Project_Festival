@@ -25,9 +25,11 @@ export const LOCATIONS_DATA = [
       sourceLabel: "tirto.id, November 2025",
       sourceUrl: "https://tirto.id/masjid-taqwa-guo-tetap-kokoh-meski-diterjang-banjir-di-padang-hnEm"
     },
-    image: FOTO.fthPenanaman.src,
-    imageAlt: FOTO.fthPenanaman.alt,
-    imageCredit: FOTO.fthPenanaman.credit,
+    image: FOTO.guo.src,
+    imageAlt: FOTO.guo.alt,
+    imageCredit: FOTO.guo.credit,
+    // Pusatkan potongan ke hutan hulu di latar depan, bukan ke kota di kejauhan.
+    imagePosition: "center 72%",
     badgeColor: "teal"
   },
   {

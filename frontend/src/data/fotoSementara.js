@@ -126,7 +126,14 @@ export const FOTO = {
     need: 'Foto kegiatan SISPALA Galapagos di sekolah atau saat PDG',
     credit: cc('Merekayangpeduli', 'CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:SMA_Negeri_1_Padang.jpg'),
   },
-  // ── Kawasan aksi tanam hulu (kartu "Dua Kawasan"; Guo memakai fthPenanaman) ──
+  // ── Kawasan aksi tanam hulu (kartu "Dua Kawasan") ──
+  guo: {
+    src: '/foto/guo-hulu-lubuk-tempurung.jpg',
+    alt: 'Hutan perbukitan hulu di Kampung Guo, dengan Kota Padang dan Bukit Barisan di kejauhan',
+    caption: 'Pemandangan dari dekat Air Terjun Lubuk Tempurung, Kampung Guo, Kuranji',
+    need: 'Foto lereng hulu Guo yang sudah ditanami',
+    credit: press('Riko Coubut', 'Mongabay Indonesia', 'https://www.mongabay.co.id/2014/11/23/mongabay-travel-melepas-murung-di-air-terjun-lubuk-tempurung/'),
+  },
   batuBusuak: {
     src: '/foto/batu-busuak-jembatan-tua.jpg',
     alt: 'Jembatan gantung tua di Batu Busuak dengan sungai berbatu dan hutan lebat di latarnya',

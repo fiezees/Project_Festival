@@ -1,9 +1,10 @@
 import React from 'react';
 import ScrollReveal from './ScrollReveal';
+import { FOTO } from '../data/fotoSementara';
+
+const foto = FOTO.fthPenanaman;
 
 export default function AboutSection() {
-  const imageUrl = "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1000&q=80";
-
   return (
     <section className="bg-[#F7F5EF] text-[#1a1a1a] py-16 lg:py-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -11,11 +12,25 @@ export default function AboutSection() {
           
           {/* Image Left */}
           <ScrollReveal className="order-2 lg:order-1" delay={0.1}>
-            <img 
-              src={imageUrl} 
-              alt="Kawasan hulu sungai dan hutan yang dilindungi" 
-              className="w-full h-auto rounded-lg shadow-sm object-cover"
-            />
+            <figure>
+              <img
+                src={foto.src}
+                alt={foto.alt}
+                loading="lazy"
+                className="w-full aspect-[16/10] rounded-lg shadow-sm object-cover"
+              />
+              <figcaption className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-[#52615B]">
+                <span>{foto.caption}</span>
+                <a
+                  href={foto.credit.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-[#6b7280] underline-offset-2 hover:text-[#2E8068] hover:underline"
+                >
+                  Foto: {foto.credit.artist} · {foto.credit.via}
+                </a>
+              </figcaption>
+            </figure>
           </ScrollReveal>
 
           {/* Content Right */}
