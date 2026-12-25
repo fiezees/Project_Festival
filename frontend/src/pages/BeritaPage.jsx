@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Newspaper, Search, ArrowLeft, Calendar, User, Clock, 
   X, Tag, Share2, Eye, Check, ExternalLink
@@ -6,7 +6,7 @@ import {
 import { getNews, getNewsCategories, getNewsDetail } from '../services/api';
 import { NEWS_DATA } from '../data/mockData';
 import { fotoBySrc } from '../data/fotoSementara';
-import { KATEGORI_BERITA, formatBerita, urutkanKategori, warnaKategori } from '../data/berita';
+import { KATEGORI_BERITA, formatBerita, urutkanKategori } from '../data/berita';
 import { TautanBerita, LencanaKategori, LencanaSumber, AjakanBaca, FotoBerita } from '../components/BeritaKartu';
 
 const KATEGORI_TETAP = KATEGORI_BERITA.map((k) => k.nama);
@@ -19,6 +19,7 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
   const [activeCategory, setActiveCategory] = useState(initialCategory || 'Semua');
   const [copiedLink, setCopiedLink] = useState(false);
   const [fullArticleDetail, setFullArticleDetail] = useState(null);
+  const barisKategori = useRef(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
 
   // Load news and categories on mount
@@ -60,6 +61,14 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
       isMounted = false;
     };
   }, []);
+
+  // Dibuka dari timeline dengan kategori tertentu: geser baris kategori agar pilihan itu terlihat di HP.
+  useEffect(() => {
+    const el = barisKategori.current?.querySelector('[data-aktif]');
+    if (el && barisKategori.current.scrollWidth > barisKategori.current.clientWidth) {
+      barisKategori.current.scrollLeft = el.offsetLeft - 16;
+    }
+  }, [categories]);
 
   // Fetch full article detail when selectedArticle opens
   useEffect(() => {
@@ -139,22 +148,9 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
             Kembali ke Beranda
           </button>
           
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-1">
-              <h1 className="text-2xl sm:text-3xl font-bold text-[#063F35]">
-                Berita &amp; Dokumentasi
-              </h1>
-              <p className="text-[#6b7280] text-sm max-w-2xl">
-                Dokumentasi Festival Tanam Hulu 2026 dikelompokkan per tahap kegiatan, ditambah unggahan dari Instagram.
-                Berita dari media lain dibuka langsung di situs aslinya.
-              </p>
-            </div>
-
-            <div className="text-xs text-gray-500 bg-white border border-gray-200 px-3.5 py-2 rounded-xl shadow-xs shrink-0 flex items-center gap-2">
-              <Newspaper className="w-4 h-4 text-[#2E8068]" />
-              <span>{newsList.length} berita &amp; dokumentasi</span>
-            </div>
-          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#063F35]">
+            Berita &amp; Dokumentasi
+          </h1>
         </div>
 
         {/* Filter & Search Bar */}
@@ -171,37 +167,50 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
             />
           </div>
 
-          {/* Kategori = tahapan timeline */}
-          <div className="flex flex-wrap gap-2 pt-1">
-            {categories.map((cat) => {
-              const tahap = KATEGORI_BERITA.find((k) => k.nama === cat)?.tahap;
-              const aktif = activeCategory === cat;
-              const jumlah = cat === 'Semua' ? newsList.length : jumlahPerKategori[cat] || 0;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setActiveCategory(cat)}
-                  aria-pressed={aktif}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
-                    aktif
-                      ? 'bg-[#063F35] text-white shadow-sm'
-                      : 'bg-white border border-[#e5e7eb] text-[#374151] hover:bg-[#f3f4f6]'
-                  }`}
-                >
-                  {tahap && (
+          {/* Kategori = tahapan timeline. Di HP satu baris yang bisa digeser; di layar lebar membungkus. */}
+          <div className="relative -mx-4 sm:mx-0">
+            <div
+              ref={barisKategori}
+              className="flex gap-2 overflow-x-auto px-4 pb-1 sm:px-0 sm:pb-0 sm:flex-wrap sm:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {categories.map((cat) => {
+                const tahap = KATEGORI_BERITA.find((k) => k.nama === cat)?.tahap;
+                const aktif = activeCategory === cat;
+                const jumlah = cat === 'Semua' ? newsList.length : jumlahPerKategori[cat] || 0;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    data-aktif={aktif || undefined}
+                    onClick={() => setActiveCategory(cat)}
+                    aria-pressed={aktif}
+                    className={`shrink-0 inline-flex items-center gap-2 h-9 px-3.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors cursor-pointer border ${
+                      aktif
+                        ? 'bg-[#063F35] border-[#063F35] text-white'
+                        : jumlah > 0
+                          ? 'bg-white border-[#e5e7eb] text-[#1f2937] hover:border-[#2E8068]/50'
+                          : 'bg-white/60 border-[#eceae4] text-[#9ca3af] hover:text-[#6b7280]'
+                    }`}
+                  >
+                    {tahap && (
+                      <span className={`text-[11px] font-semibold tabular-nums ${aktif ? 'text-[#F4B91F]' : 'text-[#2E8068]'}`}>
+                        {String(tahap).padStart(2, '0')}
+                      </span>
+                    )}
+                    {cat}
                     <span
-                      className="w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center text-white"
-                      style={{ backgroundColor: aktif ? '#F4B91F' : warnaKategori(cat), color: aktif ? '#063F35' : '#fff' }}
+                      className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-semibold tabular-nums flex items-center justify-center ${
+                        aktif ? 'bg-white/15 text-white' : 'bg-[#F7F5EF] text-[#6b7280]'
+                      }`}
                     >
-                      {tahap}
+                      {jumlah}
                     </span>
-                  )}
-                  {cat}
-                  <span className={`text-[11px] ${aktif ? 'text-white/70' : 'text-[#9ca3af]'}`}>{jumlah}</span>
-                </button>
-              );
-            })}
+                  </button>
+                );
+              })}
+            </div>
+            {/* Tanda masih ada kategori di kanan (hanya di HP) */}
+            <div className="pointer-events-none absolute right-0 top-0 bottom-1 w-10 bg-gradient-to-l from-[#F7F5EF] to-transparent sm:hidden" aria-hidden="true" />
           </div>
 
         </div>

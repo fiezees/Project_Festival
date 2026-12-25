@@ -4,24 +4,32 @@ import ScrollReveal from './ScrollReveal';
 import { TIMELINE_DATA, statusTahap } from '../data/mockData';
 import { useRingkasanTanam, formatAngka } from '../data/ringkasanTanam';
 
+// Tahap yang ditampilkan dihitung dari tanggal hari ini terhadap TIMELINE_DATA (mockData.js):
+// tahap yang sedang berjalan; di sela dua tahap, tahap berikutnya; setelah tahap 8, "Selesai".
+function tahapSekarang() {
+  const berjalan = TIMELINE_DATA.find((t) => statusTahap(t) === 'berlangsung');
+  if (berjalan) return { label: 'Tahap berjalan', tahap: berjalan };
+  const berikut = TIMELINE_DATA.find((t) => statusTahap(t) === 'mendatang');
+  if (berikut) return { label: 'Tahap berikutnya', tahap: berikut };
+  return { label: 'Rangkaian selesai', tahap: TIMELINE_DATA[TIMELINE_DATA.length - 1] };
+}
+
+function KartuAngka({ label, nilai, ket, children }) {
+  return (
+    <div className="h-full rounded-xl border border-white/15 bg-white/[0.04] p-4 sm:p-5 flex flex-col">
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-white/55">{label}</div>
+      <div className="mt-1.5 sm:mt-2 text-3xl lg:text-4xl font-bold tabular-nums">{nilai}</div>
+      <div className="mt-1.5 sm:mt-2 text-[13px] sm:text-sm text-white/75 leading-snug">{ket}</div>
+      {children}
+    </div>
+  );
+}
+
 export default function StatsSection({ onNavigateToMap }) {
   const { stats, siap } = useRingkasanTanam();
-  const tahapKini =
-    TIMELINE_DATA.find((t) => statusTahap(t) === 'berlangsung') ||
-    TIMELINE_DATA.find((t) => statusTahap(t) === 'mendatang') ||
-    TIMELINE_DATA[TIMELINE_DATA.length - 1];
-
+  const kini = tahapSekarang();
+  const jumlahTahap = TIMELINE_DATA.length;
   const total = stats ? formatAngka(stats.total) : siap ? '–' : '…';
-
-  const lainnya = [
-    { value: '2', label: 'Kawasan aksi tanam', ket: 'Guo (Kuranji) · Batu Busuak (Pauh)' },
-    {
-      value: stats ? formatAngka(stats.jumlah_tim) : '–',
-      label: 'Kelompok yang sudah mencatat',
-      ket: stats ? `${formatAngka(stats.jumlah_jenis)} jenis tanaman tercatat` : 'Data dari halaman User',
-    },
-    { value: `Tahap ${tahapKini.step}`, label: tahapKini.title, ket: tahapKini.date },
-  ];
 
   return (
     <section className="bg-[#063F35] text-white py-14 lg:py-20 border-t border-white/10">
@@ -33,7 +41,7 @@ export default function StatsSection({ onNavigateToMap }) {
             <span className="text-xs font-semibold uppercase tracking-wider text-[#F4B91F]">
               Titik tanam terdata
             </span>
-            <div className="text-6xl lg:text-7xl font-bold tracking-tight">{total}</div>
+            <div className="text-6xl lg:text-7xl font-bold tracking-tight tabular-nums">{total}</div>
             <p className="text-white/70 text-sm max-w-sm leading-relaxed">
               Pohon yang sudah dicatat kelompok peserta lengkap dengan koordinat, foto, dan
               ketelitian GPS. Angka ini bertambah setiap ada titik baru.
@@ -51,16 +59,46 @@ export default function StatsSection({ onNavigateToMap }) {
           </div>
         </ScrollReveal>
 
-        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {lainnya.map((stat, index) => (
-            <ScrollReveal key={stat.label} delay={index * 0.08}>
-              <div className="h-full rounded-xl border border-white/15 bg-white/5 p-5">
-                <div className="text-3xl lg:text-4xl font-bold">{stat.value}</div>
-                <div className="mt-2 text-sm font-semibold text-white/90 leading-snug">{stat.label}</div>
-                <div className="mt-1 text-xs text-white/55 leading-snug">{stat.ket}</div>
+        <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+          <ScrollReveal className="h-full">
+            <KartuAngka label="Kawasan aksi tanam" nilai="2" ket="Guo dan Batu Busuak" />
+          </ScrollReveal>
+          <ScrollReveal delay={0.08} className="h-full">
+            <KartuAngka
+              label="Kelompok mencatat"
+              nilai={stats ? formatAngka(stats.jumlah_tim) : '–'}
+              ket={stats ? `${formatAngka(stats.jumlah_jenis)} jenis tanaman tercatat` : 'Data dari halaman User'}
+            />
+          </ScrollReveal>
+          <ScrollReveal delay={0.16} className="h-full col-span-2 sm:col-span-1">
+            <KartuAngka
+              label={kini.label}
+              nilai={
+                <>
+                  {kini.tahap.step}
+                  <span className="text-lg lg:text-xl font-semibold text-white/50"> / {jumlahTahap}</span>
+                </>
+              }
+              ket={kini.tahap.title}
+            >
+              <div className="mt-auto pt-4">
+                <div className="flex gap-1" aria-hidden="true">
+                  {TIMELINE_DATA.map((t) => {
+                    const st = statusTahap(t);
+                    return (
+                      <span
+                        key={t.step}
+                        className={`h-1 flex-1 rounded-full ${
+                          st === 'selesai' ? 'bg-[#2E8068]' : st === 'berlangsung' ? 'bg-[#F4B91F]' : 'bg-white/15'
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+                <div className="mt-2 text-xs text-white/55">{kini.tahap.date}</div>
               </div>
-            </ScrollReveal>
-          ))}
+            </KartuAngka>
+          </ScrollReveal>
         </div>
       </div>
     </section>

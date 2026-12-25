@@ -191,13 +191,15 @@ export default function App() {
     <div className="min-h-screen bg-[#F7F5EF] text-[#1a1a1a] flex flex-col justify-between selection:bg-[#2E8068] selection:text-white">
 
       {/* Back to Yayasan Profile button — with micro-interaction */}
-      <div className="fixed bottom-5 left-5 z-[9999]">
+      {/* Di HP dibuat ringkas supaya tidak menutupi isi halaman. */}
+      <div className="fixed bottom-3 left-3 sm:bottom-5 sm:left-5 z-[9999]">
         <button
           onClick={goToGalapagosHome}
-          className="flex items-center gap-2 text-sm font-bold px-4 py-2.5 rounded-full shadow-lg transition-all duration-300 ease-in-out hover:-translate-y-1 hover:shadow-xl active:scale-95 cursor-pointer"
+          aria-label="Kembali ke profil Perkumpulan Galapagos"
+          className="flex items-center gap-1.5 text-xs sm:text-sm font-bold px-3 py-2 sm:px-4 sm:py-2.5 rounded-full shadow-lg ring-1 ring-white/10 transition-all duration-300 ease-in-out hover:-translate-y-1 hover:shadow-xl active:scale-95 cursor-pointer"
           style={{ background: '#1B3226', color: '#F7F3E8' }}
         >
-          ← Profil Perkumpulan
+          ← <span className="sm:hidden">Profil</span><span className="hidden sm:inline">Profil Perkumpulan</span>
         </button>
       </div>
 
