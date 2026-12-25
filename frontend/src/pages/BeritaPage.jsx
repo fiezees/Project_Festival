@@ -29,7 +29,8 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
       try {
         setLoading(true);
         const [newsRes, catsRes] = await Promise.all([
-          getNews().catch(() => null),
+          // Ambil semua (maks. 100) supaya hitungan per kategori lengkap; bawaan API hanya 12.
+          getNews({ limit: 100 }).catch(() => null),
           getNewsCategories().catch(() => null),
         ]);
 

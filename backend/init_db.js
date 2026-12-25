@@ -9,6 +9,21 @@ const { KATEGORI_BERITA, KATEGORI_LAMA, SLUG_CONTOH, BERITA_AWAL, BERITA_INSTAGR
 const LEGACY_PROPOSAL_TABLES = ['pendaftaran_proposal', 'proposals'];
 
 /** Menjalankan perubahan data satu kali saja; tercatat di tabel migrasi_data. */
+// Tanggal terbit di data awal ditulis dalam WIB ('YYYY-MM-DD HH:MM:SS'). Diubah ke Date dengan
+// zona +07:00 supaya mysql2 menyimpannya benar, apa pun zona waktu server (Railway memakai UTC).
+const waktuWib = (teks) => new Date(`${teks.replace(' ', 'T')}+07:00`);
+
+async function masukkanBerita(daftar) {
+  for (const a of daftar) {
+    await pool.query(
+      `INSERT IGNORE INTO berita
+         (slug, judul, ringkasan, konten, gambar_url, sumber_url, sumber_nama, kategori, penulis, waktu_baca, status, is_featured, published_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?)`,
+      [a.slug, a.judul, a.ringkasan, a.konten, a.gambar_url, a.sumber_url, a.sumber_nama, a.kategori, a.penulis, a.waktu_baca, a.is_featured, waktuWib(a.published_at)]
+    );
+  }
+}
+
 async function jalankanSekali(nama, kerja) {
   const [sudah] = await pool.query('SELECT nama FROM migrasi_data WHERE nama = ? LIMIT 1', [nama]);
   if (sudah.length > 0) return;
@@ -364,14 +379,7 @@ async function initDatabase() {
         `DELETE FROM berita WHERE slug IN (${SLUG_CONTOH.map(() => '?').join(', ')}) AND penulis IN ('Dr. Hafiz Faqih', 'Dr. Fachri')`,
         SLUG_CONTOH
       );
-      for (const a of BERITA_AWAL) {
-        await pool.query(
-          `INSERT IGNORE INTO berita
-             (slug, judul, ringkasan, konten, gambar_url, sumber_url, sumber_nama, kategori, penulis, waktu_baca, status, is_featured, published_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?)`,
-          [a.slug, a.judul, a.ringkasan, a.konten, a.gambar_url, a.sumber_url, a.sumber_nama, a.kategori, a.penulis, a.waktu_baca, a.is_featured, a.published_at]
-        );
-      }
+      await masukkanBerita(BERITA_AWAL);
       // Kategori generik lama dibuang bila sudah tidak dipakai berita mana pun.
       await pool.query(
         `DELETE k FROM kategori_berita k
@@ -383,27 +391,20 @@ async function initDatabase() {
     });
 
     await jalankanSekali('berita-feed-instagram-2026-12', async () => {
-      for (const a of BERITA_INSTAGRAM) {
-        await pool.query(
-          `INSERT IGNORE INTO berita
-             (slug, judul, ringkasan, konten, gambar_url, sumber_url, sumber_nama, kategori, penulis, waktu_baca, status, is_featured, published_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?)`,
-          [a.slug, a.judul, a.ringkasan, a.konten, a.gambar_url, a.sumber_url, a.sumber_nama, a.kategori, a.penulis, a.waktu_baca, a.is_featured, a.published_at]
-        );
-      }
+      await masukkanBerita(BERITA_INSTAGRAM);
       console.log(`[DB] ${BERITA_INSTAGRAM.length} unggahan Instagram ditambahkan ke kategori Feed Instagram.`);
     });
 
     await jalankanSekali('berita-media-tambahan-2026-12', async () => {
-      for (const a of BERITA_MEDIA_TAMBAHAN) {
-        await pool.query(
-          `INSERT IGNORE INTO berita
-             (slug, judul, ringkasan, konten, gambar_url, sumber_url, sumber_nama, kategori, penulis, waktu_baca, status, is_featured, published_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?)`,
-          [a.slug, a.judul, a.ringkasan, a.konten, a.gambar_url, a.sumber_url, a.sumber_nama, a.kategori, a.penulis, a.waktu_baca, a.is_featured, a.published_at]
-        );
-      }
+      await masukkanBerita(BERITA_MEDIA_TAMBAHAN);
       console.log(`[DB] ${BERITA_MEDIA_TAMBAHAN.length} liputan media tambahan dimasukkan.`);
+    });
+
+    // Data awal sebelumnya tersimpan 7 jam terlalu maju (WIB terbaca sebagai UTC); betulkan sekali.
+    await jalankanSekali('berita-awal-zona-waktu-2026-12', async () => {
+      for (const a of [...BERITA_AWAL, ...BERITA_INSTAGRAM, ...BERITA_MEDIA_TAMBAHAN]) {
+        await pool.query('UPDATE berita SET published_at = ? WHERE slug = ?', [waktuWib(a.published_at), a.slug]);
+      }
     });
 
     // Verifikasi titik oleh admin ditiadakan: setiap titik langsung tayang di peta.
