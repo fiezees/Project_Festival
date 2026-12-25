@@ -223,4 +223,163 @@ const BERITA_INSTAGRAM = [
   }
 ];
 
-module.exports = { KATEGORI_BERITA, KATEGORI_LAMA, SLUG_CONTOH, BERITA_AWAL, BERITA_INSTAGRAM };
+// Liputan media lain tentang Festival Tanam Hulu (ditambahkan Desember 2026).
+// Ringkasan dan isi ditulis ulang singkat; kartu membuka artikel aslinya.
+const BERITA_MEDIA_TAMBAHAN = [
+  {
+    "slug": "media-padangkita",
+    "judul": "Wali Kota Padang Fadly Amran Perkuat Infrastruktur Hijau, Restorasi DAS Batang Kuranji Dimulai",
+    "ringkasan": "Saat meresmikan penanaman perdana Festival Tanam Hulu di Guo, Kuranji, Wali Kota Padang Fadly Amran menekankan infrastruktur hijau sebagai langkah jangka panjang menekan banjir di hilir.",
+    "konten": "Fadly Amran menilai penanganan bencana tidak cukup dengan pembangunan fisik, tetapi perlu pemulihan kawasan hulu secara berkelanjutan, terutama di titik rawan seperti Guo dan Lambung Bukit.\n\nKegiatan yang diinisiasi Perkumpulan Galapagos Lestari Indonesia ini menjadi awal restorasi hulu DAS Batang Kuranji lewat penanaman pohon dan penguatan kapasitas masyarakat.",
+    "gambar_url": "/foto/berita-padangkita.jpg",
+    "sumber_url": "https://padangkita.com/wali-kota-padang-fadly-amran-perkuat-infrastruktur-hijau-restorasi-das-batang-kuranji-dimulai/",
+    "sumber_nama": "Padangkita.com",
+    "kategori": "Peluncuran Festival",
+    "penulis": "Redaksi Padangkita",
+    "waktu_baca": "3 menit",
+    "is_featured": 0,
+    "published_at": "2026-09-10 10:12:00"
+  },
+  {
+    "slug": "media-klikpositif",
+    "judul": "Festival Tanam Hulu Dimulai, Wako Padang Fadly Amran Harapkan Penguatan Infrastruktur Hijau Tekan Risiko Banjir",
+    "ringkasan": "Pemko Padang mendorong infrastruktur hijau sebagai bagian strategi mitigasi banjir dan banjir bandang, seiring dimulainya Festival Tanam Hulu.",
+    "konten": "Menurut Wali Kota Fadly Amran, penanggulangan bencana tidak bisa hanya bertumpu pada normalisasi sungai, drainase, dan bangunan pengendali banjir. Perlindungan kawasan hulu melalui penghijauan dan pemulihan ekosistem menjadi bagian yang tidak terpisahkan.",
+    "gambar_url": "/foto/berita-klikpositif.jpg",
+    "sumber_url": "https://klikpositif.com/festival-tanam-hulu-dimulai-wako-padang-fadly-amran-harapkan-penguatan-infrastruktur-hijau-tekan-risiko-banjir/",
+    "sumber_nama": "KlikPositif",
+    "kategori": "Peluncuran Festival",
+    "penulis": "Muhammad Haikal",
+    "waktu_baca": "3 menit",
+    "is_featured": 0,
+    "published_at": "2026-09-10 12:44:00"
+  },
+  {
+    "slug": "media-metrokini",
+    "judul": "Fadly Amran Dorong Penguatan Green Infrastructure Lewat Festival Tanam Hulu",
+    "ringkasan": "Wali Kota Padang Fadly Amran menghadiri penanaman perdana Festival Tanam Hulu di Guo dan menegaskan pentingnya pemulihan hulu DAS Batang Kuranji.",
+    "konten": "Penanaman perdana pada Rabu, 9 September 2026, diinisiasi Perkumpulan Galapagos Lestari Indonesia sebagai bagian dari restorasi kawasan hulu melalui penanaman pohon dan penguatan kapasitas lingkungan.",
+    "gambar_url": "/foto/berita-metrokini.jpg",
+    "sumber_url": "https://www.metrokini.com/2026/09/10/fadly-amran-dorong-penguatan-green-infrastructure-lewat-festival-tanam-hulu/",
+    "sumber_nama": "Metrokini",
+    "kategori": "Peluncuran Festival",
+    "penulis": "Redaksi Metrokini",
+    "waktu_baca": "3 menit",
+    "is_featured": 0,
+    "published_at": "2026-09-10 14:49:00"
+  },
+  {
+    "slug": "media-infopublik",
+    "judul": "Padang Perkuat Infrastruktur Hijau untuk Tekan Risiko Banjir",
+    "ringkasan": "Pemerintah Kota Padang memperkuat mitigasi banjir dengan memulihkan hulu DAS Batang Kuranji lewat Festival Tanam Hulu yang berjalan tujuh bulan di Kuranji dan Pauh.",
+    "konten": "Penanaman perdana dipusatkan di Guo, Kelurahan Kuranji. Wali Kota Fadly Amran menyebut pendekatan berbasis ekosistem sebagai bagian penting mitigasi bencana jangka panjang, karena vegetasi di hulu membantu menjaga tata air dan mengurangi tekanan aliran ke hilir.",
+    "gambar_url": "/foto/berita-infopublik.jpg",
+    "sumber_url": "https://infopublik.id/kategori/nusantara/988328/padang-perkuat-infrastruktur-hijau-untuk-tekan-risiko-banjir",
+    "sumber_nama": "InfoPublik",
+    "kategori": "Peluncuran Festival",
+    "penulis": "MC Kota Padang",
+    "waktu_baca": "3 menit",
+    "is_featured": 0,
+    "published_at": "2026-09-10 16:23:00"
+  },
+  {
+    "slug": "media-rakyatterkini",
+    "judul": "Fadly Amran Dorong Penguatan Infrastruktur Hijau",
+    "ringkasan": "Liputan penanaman perdana Festival Tanam Hulu di Guo, Kuranji, saat Wali Kota Padang Fadly Amran mendorong penguatan infrastruktur hijau untuk menekan risiko banjir.",
+    "konten": "Liputan penanaman perdana Festival Tanam Hulu di Guo, Kuranji, saat Wali Kota Padang Fadly Amran mendorong penguatan infrastruktur hijau untuk menekan risiko banjir.",
+    "gambar_url": "/foto/berita-rakyatterkini.jpg",
+    "sumber_url": "https://www.rakyatterkini.com/2026/09/fadly-amran-dorong-penguatan-infrastruktur-hijau.html",
+    "sumber_nama": "Rakyat Terkini",
+    "kategori": "Peluncuran Festival",
+    "penulis": "Redaksi Rakyat Terkini",
+    "waktu_baca": "3 menit",
+    "is_featured": 0,
+    "published_at": "2026-09-10 17:54:00"
+  },
+  {
+    "slug": "media-nusatime",
+    "judul": "Perkuat Infrastruktur Hijau Cegah Banjir, Pemko Padang Gelar Penanaman Perdana Festival Tanam Hulu",
+    "ringkasan": "Pemerintah Kota Padang menegaskan komitmen memperkuat infrastruktur hijau sebagai langkah konkret mencegah banjir, ditandai penanaman perdana Festival Tanam Hulu.",
+    "konten": "Penanaman perdana di kawasan Guo, Kuranji, menjadi awal pemulihan hulu DAS Batang Kuranji bersama Perkumpulan Galapagos Lestari Indonesia dan para mitra.",
+    "gambar_url": "/foto/berita-nusatime.jpg",
+    "sumber_url": "https://nusatime.id/perkuat-infrastruktur-hijau-cegah-banjir-pemko-padang-gelar-penanaman-perdana-festival-tanam-hulu/",
+    "sumber_nama": "nusatime.id",
+    "kategori": "Peluncuran Festival",
+    "penulis": "Faisal",
+    "waktu_baca": "3 menit",
+    "is_featured": 0,
+    "published_at": "2026-09-10 20:51:00"
+  },
+  {
+    "slug": "media-matatinta",
+    "judul": "Festival Tanam Hulu, Aksi Galapagos Kurangi Bencana",
+    "ringkasan": "Pengurangan risiko bencana harus dilakukan di semua lini. Galapagos memilih menanam di hulu Batang Kuranji, di Lambung Bukik, Gunung Nago, Gunung Sarik, dan Batu Busuk.",
+    "konten": "Ketua Perkumpulan Galapagos Lestari Indonesia, Hendra Amriz, menyebut Festival Tanam Hulu sebagai program menyeluruh untuk pengurangan risiko bencana. Kegiatannya berjalan dalam tiga klaster yang saling terkait: konsolidasi pemangku kepentingan, edukasi, dan kompetisi.",
+    "gambar_url": "/foto/berita-matatinta.jpg",
+    "sumber_url": "https://www.matatintanusantara.com/2026/09/festival-tanam-hulu-aksi-galapagos.html",
+    "sumber_nama": "Mata Tinta Nusantara",
+    "kategori": "Peluncuran Festival",
+    "penulis": "Redaksi Mata Tinta Nusantara",
+    "waktu_baca": "3 menit",
+    "is_featured": 0,
+    "published_at": "2026-09-10 23:42:00"
+  },
+  {
+    "slug": "media-minangkabaunews",
+    "judul": "Festival Tanam Hulu, Aksi Galapagos Kurangi Risiko Bencana",
+    "ringkasan": "Perkumpulan Galapagos Lestari Indonesia memulihkan kawasan hulu Sungai Batang Kuranji melalui gerakan penanaman bibit pohon, menyusul bencana hidrometeorologi di Kota Padang.",
+    "konten": "Menurut liputan ini, pengurangan risiko bencana tidak cukup dilakukan saat bencana terjadi. Festival Tanam Hulu dirancang sebagai gerakan bertahap untuk memulihkan tutupan lahan di hulu Kuranji dan Pauh.",
+    "gambar_url": "/foto/berita-minangkabaunews.jpg",
+    "sumber_url": "https://minangkabaunews.com/festival-tanam-hulu-aksi-galapagos-kurangi-risiko-bencana/",
+    "sumber_nama": "Minangkabaunews",
+    "kategori": "Peluncuran Festival",
+    "penulis": "Redaksi Minangkabaunews",
+    "waktu_baca": "3 menit",
+    "is_featured": 0,
+    "published_at": "2026-09-11 00:03:00"
+  },
+  {
+    "slug": "media-suaraindonesia",
+    "judul": "Tekan Risiko Bencana, Fadly Amran Dorong Penguatan Infrastruktur Hijau Lewat Festival Tanam Hulu",
+    "ringkasan": "Wali Kota Padang Fadly Amran menegaskan penanganan risiko banjir dan banjir bandang tidak bisa hanya mengandalkan bangunan fisik.",
+    "konten": "Disampaikan dalam penanaman perdana Festival Tanam Hulu di Guo, Kuranji. Pemulihan kawasan hulu DAS Batang Kuranji dipandang sebagai bagian dari infrastruktur hijau untuk melindungi kawasan hilir Kota Padang.",
+    "gambar_url": "/foto/berita-suaraindonesia.jpg",
+    "sumber_url": "https://suaraindonesia.co.id/news/advertorial/6aa2cd2f9ffbb/Tekan-Risiko-Bencana-Fadly-Amran-Dorong-Penguatan-Infrastruktur-Hijau-Lewat-Festival-Tanam-Hulu",
+    "sumber_nama": "Suara Indonesia",
+    "kategori": "Peluncuran Festival",
+    "penulis": "Anggun Fitria",
+    "waktu_baca": "3 menit",
+    "is_featured": 0,
+    "published_at": "2026-09-11 10:00:00"
+  },
+  {
+    "slug": "media-mediawawasan",
+    "judul": "Fadly Amran Dorong Pemulihan Hulu Batang Kuranji untuk Tekan Risiko Bencana",
+    "ringkasan": "Upaya mengurangi risiko bencana di Padang tidak hanya dilakukan ketika sungai meluap. Wali Kota Fadly Amran mendorong pemulihan hulu Batang Kuranji lewat Festival Tanam Hulu.",
+    "konten": "Liputan penanaman perdana Festival Tanam Hulu pada 9 September 2026 di Guo, Kuranji, dan dorongan pemerintah kota untuk memulihkan kawasan hulu sebagai bagian dari mitigasi bencana.",
+    "gambar_url": "/foto/berita-mediawawasan.jpg",
+    "sumber_url": "https://www.mediawawasan.com/2026/09/fadly-amran-dorong-pemulihan-hulu.html",
+    "sumber_nama": "Media Wawasan",
+    "kategori": "Peluncuran Festival",
+    "penulis": "Redaksi Media Wawasan",
+    "waktu_baca": "3 menit",
+    "is_featured": 0,
+    "published_at": "2026-09-17 09:27:00"
+  },
+  {
+    "slug": "media-singgalang-restorasi-hulu",
+    "judul": "Selamatkan Hulu Batang Kuranji, Warga Padang Siapkan Restorasi 21.328 Hektare",
+    "ringkasan": "Lebih dari separuh DAS Batang Kuranji seluas 21.328 hektare berstatus lahan agak kritis. Warga Kuranji dan Pauh menyiapkan restorasi lewat pembekalan peserta Festival Tanam Hulu.",
+    "konten": "Dalam pembekalan di Aula Kantor Camat Pauh, kelompok masyarakat menyusun Usulan Minat berisi sketsa lahan dan rencana tanaman sebagai langkah awal sebelum aksi tanam.",
+    "gambar_url": "/foto/berita-singgalang-restorasi-hulu.jpg",
+    "sumber_url": "https://www.hariansinggalang.co.id/berita/254024/selamatkan-hulu-batang-kuranji-warga-padang-siapkan-restorasi-21328-hektare",
+    "sumber_nama": "Harian Singgalang",
+    "kategori": "Pembekalan Peminat",
+    "penulis": "Bambang Sulistyo",
+    "waktu_baca": "3 menit",
+    "is_featured": 0,
+    "published_at": "2026-11-30 21:57:00"
+  }
+];
+
+module.exports = { KATEGORI_BERITA, KATEGORI_LAMA, SLUG_CONTOH, BERITA_AWAL, BERITA_INSTAGRAM, BERITA_MEDIA_TAMBAHAN };
