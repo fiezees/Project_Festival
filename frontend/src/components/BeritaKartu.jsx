@@ -1,6 +1,6 @@
 import React from 'react';
 import { ExternalLink, ChevronRight } from 'lucide-react';
-import { warnaKategori } from '../data/berita';
+import { warnaKategori, fotoGagal, dariInstagram } from '../data/berita';
 
 /**
  * Pembungkus kartu berita. Berita dari media lain (punya sumberUrl) dibuka langsung di
@@ -45,7 +45,7 @@ export function AjakanBaca({ article }) {
   if (article.eksternal) {
     return (
       <span className="inline-flex items-center gap-1 font-semibold text-[#2E8068] group-hover:text-[#063F35]">
-        Baca di {article.sumberNama}
+        {dariInstagram(article) ? 'Lihat di Instagram' : `Baca di ${article.sumberNama}`}
         <ExternalLink className="w-3.5 h-3.5" />
       </span>
     );
@@ -66,5 +66,38 @@ export function LencanaSumber({ article }) {
       <ExternalLink className="w-3 h-3" />
       {article.sumberNama}
     </span>
+  );
+}
+
+
+/**
+ * Foto kartu berita. Gambar Instagram (sering potret 9:16 dengan judul di atas) ditampilkan
+ * utuh di atas latar buram dari gambar yang sama, supaya tulisannya tidak terpotong.
+ */
+export function FotoBerita({ article, className = '' }) {
+  if (dariInstagram(article)) {
+    return (
+      <div className={`relative overflow-hidden bg-[#063F35] ${className}`}>
+        <img src={article.image} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-60" />
+        <img
+          src={article.image}
+          alt=""
+          loading="lazy"
+          onError={fotoGagal}
+          className="absolute inset-0 w-full h-full object-contain group-hover:scale-[1.03] transition-transform duration-500"
+        />
+      </div>
+    );
+  }
+  return (
+    <div className={`overflow-hidden bg-gray-100 ${className}`}>
+      <img
+        src={article.image}
+        alt=""
+        loading="lazy"
+        onError={fotoGagal}
+        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+      />
+    </div>
   );
 }

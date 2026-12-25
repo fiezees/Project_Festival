@@ -4,7 +4,7 @@ const pool = require('./db');
 const { hashPassword } = require('./utils/auth');
 const { getProposalsUploadDir } = require('./utils/storagePaths');
 const { performDatabaseBackup } = require('./utils/backupService');
-const { KATEGORI_BERITA, KATEGORI_LAMA, SLUG_CONTOH, BERITA_AWAL } = require('./data/beritaAwal');
+const { KATEGORI_BERITA, KATEGORI_LAMA, SLUG_CONTOH, BERITA_AWAL, BERITA_INSTAGRAM } = require('./data/beritaAwal');
 
 const LEGACY_PROPOSAL_TABLES = ['pendaftaran_proposal', 'proposals'];
 
@@ -380,6 +380,18 @@ async function initDatabase() {
         KATEGORI_LAMA
       );
       console.log('[DB] Berita contoh diganti berita asli; kategori kini mengikuti tahapan timeline.');
+    });
+
+    await jalankanSekali('berita-feed-instagram-2026-12', async () => {
+      for (const a of BERITA_INSTAGRAM) {
+        await pool.query(
+          `INSERT IGNORE INTO berita
+             (slug, judul, ringkasan, konten, gambar_url, sumber_url, sumber_nama, kategori, penulis, waktu_baca, status, is_featured, published_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?)`,
+          [a.slug, a.judul, a.ringkasan, a.konten, a.gambar_url, a.sumber_url, a.sumber_nama, a.kategori, a.penulis, a.waktu_baca, a.is_featured, a.published_at]
+        );
+      }
+      console.log(`[DB] ${BERITA_INSTAGRAM.length} unggahan Instagram ditambahkan ke kategori Feed Instagram.`);
     });
 
     // Verifikasi titik oleh admin ditiadakan: setiap titik langsung tayang di peta.

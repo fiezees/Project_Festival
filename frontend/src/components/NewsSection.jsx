@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowRight, Calendar, Clock } from 'lucide-react';
 import { NEWS_DATA } from '../data/mockData';
-import { formatBerita, fotoGagal } from '../data/berita';
+import { formatBerita } from '../data/berita';
 import { getNews } from '../services/api';
 import ScrollReveal from './ScrollReveal';
-import { TautanBerita, LencanaKategori, LencanaSumber, AjakanBaca } from './BeritaKartu';
+import { TautanBerita, LencanaKategori, LencanaSumber, AjakanBaca, FotoBerita } from './BeritaKartu';
 
 export default function NewsSection({ onNavigateToNews, onSelectArticle }) {
   const [articles, setArticles] = useState(NEWS_DATA.slice(0, 4));
@@ -39,7 +39,7 @@ export default function NewsSection({ onNavigateToNews, onSelectArticle }) {
               Kabar Terbaru
             </h2>
             <p className="text-[#6b7280] text-sm max-w-2xl">
-              Liputan media tentang Festival Tanam Hulu. Berita dari media lain dibuka langsung di situs aslinya.
+              Liputan media dan unggahan Instagram Festival Tanam Hulu. Setiap kartu membuka sumber aslinya.
             </p>
           </div>
         </ScrollReveal>
@@ -53,13 +53,8 @@ export default function NewsSection({ onNavigateToNews, onSelectArticle }) {
                 onOpen={onSelectArticle}
                 className="block cursor-pointer group bg-[#F7F5EF]/50 p-4 rounded-2xl border border-gray-100 hover:border-[#2E8068]/30 transition-all hover:shadow-md"
               >
-                <div className="mb-4 overflow-hidden rounded-xl relative h-72 bg-gray-100">
-                  <img
-                    src={featuredArticle.image}
-                    alt=""
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    onError={fotoGagal}
-                  />
+                <div className="mb-4 overflow-hidden rounded-xl relative h-72">
+                  <FotoBerita article={featuredArticle} className="w-full h-full" />
                   <div className="absolute top-3 left-3">
                     <LencanaKategori nama={featuredArticle.category} />
                   </div>
@@ -99,16 +94,9 @@ export default function NewsSection({ onNavigateToNews, onSelectArticle }) {
                 <TautanBerita
                   article={article}
                   onOpen={onSelectArticle}
-                  className="cursor-pointer group bg-[#F7F5EF] rounded-xl overflow-hidden flex border border-gray-100 hover:border-[#2E8068]/30 transition-all hover:shadow-sm"
+                  className="cursor-pointer group bg-[#F7F5EF] rounded-xl overflow-hidden flex min-h-[132px] border border-gray-100 hover:border-[#2E8068]/30 transition-all hover:shadow-sm"
                 >
-                  <div className="overflow-hidden w-28 sm:w-32 shrink-0 bg-gray-100">
-                    <img
-                      src={article.image}
-                      alt=""
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      onError={fotoGagal}
-                    />
-                  </div>
+                  <FotoBerita article={article} className="w-28 sm:w-32 shrink-0" />
                   <div className="p-3.5 space-y-1.5 min-w-0">
                     <LencanaKategori nama={article.category} kecil />
                     <h3 className="text-sm font-bold text-[#063F35] group-hover:text-[#2E8068] transition-colors line-clamp-3 leading-snug">

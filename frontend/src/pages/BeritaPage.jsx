@@ -4,10 +4,10 @@ import {
   X, Tag, Share2, Eye, Check, ExternalLink
 } from 'lucide-react';
 import { getNews, getNewsCategories, getNewsDetail } from '../services/api';
-import { NEWS_DATA, TIMELINE_DATA } from '../data/mockData';
+import { NEWS_DATA } from '../data/mockData';
 import { fotoBySrc } from '../data/fotoSementara';
-import { KATEGORI_BERITA, formatBerita, urutkanKategori, warnaKategori, fotoGagal } from '../data/berita';
-import { TautanBerita, LencanaKategori, LencanaSumber, AjakanBaca } from '../components/BeritaKartu';
+import { KATEGORI_BERITA, formatBerita, urutkanKategori, warnaKategori } from '../data/berita';
+import { TautanBerita, LencanaKategori, LencanaSumber, AjakanBaca, FotoBerita } from '../components/BeritaKartu';
 
 const KATEGORI_TETAP = KATEGORI_BERITA.map((k) => k.nama);
 
@@ -104,7 +104,6 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
   });
 
   const activeArticle = fullArticleDetail || selectedArticle;
-  const tahapAktif = TIMELINE_DATA.find((t) => t.kategori === activeCategory);
   const jumlahPerKategori = newsList.reduce((acc, item) => {
     acc[item.category] = (acc[item.category] || 0) + 1;
     return acc;
@@ -204,26 +203,6 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
             })}
           </div>
 
-          {tahapAktif && (
-            <div
-              className="bg-white border-l-4 rounded-r-xl px-4 py-3 text-sm text-[#374151] max-w-3xl"
-              style={{ borderColor: warnaKategori(activeCategory) }}
-            >
-              <div className="font-semibold text-[#063F35]">
-                Tahap {tahapAktif.step} · {tahapAktif.title}
-              </div>
-              <div className="text-xs text-[#6b7280] mt-0.5">
-                {tahapAktif.date}{tahapAktif.laporan ? ` · Laporan ${tahapAktif.laporan}` : ''}
-              </div>
-              <p className="mt-1.5">{tahapAktif.description}</p>
-            </div>
-          )}
-          {activeCategory === 'Feed Instagram' && (
-            <div className="bg-white border-l-4 border-[#B4305E] rounded-r-xl px-4 py-3 text-sm text-[#374151] max-w-3xl">
-              Unggahan dari akun Instagram Galapagos dan Festival Tanam Hulu. Ketuk kartu untuk membuka unggahannya di Instagram.
-            </div>
-          )}
-
         </div>
 
         {loading && (
@@ -243,13 +222,8 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
                 className="cursor-pointer bg-white border border-[#e5e7eb] rounded-2xl overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1"
               >
                 <div>
-                  <div className="relative h-48 overflow-hidden bg-gray-100">
-                    <img
-                      src={article.image}
-                      alt=""
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      onError={fotoGagal}
-                    />
+                  <div className="relative h-48">
+                    <FotoBerita article={article} className="w-full h-full" />
                     <div className="absolute top-3 left-3">
                       <LencanaKategori nama={article.category} />
                     </div>

@@ -75,3 +75,6 @@ export function fotoGagal(e) {
   e.currentTarget.onerror = null;
   e.currentTarget.src = FOTO_CADANGAN;
 }
+
+// Berita yang sumbernya unggahan Instagram.
+export const dariInstagram = (article) => /instagram\.com\//i.test(article?.sumberUrl || '');
