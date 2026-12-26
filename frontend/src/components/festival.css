@@ -83,26 +83,41 @@
 .gp-hero .ft-hero__meta { color: rgba(247, 243, 232, 0.8); }
 
 /* Logo pendukung menyatu di bagian bawah foto hero: lapisan krem tembus pandang. */
-/* Logo pendukung di sudut kanan foto hero, di atas lapisan krem tembus pandang. */
-/* Ruang bawah untuk panel mitra, yang duduk di atas tombol "Profil" yang melayang. */
+/* Logo pendukung di sudut kanan foto hero, tanpa kotak latar dan dengan warna asli. */
+/* Ruang bawah untuk deret mitra, yang duduk di atas tombol "Profil" yang melayang. */
 .ft-hero .gp-hero__content { padding-bottom: clamp(150px, 19svh, 176px); }
 .ft-mitra {
   position: absolute;
   right: var(--gp-pad);
-  z-index: 2;
   display: grid;
-  gap: 6px;
-  padding: 8px 14px 10px;
-  background: rgba(247, 243, 232, 0.9);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  color: var(--gp-forest);
+  justify-items: end;
+  gap: 10px;
+  color: var(--gp-cream);
 }
-.ft-mitra--atas { top: 20px; }
-.ft-mitra--bawah { bottom: 68px; max-width: min(560px, calc(100% - 2 * var(--gp-pad))); }
-.ft-mitra__label { font-size: 9px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gp-muted); }
-.ft-mitra__logo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.ft-mitra__logo img { display: block; width: auto; height: calc(var(--tinggi, 40) * 0.6px); object-fit: contain; }
+.ft-mitra--atas { top: 24px; }
+/* Hero bisa lebih tinggi dari layar, padahal tombol "Profil" melayang terhadap layar.
+   Naikkan deret mitra sebanyak bagian hero yang terpotong (100% = tinggi hero,
+   73px = tinggi header) agar selalu duduk 68px di atas tepi bawah layar. */
+.ft-mitra--bawah { bottom: max(68px, calc(100% + 141px - 100svh)); max-width: calc(100% - 2 * var(--gp-pad)); }
+.ft-mitra__label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(247, 243, 232, 0.72);
+}
+.ft-mitra__label::before { content: ''; width: 28px; height: 1px; background: rgba(247, 243, 232, 0.45); }
+.ft-mitra__logo { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 12px 28px; }
+.ft-mitra__logo img {
+  display: block;
+  width: auto;
+  height: calc(var(--tinggi, 40) * 0.85px);
+  object-fit: contain;
+}
+.ft-mitra--atas .ft-mitra__logo img { height: calc(var(--tinggi, 40) * 0.95px); }
 
 /* ── Pita gelap: angka festival ────────────────────────────────────────── */
 .ft-pita { padding-block: clamp(56px, 6vw, 88px); }
@@ -720,11 +735,15 @@
 
   /* Di HP: sudut atas tetap di kanan atas; mitra lain mengikuti alur di bawah teks. */
   .ft-hero .gp-hero__content { padding-top: 92px; padding-bottom: 20px; }
-  .ft-mitra { padding: 6px 10px 8px; gap: 4px; }
-  .ft-mitra--atas { top: 12px; }
-  .ft-mitra--bawah { position: relative; right: auto; bottom: auto; align-self: flex-end; margin: 0 var(--gp-pad) 56px; max-width: none; }
-  .ft-mitra__logo { gap: 6px 12px; }
-  .ft-mitra__logo img { height: calc(var(--tinggi, 40) * 0.5px); }
+  .ft-mitra { gap: 6px; }
+  .ft-mitra--atas { top: 14px; }
+  .ft-mitra--bawah { position: relative; right: auto; bottom: auto; justify-items: start; margin: 0 var(--gp-pad) 60px; max-width: none; }
+  .ft-mitra--bawah .ft-mitra__logo { justify-content: flex-start; }
+  .ft-mitra__label { font-size: 9px; gap: 8px; }
+  .ft-mitra__label::before { width: 18px; }
+  .ft-mitra__logo { gap: 8px 16px; }
+  .ft-mitra__logo img { height: calc(var(--tinggi, 40) * 0.6px); }
+  .ft-mitra--atas .ft-mitra__logo img { height: calc(var(--tinggi, 40) * 0.62px); }
 
   .ft-grid-berita { grid-template-columns: minmax(0, 1fr); }
   .ft-rd-section { padding-block: 44px; }
