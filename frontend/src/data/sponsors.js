@@ -1,12 +1,12 @@
 // Logo sponsor/pendukung Festival Tanam Hulu (urutan mengikuti materi publikasi resmi).
 // `h` = kelas tinggi Tailwind agar logo emblem & wordmark tampak seimbang.
-// `reverse` = varian logo terang resmi dari situs instansi, khusus untuk di atas foto
-//   hero yang gelap (margin transparan dipangkas, warna tidak diubah). `hReverse`
-//   menggantikan `h` untuk varian itu karena tata letak lockup-nya bisa berbeda.
-// `latar` = instansi tanpa varian reverse resmi: logo asli diberi pelat netral di hero.
+// `reverse` = varian logo resmi untuk latar gelap, khusus di atas foto hero (margin
+//   transparan dipangkas, warna tidak diubah). Sumber: situs resmi instansi; BUMN dari
+//   Panduan Standard Logo Kementerian BUMN 2020, hal. 15 (latar biru tua/gelap).
+//   `hReverse` menggantikan `h` bila tata letak lockup varian itu berbeda.
 
 export const GLOBAL_SPONSORS = [
-  { name: 'Kementerian BUMN Republik Indonesia', src: '/sponsors/bumn.png', h: 'h-9 sm:h-11', latar: true },
+  { name: 'Kementerian BUMN Republik Indonesia', src: '/sponsors/bumn.png', h: 'h-9 sm:h-11', reverse: '/sponsors/bumn-reverse.png' },
   { name: 'Danantara Indonesia', src: '/sponsors/danantara.png', h: 'h-7 sm:h-9', reverse: '/sponsors/danantara-reverse.png' },
 ];
 
