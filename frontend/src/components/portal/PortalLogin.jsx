@@ -30,7 +30,7 @@ export default function PortalLogin({ form, onChange, onSubmit, loading, error, 
           <img className="pt-login__logo" src="/logo-festival.png" alt="Festival Tanam Hulu" />
           <h1 className="pt-title">User</h1>
           <p className="pt-lead">
-            Catat titik koordinat dan foto pohon yang ditanam kelompok Anda di Festival Tanam Hulu 2026.
+            Catat titik koordinat dan foto pohon yang ditanam peserta di kawasan dampingan Anda, Festival Tanam Hulu 2026.
           </p>
 
           {inApp && (
@@ -91,7 +91,7 @@ export default function PortalLogin({ form, onChange, onSubmit, loading, error, 
           </form>
 
           <p className="pt-login__help">
-            Akun dibuat panitia untuk setiap kelompok terdaftar. Hubungi panitia bila belum punya akun atau lupa kata sandi.
+            Akun dibuat panitia untuk fasilitator setiap kawasan (Guo 1, Guo 2, Batu Busuak). Hubungi panitia bila belum punya akun atau lupa kata sandi.
           </p>
           <p className="pt-login__help pt-login__cek">
             Sebelum turun ke lapangan, pastikan HP Anda bisa membaca lokasi.{' '}

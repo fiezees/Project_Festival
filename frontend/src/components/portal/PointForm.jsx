@@ -113,7 +113,7 @@ function GpsReader({ gps, akurasi }) {
 }
 
 export default function PointForm({
-  editingPoint, formData, setFormData, locationOptions, speciesOptions,
+  editingPoint, formData, setFormData, locationOptions, speciesOptions, kawasanAkun,
   onSubmit, onClose, isDirty, isSubmitting, error,
   akurasi, onKoordinat, geofence, before, after,
 }) {
@@ -216,6 +216,13 @@ export default function PointForm({
               >
                 {locationOptions.map((loc) => <option key={loc.id} value={loc.id}>{loc.nama}</option>)}
               </select>
+              {kawasanAkun && (
+                <p className="pt-hint">
+                  {formData.lokasi_id === kawasanAkun.id
+                    ? 'Terisi otomatis sesuai kawasan akun Anda.'
+                    : `Berbeda dari kawasan akun Anda (${kawasanAkun.nama}).`}
+                </p>
+              )}
             </div>
             <div className="pt-cols">
               <div className="pt-field">

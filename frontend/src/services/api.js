@@ -150,6 +150,11 @@ export function createAdminTeamsBulk(token, teams) {
   return request('/admin/teams/bulk', adminJson(token, 'POST', { teams }));
 }
 
+/** Buat ulang tiga akun fasilitator (Guo1, Guo2, BatuBusuak) dengan sandi bawaan. */
+export function generateAdminFasilitator(token) {
+  return request('/admin/teams/fasilitator/generate', adminJson(token, 'POST', {}));
+}
+
 export function updateAdminTeam(token, id, changes) {
   return request(`/admin/teams/${id}`, adminJson(token, 'PUT', changes));
 }

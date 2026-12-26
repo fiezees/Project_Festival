@@ -29,7 +29,7 @@ export default function PortalMasthead({ namaTim, lokasi, ketua, jumlahAnggota, 
               ))}
             </dl>
           ) : (
-            <p className="pt-masthead__note">Kelompok peserta Festival Tanam Hulu</p>
+            <p className="pt-masthead__note">Fasilitator Festival Tanam Hulu</p>
           )}
           <button type="button" className="pt-btn pt-btn--accent" onClick={onAdd}>
             <Plus aria-hidden="true" />

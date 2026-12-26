@@ -15,11 +15,23 @@ const {
 const router = express.Router();
 
 /*
- * Kelompok/tim peserta Festival Tanam Hulu didaftarkan langsung oleh admin
- * (tidak ada lagi pendaftaran lewat proposal). Setiap kelompok otomatis
- * mendapat akun Portal Tim; kata sandi hanya ditampilkan sekali saat dibuat
- * atau di-reset, karena yang tersimpan di database hanyalah hash-nya.
+ * Akun Portal Tim kini dipakai fasilitator, bukan kelompok peserta: satu akun
+ * untuk tiap blok tanam (Guo 1, Guo 2, Batu Busuak). Admin membuat ulang
+ * ketiganya lewat POST /teams/fasilitator/generate. Kata sandi hanya tampil
+ * saat dibuat atau di-reset, karena yang tersimpan di database hanyalah hash-nya.
  */
+
+// Tiga akun fasilitator tetap beserta kata sandi bawaannya.
+const AKUN_FASILITATOR = [
+  { username: 'Guo1', password: 'FTH1', nama_tim: 'Fasilitator Guo 1', lokasi: 'Guo 1, Kuranji' },
+  { username: 'Guo2', password: 'FTH2', nama_tim: 'Fasilitator Guo 2', lokasi: 'Guo 2, Kuranji' },
+  { username: 'BatuBusuak', password: 'FTH3', nama_tim: 'Fasilitator Batu Busuak', lokasi: 'Batu Busuak, Lambung Bukit' },
+];
+
+function akunFasilitator(username) {
+  const u = String(username || '').toLowerCase();
+  return AKUN_FASILITATOR.find((a) => a.username.toLowerCase() === u) || null;
+}
 
 // Akun otomatis berpola sederhana agar mudah dibagikan ke peserta:
 // username FTH1, FTH2, … dengan kata sandi pasangannya TANAM1, TANAM2, …
@@ -63,6 +75,8 @@ function generateRandomPassword() {
 }
 
 function defaultPasswordFor(username) {
+  const fasilitator = akunFasilitator(username);
+  if (fasilitator) return fasilitator.password;
   const n = sequenceOf(username);
   return n !== null ? passwordForSequence(n) : generateRandomPassword();
 }
@@ -88,30 +102,30 @@ function getPortalUrl(req) {
 
 function buildCredentials(req, team, username, password) {
   const portalUrl = getPortalUrl(req);
-  const sapaan = team.nama_ketua ? `Kak *${team.nama_ketua}* & kawan-kawan` : 'kawan-kawan';
-  const lokasiLine = team.lokasi ? ` (${team.lokasi})` : '';
+  const sapaan = team.nama_ketua ? `Kak *${team.nama_ketua}*` : 'Kak';
+  const kawasan = team.lokasi ? `*${team.lokasi}*` : 'kawasan dampingan';
 
   const waMessage =
-    `*AKUN PORTAL TIM — FESTIVAL TANAM HULU 2026* 🌿\n` +
+    `*AKUN FASILITATOR — FESTIVAL TANAM HULU 2026* 🌿\n` +
     `*Yayasan & Perkumpulan Galapagos*\n\n` +
-    `Halo ${sapaan} dari *${team.nama_tim}*${lokasiLine}! 👋\n\n` +
-    `Kelompok kalian sudah terdaftar sebagai peserta aksi penanaman di hulu DAS Batang Kuranji. ` +
-    `Berikut akun untuk mencatat setiap pohon yang ditanam di *Portal Tim WebGIS*:\n\n` +
+    `Halo ${sapaan}! 👋\n\n` +
+    `Terima kasih sudah menjadi fasilitator aksi tanam di ${kawasan}, hulu DAS Batang Kuranji. ` +
+    `Berikut akun untuk mencatat setiap pohon yang ditanam peserta di *halaman User WebGIS*:\n\n` +
     `━━━━━━━━━━━━━━━━━━━━\n` +
-    `🌱 *AKUN PORTAL TIM*\n` +
+    `🌱 *AKUN FASILITATOR*\n` +
     `━━━━━━━━━━━━━━━━━━━━\n` +
-    `• *Link Portal :* ${portalUrl}\n` +
+    `• *Link       :* ${portalUrl}\n` +
     `• *Username   :* *${username}*\n` +
     `• *Kata Sandi :* *${password}*\n` +
     `━━━━━━━━━━━━━━━━━━━━\n\n` +
     `📲 *Cara mencatat pohon di lapangan:*\n` +
-    `1. Buka link portal di atas lewat browser HP.\n` +
-    `2. Masuk dengan username & kata sandi kelompok.\n` +
+    `1. Buka link di atas lewat browser HP.\n` +
+    `2. Masuk dengan username & kata sandi di atas.\n` +
     `3. Di titik tanam, tekan *'Ambil Lokasi Saya'* agar GPS terkunci.\n` +
     `4. Ambil foto *Before* saat bibit ditanam. Foto *After* (±6 bulan kemudian) bisa disusulkan lewat fitur *Edit*.\n` +
     `5. Tekan *Kirim* — titik pohon masuk antrean verifikasi panitia.\n\n` +
-    `Mohon simpan pesan ini dan jangan bagikan kata sandi ke luar kelompok. ` +
-    `Kalau ada kendala, panitia siap membantu di lapangan.\n\n` +
+    `Mohon simpan pesan ini dan jangan bagikan kata sandi ke orang lain. ` +
+    `Kalau ada kendala, panitia siap membantu.\n\n` +
     `Salam lestari! 💚\n` +
     `*Panitia Festival Tanam Hulu 2026*`;
 
@@ -250,7 +264,7 @@ router.get('/teams', requireAdminAuth, async (req, res) => {
     res.json({ data });
   } catch (error) {
     console.error('GET /api/admin/teams error:', error);
-    res.status(500).json({ error: 'Gagal mengambil daftar kelompok peserta.' });
+    res.status(500).json({ error: 'Gagal mengambil daftar akun fasilitator.' });
   }
 });
 
@@ -308,6 +322,64 @@ router.post('/teams/bulk', requireAdminAuth, async (req, res) => {
     if (error.status) return res.status(error.status).json({ error: error.message });
     console.error('POST /api/admin/teams/bulk error:', error);
     res.status(500).json({ error: 'Gagal mendaftarkan kelompok. Tidak ada data yang disimpan.' });
+  }
+});
+
+// =========================================================================
+// 3b. POST /api/admin/teams/fasilitator/generate — Buat ulang 3 akun fasilitator
+//     Akun yang belum ada dibuat; yang sudah ada diaktifkan lagi dan sandinya
+//     dikembalikan ke bawaan (FTH1, FTH2, FTH3). Akun lain tidak disentuh.
+// =========================================================================
+router.post('/teams/fasilitator/generate', requireAdminAuth, async (req, res) => {
+  try {
+    const hasil = await withTransaction(async (conn) => {
+      const out = [];
+      for (const akun of AKUN_FASILITATOR) {
+        const { salt, hash } = hashPassword(akun.password);
+        const [rows] = await conn.query(
+          'SELECT id, nama_tim, lokasi, nama_ketua, telepon FROM tim_users WHERE username = ? LIMIT 1 FOR UPDATE',
+          [akun.username]
+        );
+        let id;
+        let baru = false;
+        if (rows.length > 0) {
+          id = rows[0].id;
+          await conn.query(
+            `UPDATE tim_users
+               SET username = ?, password_hash = ?, salt = ?, is_active = 1,
+                   nama_tim = COALESCE(NULLIF(nama_tim, ''), ?), lokasi = COALESCE(NULLIF(lokasi, ''), ?)
+             WHERE id = ?`,
+            [akun.username, hash, salt, akun.nama_tim, akun.lokasi, id]
+          );
+        } else {
+          const [ins] = await conn.query(
+            `INSERT INTO tim_users (username, password_hash, salt, nama_tim, lokasi, target_pohon)
+             VALUES (?, ?, ?, ?, ?, 10)`,
+            [akun.username, hash, salt, akun.nama_tim, akun.lokasi]
+          );
+          id = ins.insertId;
+          baru = true;
+        }
+        out.push({ id, baru, username: akun.username, password: akun.password });
+      }
+      return out;
+    });
+
+    const teams = await loadTeams(pool, hasil.map((h) => h.id));
+    const byId = new Map(teams.map((t) => [t.id, t]));
+    const dibuat = hasil.filter((h) => h.baru).length;
+    res.json({
+      message: dibuat > 0
+        ? `${dibuat} akun fasilitator dibuat, ${hasil.length - dibuat} akun diatur ulang.`
+        : `${hasil.length} akun fasilitator diatur ulang ke kata sandi bawaan.`,
+      results: hasil.map((h) => {
+        const team = byId.get(h.id);
+        return { team, credentials: buildCredentials(req, team, h.username, h.password) };
+      }),
+    });
+  } catch (error) {
+    console.error('POST /api/admin/teams/fasilitator/generate error:', error);
+    res.status(500).json({ error: 'Gagal membuat akun fasilitator. Tidak ada perubahan yang disimpan.' });
   }
 });
 
@@ -391,7 +463,7 @@ router.post('/teams/:id/reset-password', requireAdminAuth, async (req, res) => {
       const team = rows[0];
       // Akun lama (mis. "fth2026reg8182") ikut dipindah ke pola FTH<n> agar
       // username & sandinya sama sederhananya dengan akun baru.
-      const username = sequenceOf(team.username) !== null
+      const username = sequenceOf(team.username) !== null || akunFasilitator(team.username)
         ? team.username
         : `${USERNAME_PREFIX}${await pickNextSequence(conn, new Set())}`;
       const password = parsed.data.password || defaultPasswordFor(username);

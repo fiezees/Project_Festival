@@ -28,6 +28,23 @@ export const LOKASI_OPTIONS = [
   { id: 'batu-busuak', nama: 'Batu Busuak, Lambung Bukit' },
 ];
 
+// Akun fasilitator dan kawasan dampingannya (username tidak peka huruf besar/kecil).
+const KAWASAN_AKUN = { guo1: 'guo-1', guo2: 'guo-2', batubusuak: 'batu-busuak' };
+const rata = (teks) => String(teks || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/**
+ * Kawasan milik akun yang sedang masuk: Guo1 → Guo 1, Guo2 → Guo 2, BatuBusuak → Batu Busuak.
+ * Akun lain dicocokkan dari kolom lokasinya; null bila tidak ada yang cocok.
+ */
+export function kawasanAkun(user) {
+  if (!user) return null;
+  const dariUsername = KAWASAN_AKUN[rata(user.username)];
+  if (dariUsername) return LOKASI_OPTIONS.find((o) => o.id === dariUsername) || null;
+  const lokasi = rata(user.lokasi);
+  if (!lokasi) return null;
+  return LOKASI_OPTIONS.find((o) => lokasi.startsWith(rata(o.nama.split(',')[0]))) || null;
+}
+
 /**
  * Jenis tanaman Festival Tanam Hulu dan perkiraan umur hidupnya (tahun), dipakai untuk mengisi
  * "Estimasi hidup" otomatis. Angkanya perkiraan dari sumber terbuka, bukan batas pasti:

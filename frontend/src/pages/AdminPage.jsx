@@ -462,7 +462,7 @@ export default function AdminPage({ onNavigateHome }) {
               Panel Administrasi Panitia
             </h1>
             <p className="text-sm text-gray-600">
-              Masuk untuk mengelola tim peserta dan berita Festival Tanam Hulu 2026
+              Masuk untuk mengelola akun fasilitator dan berita Festival Tanam Hulu 2026
             </p>
           </div>
 
@@ -549,7 +549,7 @@ export default function AdminPage({ onNavigateHome }) {
                   </span>
                 </h1>
                 <p className="text-xs text-white/70">
-                  Tim Peserta, Titik Tanam &amp; Berita
+                  Akun Fasilitator, Titik Tanam &amp; Berita
                 </p>
               </div>
             </div>
@@ -612,7 +612,7 @@ export default function AdminPage({ onNavigateHome }) {
           </div>
         )}
 
-        {/* Navigation Tabs (Tim Peserta / Berita) */}
+        {/* Navigation Tabs (Akun Fasilitator / Berita) */}
         <div className="flex items-center gap-2 border-b border-gray-200 pb-2 overflow-x-auto text-xs sm:text-sm font-bold">
           <button
             type="button"
@@ -624,7 +624,7 @@ export default function AdminPage({ onNavigateHome }) {
             }`}
           >
             <Users className="w-4 h-4 text-[#F4B91F]" />
-            <span>Tim Peserta</span>
+            <span>Akun Fasilitator</span>
             {teamCount > 0 && (
               <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 text-white font-mono">
                 {teamCount}
@@ -651,7 +651,7 @@ export default function AdminPage({ onNavigateHome }) {
           </button>
         </div>
 
-        {/* TAB 1: TIM PESERTA (pendaftaran kelompok & akun Portal Tim) */}
+        {/* TAB 1: AKUN FASILITATOR (Guo1, Guo2, BatuBusuak) */}
         {activeAdminTab === 'teams' && (
           <TeamManager
             token={token}

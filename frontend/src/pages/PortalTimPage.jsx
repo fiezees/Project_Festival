@@ -12,7 +12,7 @@ import {
   buatUuid, fotoKeSimpanan, mintaPenyimpananTetap
 } from '../utils/simpananTitik';
 import {
-  KODE_POHON_SAH, LOKASI_OPTIONS, POHON_OPTIONS, jenisTanaman, kunciCari, normalKodePohon, pointLabel, statusOf,
+  KODE_POHON_SAH, LOKASI_OPTIONS, POHON_OPTIONS, jenisTanaman, kawasanAkun, kunciCari, normalKodePohon, pointLabel, statusOf,
 } from '../components/portal/portalUtils';
 import useAntreanTitik, { keFormData } from '../components/portal/useAntreanTitik';
 import useSiapOffline from '../components/portal/useSiapOffline';
@@ -36,23 +36,28 @@ const ISIAN_AWAL = {
   jangka_hidup_tahun: jenisTanaman(POHON_OPTIONS[0]).hidup,
 };
 
-/** Pohon berikutnya biasanya sejenis dan di zona yang sama, jadi isian terakhir dipakai lagi. */
-function isianTerakhir(timId) {
+/**
+ * Isian awal titik baru. Zona mengikuti kawasan akun fasilitator (Guo1 → Guo 1, dst.);
+ * jenis dan umur tanam memakai isian terakhir, karena pohon berikutnya biasanya sejenis.
+ */
+function isianTerakhir(timUser) {
+  const akun = kawasanAkun(timUser);
+  const awal = akun ? { ...ISIAN_AWAL, lokasi_id: akun.id, lokasi_nama: akun.nama } : ISIAN_AWAL;
   try {
     const simpanan = JSON.parse(localStorage.getItem('fth_tim_isian') || 'null');
-    if (simpanan?.timId !== timId) return ISIAN_AWAL;
+    if (simpanan?.timId !== timUser?.id) return awal;
     // Kawasan atau jenis yang sudah tidak ada di daftar tidak dipakai lagi.
     const { lokasi_id: lokasiId, jenis_pohon: jenisPohon, umur_tanam_bulan: umur } = simpanan.isian;
-    const lokasi = LOKASI_OPTIONS.find((o) => o.id === lokasiId);
+    const lokasi = akun ? null : LOKASI_OPTIONS.find((o) => o.id === lokasiId);
     const jenis = jenisTanaman(jenisPohon);
     return {
-      ...ISIAN_AWAL,
+      ...awal,
       ...(lokasi && { lokasi_id: lokasi.id, lokasi_nama: lokasi.nama }),
       ...(jenis && { jenis_pohon: jenis.nama, jangka_hidup_tahun: jenis.hidup }),
       ...(umur !== undefined && { umur_tanam_bulan: umur }),
     };
   } catch {
-    return ISIAN_AWAL;
+    return awal;
   }
 }
 
@@ -388,7 +393,7 @@ export default function PortalTimPage({ onNavigateHome }) {
 
   const handleOpenAddModal = () => {
     setEditingPoint(null);
-    const initial = { latitude: '', longitude: '', ...isianTerakhir(timId) };
+    const initial = { latitude: '', longitude: '', ...isianTerakhir(timUser) };
     setFormData(initial);
     setFormBaseline(JSON.stringify(initial));
     setFotoBeforePreview('');
@@ -724,6 +729,7 @@ export default function PortalTimPage({ onNavigateHome }) {
           formData={formData}
           setFormData={setFormData}
           locationOptions={locationOptions}
+          kawasanAkun={kawasanAkun(timUser)}
           speciesOptions={speciesOptions}
           onSubmit={handleSubmitPoint}
           onClose={tutupForm}

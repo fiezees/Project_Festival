@@ -1,22 +1,22 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Users, UserPlus, ClipboardPaste, KeyRound, Pencil, Trash2, Power, PowerOff,
-  RefreshCw, Search, MapPin, Copy, Check, MessageCircle, X, Download, Sprout,
-  Phone, UserRound, ShieldAlert, Info, ChevronDown, ChevronUp, ListChecks,
+  Users, KeyRound, Pencil, Trash2, Power, PowerOff, RefreshCw, Search, MapPin, Copy, Check,
+  MessageCircle, X, Download, Sprout, Phone, UserRound, ShieldAlert, Wand2,
 } from 'lucide-react';
 import {
-  getAdminTeams, createAdminTeam, createAdminTeamsBulk, updateAdminTeam,
-  resetAdminTeamPassword, deleteAdminTeam,
+  getAdminTeams, generateAdminFasilitator, updateAdminTeam, resetAdminTeamPassword, deleteAdminTeam,
 } from '../../services/api';
-import { parseTeamList, parseMemberLines, capitalizeWords } from '../../utils/parseTeamList';
 
 /*
- * Tab "Tim Peserta" di Panel Admin.
- * Admin mendaftarkan kelompok peserta (satu per satu, atau tempel daftar dari
- * WhatsApp), dan sistem langsung membuat akun Portal Tim untuk tiap kelompok.
- * Kata sandi hanya tampil sekali (saat dibuat / di-reset), karena database
- * hanya menyimpan hash-nya.
+ * Tab "Akun Fasilitator" di Panel Admin.
+ * Akun halaman User kini dipegang fasilitator, satu untuk tiap blok tanam:
+ * Guo1 (FTH1), Guo2 (FTH2), dan BatuBusuak (FTH3). Tombol "Generate Akun
+ * Fasilitator" membuat ketiganya, atau mengembalikan sandinya ke bawaan bila
+ * sudah ada. Kata sandi hanya tampil sekali, karena database hanya menyimpan hash-nya.
  */
+
+const AKUN_FASILITATOR = ['guo1', 'guo2', 'batubusuak'];
+const isFasilitator = (team) => AKUN_FASILITATOR.includes(String(team.username || '').toLowerCase());
 
 const inputCls =
   'w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm text-gray-900 focus:bg-white focus:outline-none focus:border-[#2E8068] focus:ring-1 focus:ring-[#2E8068]';
@@ -69,118 +69,51 @@ function Modal({ title, subtitle, icon: Icon, onClose, children, wide = false, d
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Form: daftarkan / ubah satu kelompok
+// Form: data fasilitator pemegang akun
 // ─────────────────────────────────────────────────────────────────────────────
-function TeamFormModal({ team, onClose, onSubmit, saving }) {
-  const isEdit = Boolean(team);
+function FasilitatorFormModal({ team, onClose, onSubmit, saving }) {
   const [form, setForm] = useState(() => ({
-    nama_tim: team?.nama_tim || '',
-    lokasi: team?.lokasi || '',
-    nama_ketua: team?.nama_ketua || '',
-    telepon: team?.telepon || '',
-    anggotaText: (team?.anggota || []).join('\n'),
-    catatan: team?.catatan || '',
-    username: '',
-    password: '',
+    nama_ketua: team.nama_ketua || '',
+    telepon: team.telepon || '',
+    catatan: team.catatan || '',
   }));
-  const [showAdvanced, setShowAdvanced] = useState(false);
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
-  const anggota = parseMemberLines(form.anggotaText);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const payload = {
-      nama_tim: form.nama_tim.trim(),
-      lokasi: form.lokasi.trim(),
+    onSubmit({
       nama_ketua: form.nama_ketua.trim(),
       telepon: form.telepon.trim(),
-      anggota,
       catatan: form.catatan.trim(),
-    };
-    if (!isEdit) {
-      payload.username = form.username.trim();
-      payload.password = form.password;
-    }
-    onSubmit(payload);
+    });
   };
 
   return (
-    <Modal
-      title={isEdit ? 'Ubah Data Kelompok' : 'Daftarkan Kelompok Peserta'}
-      subtitle={isEdit ? team.nama_tim : 'Akun User dibuat otomatis setelah disimpan.'}
-      icon={isEdit ? Pencil : UserPlus}
-      onClose={onClose}
-      wide
-    >
-      <form onSubmit={handleSubmit} className="grid gap-4 md:grid-cols-2">
-        <div className="space-y-3">
+    <Modal title="Ubah Data Fasilitator" subtitle={`${team.nama_tim} · ${team.username}`} icon={Pencil} onClose={onClose}>
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-gray-50 border border-gray-200 text-xs">
           <div>
-            <label className={labelCls}>Nama kelompok *</label>
-            <input required minLength={2} value={form.nama_tim} onChange={set('nama_tim')} placeholder="mis. POKDAN BIOFLOK 1" className={inputCls} />
+            <span className={labelCls}>Username</span>
+            <span className="font-mono font-black text-gray-900">{team.username}</span>
           </div>
           <div>
-            <label className={labelCls}>Lokasi / kampung</label>
-            <input value={form.lokasi} onChange={set('lokasi')} placeholder="mis. Bukik Kadik (Bukik Lagan)" className={inputCls} />
+            <span className={labelCls}>Kawasan</span>
+            <span className="font-semibold text-gray-900">{team.lokasi || '–'}</span>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={labelCls}>Ketua / narahubung</label>
-              <input value={form.nama_ketua} onChange={set('nama_ketua')} placeholder="opsional" className={inputCls} />
-            </div>
-            <div>
-              <label className={labelCls}>No. WhatsApp</label>
-              <input value={form.telepon} onChange={set('telepon')} placeholder="08xx (opsional)" inputMode="tel" className={inputCls} />
-            </div>
-          </div>
-          <div>
-            <label className={labelCls}>Catatan panitia</label>
-            <textarea rows={2} value={form.catatan} onChange={set('catatan')} placeholder="opsional" className={inputCls} />
-          </div>
-
-          {!isEdit && (
-            <div className="rounded-xl border border-gray-200">
-              <button
-                type="button"
-                onClick={() => setShowAdvanced((v) => !v)}
-                className="w-full flex items-center justify-between px-3 py-2 text-xs font-bold text-gray-600 cursor-pointer"
-              >
-                Atur username / kata sandi sendiri
-                {showAdvanced ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-              </button>
-              {showAdvanced && (
-                <div className="grid grid-cols-2 gap-3 px-3 pb-3">
-                  <div>
-                    <label className={labelCls}>Username</label>
-                    <input value={form.username} onChange={set('username')} placeholder="otomatis: FTH1, FTH2, …" className={`${inputCls} font-mono`} />
-                  </div>
-                  <div>
-                    <label className={labelCls}>Kata sandi</label>
-                    <input value={form.password} onChange={set('password')} placeholder="otomatis: TANAM1, TANAM2, …" minLength={6} className={`${inputCls} font-mono`} />
-                  </div>
-                  <p className="col-span-2 text-[11px] text-gray-500">
-                    Kosongkan agar sistem memberi nomor urut berikutnya: username FTH1, FTH2, … dengan kata sandi TANAM1, TANAM2, … (nomor sama).
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
         </div>
-
-        <div className="flex flex-col">
-          <label className={labelCls}>
-            Anggota kelompok <span className="normal-case font-semibold text-emerald-700">({anggota.length} orang)</span>
-          </label>
-          <textarea
-            value={form.anggotaText}
-            onChange={set('anggotaText')}
-            rows={14}
-            placeholder={'Satu nama per baris, boleh bernomor:\n1. Sabir Munir\n2. Yulidar\n3. Del Dahlia'}
-            className={`${inputCls} flex-1 min-h-[220px] leading-relaxed`}
-          />
-          <p className="mt-1 text-[11px] text-gray-500">Nomor urut otomatis dibuang dan huruf awal nama dirapikan.</p>
+        <div>
+          <label className={labelCls} htmlFor="fas-nama">Nama fasilitator</label>
+          <input id="fas-nama" value={form.nama_ketua} onChange={set('nama_ketua')} placeholder="mis. Andi Saputra" className={inputCls} />
         </div>
-
-        <div className="md:col-span-2 flex justify-end gap-2 pt-2 border-t border-gray-100">
+        <div>
+          <label className={labelCls} htmlFor="fas-wa">No. WhatsApp fasilitator</label>
+          <input id="fas-wa" value={form.telepon} onChange={set('telepon')} placeholder="08xx" inputMode="tel" className={inputCls} />
+        </div>
+        <div>
+          <label className={labelCls} htmlFor="fas-catatan">Catatan panitia</label>
+          <textarea id="fas-catatan" rows={3} value={form.catatan} onChange={set('catatan')} placeholder="opsional" className={inputCls} />
+        </div>
+        <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
           <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-sm font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 cursor-pointer">
             Batal
           </button>
@@ -189,7 +122,7 @@ function TeamFormModal({ team, onClose, onSubmit, saving }) {
             disabled={saving}
             className="px-5 py-2 rounded-lg text-sm font-bold bg-[#063F35] hover:bg-[#084f43] text-[#F4B91F] shadow-sm cursor-pointer disabled:opacity-50"
           >
-            {saving ? 'Menyimpan…' : isEdit ? 'Simpan Perubahan' : 'Daftarkan & Buat Akun'}
+            {saving ? 'Menyimpan…' : 'Simpan Perubahan'}
           </button>
         </div>
       </form>
@@ -198,141 +131,7 @@ function TeamFormModal({ team, onClose, onSubmit, saving }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Impor: tempel daftar kelompok dari WhatsApp
-// ─────────────────────────────────────────────────────────────────────────────
-function ImportModal({ onClose, onSubmit, saving }) {
-  const [text, setText] = useState('');
-  const [drafts, setDrafts] = useState(null);
-
-  const handleParse = () => {
-    setDrafts(parseTeamList(text));
-  };
-
-  const updateDraft = (idx, key, value) =>
-    setDrafts((list) => list.map((d, i) => (i === idx ? { ...d, [key]: value } : d)));
-
-  const totalMembers = (drafts || []).reduce((sum, d) => sum + d.anggota.length, 0);
-
-  return (
-    <Modal
-      title="Tempel Daftar Kelompok"
-      subtitle="Salin pesan berisi daftar kelompok & anggota (mis. dari WhatsApp), lalu tempel di sini."
-      icon={ClipboardPaste}
-      onClose={onClose}
-      wide
-    >
-      {!drafts ? (
-        <div className="space-y-3">
-          <textarea
-            autoFocus
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            rows={14}
-            placeholder={'POKDAN BIOFLOK 1\nBukik kadik (bukik Lagan)\n1. Sabir munir\n2. Yulidar\n…\n\nPOKDAN BERKAH 2\n(Guo)\n1. Dio pranata\n…'}
-            className={`${inputCls} font-mono text-xs leading-relaxed`}
-          />
-          <div className="flex items-start gap-2 p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900">
-            <Info className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>
-              Format yang dikenali: <strong>nama kelompok</strong>, baris <strong>lokasi</strong> (boleh dalam kurung),
-              lalu <strong>daftar anggota bernomor</strong>. Kalimat pembuka seperti “Ini yaa kak..” otomatis diabaikan.
-              Hasilnya bisa diperiksa dan diubah sebelum disimpan.
-            </span>
-          </div>
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-sm font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 cursor-pointer">
-              Batal
-            </button>
-            <button
-              type="button"
-              onClick={handleParse}
-              disabled={!text.trim()}
-              className="flex items-center gap-1.5 px-5 py-2 rounded-lg text-sm font-bold bg-[#063F35] hover:bg-[#084f43] text-[#F4B91F] cursor-pointer disabled:opacity-50"
-            >
-              <ListChecks className="w-4 h-4" /> Baca Daftar
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {drafts.length === 0 ? (
-            <div className="p-6 text-center rounded-xl border-2 border-dashed border-gray-200 text-sm text-gray-600">
-              Tidak ada kelompok yang terbaca. Pastikan tiap kelompok diikuti daftar anggota bernomor (1., 2., 3., …).
-            </div>
-          ) : (
-            <>
-              <p className="text-sm text-gray-700">
-                Terbaca <strong>{drafts.length} kelompok</strong> dengan total <strong>{totalMembers} anggota</strong>.
-                Periksa nama dan lokasi sebelum mendaftarkan.
-              </p>
-              <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
-                {drafts.map((d, idx) => (
-                  <div key={idx} className="p-4 rounded-xl border border-gray-200 bg-gray-50/60 space-y-3">
-                    <div className="flex items-start gap-2">
-                      <div className="grid flex-1 gap-2 sm:grid-cols-2">
-                        <div>
-                          <label className={labelCls}>Nama kelompok</label>
-                          <input value={d.nama_tim} onChange={(e) => updateDraft(idx, 'nama_tim', e.target.value)} className={inputCls} />
-                        </div>
-                        <div>
-                          <label className={labelCls}>Lokasi</label>
-                          <input value={d.lokasi} onChange={(e) => updateDraft(idx, 'lokasi', e.target.value)} className={inputCls} />
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        title="Jangan daftarkan kelompok ini"
-                        onClick={() => setDrafts((list) => list.filter((_, i) => i !== idx))}
-                        className="mt-5 p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                    <div>
-                      <span className={labelCls}>{d.anggota.length} anggota</span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {d.anggota.map((nama, i) => (
-                          <span key={i} className="px-2 py-0.5 rounded-full bg-white border border-gray-200 text-xs text-gray-700">
-                            {nama}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-          <div className="flex flex-wrap justify-between gap-2 pt-2 border-t border-gray-100">
-            <button type="button" onClick={() => setDrafts(null)} className="px-4 py-2 rounded-lg text-sm font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 cursor-pointer">
-              ← Ubah teks
-            </button>
-            <button
-              type="button"
-              disabled={saving || drafts.length === 0}
-              onClick={() =>
-                onSubmit(
-                  drafts.map((d) => ({
-                    nama_tim: d.nama_tim.trim(),
-                    lokasi: capitalizeWords(d.lokasi || ''),
-                    anggota: d.anggota,
-                  }))
-                )
-              }
-              className="flex items-center gap-1.5 px-5 py-2 rounded-lg text-sm font-bold bg-[#063F35] hover:bg-[#084f43] text-[#F4B91F] cursor-pointer disabled:opacity-50"
-            >
-              <UserPlus className="w-4 h-4" />
-              {saving ? 'Mendaftarkan…' : `Daftarkan ${drafts.length} Kelompok & Buat Akun`}
-            </button>
-          </div>
-        </div>
-      )}
-    </Modal>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Kredensial: tampil sekali setelah daftar / reset sandi
+// Kredensial: tampil sekali setelah generate / reset sandi
 // ─────────────────────────────────────────────────────────────────────────────
 function CredentialsModal({ items, onClose }) {
   const [copied, setCopied] = useState(null);
@@ -356,24 +155,24 @@ function CredentialsModal({ items, onClose }) {
   const downloadCsv = () => {
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const rows = [
-      ['Nama Kelompok', 'Lokasi', 'Username', 'Kata Sandi', 'Link Portal', 'Jumlah Anggota'],
+      ['Akun', 'Kawasan', 'Nama Fasilitator', 'Username', 'Kata Sandi', 'Link'],
       ...items.map(({ team, credentials }) => [
-        team.nama_tim, team.lokasi, credentials.username, credentials.password, credentials.portalUrl, team.anggota?.length ?? 0,
+        team.nama_tim, team.lokasi, team.nama_ketua, credentials.username, credentials.password, credentials.portalUrl,
       ]),
     ];
     const csv = '﻿sep=;\r\n' + rows.map((r) => r.map(esc).join(';')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Akun_Tim_Festival_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `Akun_Fasilitator_Festival_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
   return (
     <Modal
-      title={items.length > 1 ? `${items.length} Akun User Siap` : 'Akun User Siap'}
-      subtitle="Kirim ke tiap kelompok sekarang."
+      title={items.length > 1 ? `${items.length} Akun Fasilitator Siap` : 'Akun Fasilitator Siap'}
+      subtitle="Kirim ke tiap fasilitator sekarang."
       icon={KeyRound}
       onClose={onClose}
       wide={items.length > 1}
@@ -383,12 +182,12 @@ function CredentialsModal({ items, onClose }) {
         <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
           <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
           <span>
-            Kata sandi <strong>hanya tampil sekali</strong>. Setelah jendela ini ditutup, sandi tidak bisa dilihat lagi;
-            gunakan <strong>Reset Sandi</strong> bila ada kelompok yang lupa.
+            Kata sandi lama langsung tidak berlaku. Bila ada fasilitator yang lupa sandi, tekan{' '}
+            <strong>Reset Sandi</strong> atau <strong>Generate Akun Fasilitator</strong> lagi.
           </span>
         </div>
 
-        <div className={`grid gap-3 ${items.length > 1 ? 'sm:grid-cols-2' : ''} max-h-[55vh] overflow-y-auto pr-1`}>
+        <div className={`grid gap-3 ${items.length > 1 ? 'sm:grid-cols-3' : ''} max-h-[55vh] overflow-y-auto pr-1`}>
           {items.map(({ team, credentials }) => (
             <div key={credentials.username} className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/60 space-y-3">
               <div>
@@ -421,7 +220,7 @@ function CredentialsModal({ items, onClose }) {
                   className="flex-1 py-2 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5"
                 >
                   <MessageCircle className="w-3.5 h-3.5 text-[#F4B91F]" />
-                  {team.telepon ? 'Kirim WA' : 'Pilih Kontak WA'}
+                  {team.telepon ? 'Kirim WA' : 'Pilih Kontak'}
                 </a>
               </div>
             </div>
@@ -471,12 +270,10 @@ function CredentialsModal({ items, onClose }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Kartu satu kelompok
+// Kartu satu akun
 // ─────────────────────────────────────────────────────────────────────────────
-function TeamCard({ team, busy, onEdit, onResetPassword, onToggleActive, onDelete }) {
-  const [expanded, setExpanded] = useState(false);
-  const shownMembers = expanded ? team.anggota : team.anggota.slice(0, 6);
-  const hiddenCount = team.anggota.length - shownMembers.length;
+function AkunCard({ team, busy, onEdit, onResetPassword, onToggleActive, onDelete }) {
+  const fasilitator = isFasilitator(team);
 
   return (
     <div className={`flex flex-col rounded-2xl border bg-white shadow-xs transition-all ${team.is_active ? 'border-gray-200' : 'border-dashed border-gray-300 opacity-75'}`}>
@@ -490,51 +287,34 @@ function TeamCard({ team, busy, onEdit, onResetPassword, onToggleActive, onDelet
               </p>
             )}
           </div>
-          <span className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${team.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-600'}`}>
-            {team.is_active ? 'Aktif' : 'Nonaktif'}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-600">
-          <span className="font-mono">
-            User: <strong className="text-gray-900">{team.username}</strong>
-          </span>
-          {team.nama_ketua && (
-            <span className="flex items-center gap-1"><UserRound className="w-3 h-3" /> {team.nama_ketua}</span>
-          )}
-          {team.telepon && (
-            <span className="flex items-center gap-1"><Phone className="w-3 h-3" /> {team.telepon}</span>
-          )}
-        </div>
-
-        <div>
-          <div className="flex items-center justify-between text-[11px] font-bold text-gray-500 mb-1.5">
-            <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {team.anggota.length} anggota</span>
-            {team.anggota.length > 6 && (
-              <button type="button" onClick={() => setExpanded((v) => !v)} className="text-emerald-700 hover:underline cursor-pointer">
-                {expanded ? 'Ringkas' : 'Lihat semua'}
-              </button>
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${team.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-600'}`}>
+              {team.is_active ? 'Aktif' : 'Nonaktif'}
+            </span>
+            {!fasilitator && (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800" title="Akun dari masa pendaftaran kelompok peserta">
+                Akun lama
+              </span>
             )}
           </div>
-          {team.anggota.length === 0 ? (
-            <p className="text-[11px] italic text-gray-400">Belum ada anggota dicatat.</p>
-          ) : (
-            <div className="flex flex-wrap gap-1">
-              {shownMembers.map((nama, i) => (
-                <span key={i} className="px-2 py-0.5 rounded-full bg-gray-100 text-[11px] text-gray-700">{nama}</span>
-              ))}
-              {hiddenCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-[11px] font-bold text-emerald-700">+{hiddenCount} lainnya</span>
-              )}
-            </div>
+        </div>
+
+        <div className="space-y-1.5 text-[12px] text-gray-700">
+          <p className="font-mono text-[11px] text-gray-600">
+            User: <strong className="text-gray-900">{team.username}</strong>
+          </p>
+          <p className="flex items-center gap-1.5">
+            <UserRound className="w-3.5 h-3.5 text-gray-400" />
+            {team.nama_ketua || <span className="italic text-gray-400">Nama fasilitator belum diisi</span>}
+          </p>
+          {team.telepon && (
+            <p className="flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 text-gray-400" /> {team.telepon}</p>
           )}
         </div>
 
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-gray-600">
-            <span className="flex items-center gap-1"><Sprout className="w-3 h-3 text-emerald-600" /> Pohon terdata</span>
-            <span className="text-sm text-emerald-700 font-bold">{team.total_planted}</span>
-          </div>
+        <div className="flex items-center justify-between text-[11px] font-semibold text-gray-600">
+          <span className="flex items-center gap-1"><Sprout className="w-3 h-3 text-emerald-600" /> Pohon terdata</span>
+          <span className="text-sm text-emerald-700 font-bold">{team.total_planted}</span>
         </div>
       </div>
 
@@ -553,7 +333,7 @@ function TeamCard({ team, busy, onEdit, onResetPassword, onToggleActive, onDelet
           type="button"
           onClick={onDelete}
           disabled={busy || team.total_planted > 0}
-          title={team.total_planted > 0 ? 'Sudah mencatat titik tanam — nonaktifkan saja' : 'Hapus kelompok'}
+          title={team.total_planted > 0 ? 'Sudah mencatat titik tanam — nonaktifkan saja' : 'Hapus akun'}
           className="flex flex-col items-center gap-0.5 py-2.5 text-red-600 hover:bg-red-50 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
         >
           <Trash2 className="w-3.5 h-3.5" /> Hapus
@@ -573,9 +353,9 @@ export default function TeamManager({ token, notify, onUnauthorized, onCountChan
   const [query, setQuery] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [generating, setGenerating] = useState(false);
 
-  const [formTeam, setFormTeam] = useState(undefined); // undefined = closed, null = new, object = edit
-  const [importOpen, setImportOpen] = useState(false);
+  const [formTeam, setFormTeam] = useState(null);
   const [credentials, setCredentials] = useState(null); // [{ team, credentials }]
 
   const handleError = (err, fallback) => {
@@ -594,7 +374,7 @@ export default function TeamManager({ token, notify, onUnauthorized, onCountChan
       setTeams(res.data || []);
     } catch (err) {
       if (err.status === 401) onUnauthorized?.();
-      else setError(err.message || 'Gagal memuat daftar kelompok.');
+      else setError(err.message || 'Gagal memuat daftar akun.');
     } finally {
       setLoading(false);
     }
@@ -611,46 +391,46 @@ export default function TeamManager({ token, notify, onUnauthorized, onCountChan
 
   const replaceTeam = (team) => setTeams((list) => list.map((t) => (t.id === team.id ? team : t)));
 
-  const handleSubmitForm = async (payload) => {
-    setSaving(true);
+  const handleGenerate = async () => {
+    const adaAkun = teams.some(isFasilitator);
+    const pesan = adaAkun
+      ? 'Generate ulang akun fasilitator Guo1, Guo2, dan BatuBusuak?\nKata sandinya dikembalikan ke FTH1, FTH2, FTH3 dan sandi lama langsung tidak berlaku.'
+      : 'Buat akun fasilitator Guo1, Guo2, dan BatuBusuak dengan kata sandi FTH1, FTH2, FTH3?';
+    if (!window.confirm(pesan)) return;
+    setGenerating(true);
     try {
-      if (formTeam) {
-        const res = await updateAdminTeam(token, formTeam.id, payload);
-        replaceTeam(res.team);
-        notify?.(res.message);
-      } else {
-        const res = await createAdminTeam(token, payload);
-        setTeams((list) => [res.team, ...list]);
-        setCredentials([{ team: res.team, credentials: res.credentials }]);
-        notify?.(res.message);
-      }
-      setFormTeam(undefined);
+      const res = await generateAdminFasilitator(token);
+      const hasil = res.results || [];
+      setTeams((list) => {
+        const ids = new Set(hasil.map((r) => r.team.id));
+        return [...hasil.map((r) => r.team), ...list.filter((t) => !ids.has(t.id))];
+      });
+      setCredentials(hasil);
+      notify?.(res.message);
     } catch (err) {
-      handleError(err, 'Gagal menyimpan data kelompok.');
+      handleError(err, 'Gagal membuat akun fasilitator.');
     } finally {
-      setSaving(false);
+      setGenerating(false);
     }
   };
 
-  const handleImport = async (drafts) => {
+  const handleSubmitForm = async (payload) => {
     setSaving(true);
     try {
-      const res = await createAdminTeamsBulk(token, drafts);
-      setTeams((list) => [...res.results.map((r) => r.team), ...list]);
-      setCredentials(res.results);
-      setImportOpen(false);
+      const res = await updateAdminTeam(token, formTeam.id, payload);
+      replaceTeam(res.team);
       notify?.(res.message);
+      setFormTeam(null);
     } catch (err) {
-      handleError(err, 'Gagal mendaftarkan kelompok.');
+      handleError(err, 'Gagal menyimpan data fasilitator.');
     } finally {
       setSaving(false);
     }
   };
 
   const handleResetPassword = async (team) => {
-    const legacyUsername = !/^fth[0-9]+$/i.test(team.username || '');
-    const renameNote = legacyUsername ? `\nUsername "${team.username}" juga diganti ke format FTH (nomor urut berikutnya).` : '';
-    if (!window.confirm(`Buat kata sandi baru untuk "${team.nama_tim}"?\nKata sandi lama langsung tidak berlaku.${renameNote}`)) return;
+    const bawaan = isFasilitator(team) ? '\nKata sandi dikembalikan ke bawaan akun ini.' : '';
+    if (!window.confirm(`Buat kata sandi baru untuk "${team.nama_tim}" (${team.username})?\nKata sandi lama langsung tidak berlaku.${bawaan}`)) return;
     setBusyId(team.id);
     try {
       const res = await resetAdminTeamPassword(token, team.id);
@@ -665,7 +445,7 @@ export default function TeamManager({ token, notify, onUnauthorized, onCountChan
 
   const handleToggleActive = async (team) => {
     const next = !team.is_active;
-    if (!next && !window.confirm(`Nonaktifkan akun "${team.nama_tim}"? Kelompok ini tidak bisa masuk ke halaman User sampai diaktifkan lagi.`)) return;
+    if (!next && !window.confirm(`Nonaktifkan akun "${team.nama_tim}"? Akun ini tidak bisa masuk ke halaman User sampai diaktifkan lagi.`)) return;
     setBusyId(team.id);
     try {
       const res = await updateAdminTeam(token, team.id, { is_active: next });
@@ -679,62 +459,68 @@ export default function TeamManager({ token, notify, onUnauthorized, onCountChan
   };
 
   const handleDelete = async (team) => {
-    if (!window.confirm(`Hapus kelompok "${team.nama_tim}" beserta ${team.anggota.length} data anggotanya? Tindakan ini tidak bisa dibatalkan.`)) return;
+    if (!window.confirm(`Hapus akun "${team.nama_tim}" (${team.username})? Tindakan ini tidak bisa dibatalkan.`)) return;
     setBusyId(team.id);
     try {
       await deleteAdminTeam(token, team.id);
       setTeams((list) => list.filter((t) => t.id !== team.id));
-      notify?.(`Kelompok "${team.nama_tim}" dihapus.`);
+      notify?.(`Akun "${team.nama_tim}" dihapus.`);
     } catch (err) {
-      handleError(err, 'Gagal menghapus kelompok.');
+      handleError(err, 'Gagal menghapus akun.');
     } finally {
       setBusyId(null);
     }
   };
 
+  // Akun fasilitator di depan (Guo1, Guo2, BatuBusuak), akun lama di belakang.
+  const urut = useMemo(() => {
+    const posisi = (t) => {
+      const i = AKUN_FASILITATOR.indexOf(String(t.username || '').toLowerCase());
+      return i === -1 ? AKUN_FASILITATOR.length : i;
+    };
+    return [...teams].sort((a, b) => posisi(a) - posisi(b));
+  }, [teams]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return teams;
-    return teams.filter((t) =>
-      [t.nama_tim, t.lokasi, t.username, t.nama_ketua, ...t.anggota]
+    if (!q) return urut;
+    return urut.filter((t) =>
+      [t.nama_tim, t.lokasi, t.username, t.nama_ketua, t.telepon]
         .filter(Boolean)
         .some((v) => v.toLowerCase().includes(q))
     );
-  }, [teams, query]);
+  }, [urut, query]);
 
-  const summary = useMemo(() => ({
-    kelompok: teams.length,
-    anggota: teams.reduce((s, t) => s + t.anggota.length, 0),
-    aktif: teams.filter((t) => t.is_active).length,
-    terdata: teams.reduce((s, t) => s + t.total_planted, 0),
-  }), [teams]);
+  const summary = useMemo(() => {
+    const fasilitator = teams.filter(isFasilitator);
+    return {
+      fasilitator: fasilitator.length,
+      aktif: fasilitator.filter((t) => t.is_active).length,
+      lama: teams.length - fasilitator.length,
+      terdata: teams.reduce((s, t) => s + t.total_planted, 0),
+    };
+  }, [teams]);
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Header & actions */}
       <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-black text-[#063F35]">Tim Peserta Festival</h2>
+            <h2 className="text-lg font-black text-[#063F35]">Akun Fasilitator</h2>
             <p className="text-xs text-gray-500 max-w-xl">
-              Daftarkan kelompok peserta beserta anggotanya. Setiap kelompok otomatis mendapat akun User
-              untuk mencatat titik tanam beserta foto dan koordinat GPS.
+              Akun halaman User dipegang fasilitator, satu untuk tiap blok tanam: <strong>Guo1</strong>,{' '}
+              <strong>Guo2</strong>, dan <strong>BatuBusuak</strong>. Fasilitator mencatat titik tanam peserta beserta
+              foto dan koordinat GPS.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => setImportOpen(true)}
-              className="flex items-center gap-1.5 text-xs font-bold text-[#063F35] bg-[#F4B91F] hover:bg-[#e3a918] px-3.5 py-2 rounded-lg shadow-sm cursor-pointer"
+              onClick={handleGenerate}
+              disabled={generating}
+              className="flex items-center gap-1.5 text-xs font-bold text-[#F4B91F] bg-[#063F35] hover:bg-[#084f43] px-3.5 py-2 rounded-lg shadow-sm cursor-pointer disabled:opacity-50"
             >
-              <ClipboardPaste className="w-4 h-4" /> Tempel dari WhatsApp
-            </button>
-            <button
-              type="button"
-              onClick={() => setFormTeam(null)}
-              className="flex items-center gap-1.5 text-xs font-bold text-[#F4B91F] bg-[#063F35] hover:bg-[#084f43] px-3.5 py-2 rounded-lg shadow-sm cursor-pointer"
-            >
-              <UserPlus className="w-4 h-4" /> Daftarkan Kelompok
+              <Wand2 className="w-4 h-4" /> {generating ? 'Membuat…' : 'Generate Akun Fasilitator'}
             </button>
             <button
               type="button"
@@ -749,30 +535,37 @@ export default function TeamManager({ token, notify, onUnauthorized, onCountChan
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
-            ['Kelompok terdaftar', summary.kelompok, Users],
-            ['Total anggota', summary.anggota, UserRound],
-            ['Akun aktif', `${summary.aktif}/${summary.kelompok}`, KeyRound],
+            ['Akun fasilitator', `${summary.fasilitator}/${AKUN_FASILITATOR.length}`, Users],
+            ['Akun aktif', `${summary.aktif}/${summary.fasilitator}`, KeyRound],
+            ['Akun lama', summary.lama, UserRound],
             ['Pohon terdata', summary.terdata.toLocaleString('id-ID'), Sprout],
-          ].map(([label, value, Icon, note]) => (
+          ].map(([label, value, Icon]) => (
             <div key={label} className="rounded-xl border border-gray-200 bg-gray-50/70 p-3">
               <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-500">
                 <Icon className="w-3.5 h-3.5 text-emerald-600" /> {label}
               </div>
-              <div className="mt-1 text-xl font-black text-[#063F35]">
-                {value}
-                {note && <span className="ml-2 text-xs font-semibold text-gray-500">{note}</span>}
-              </div>
+              <div className="mt-1 text-xl font-black text-[#063F35]">{value}</div>
             </div>
           ))}
         </div>
 
-        {teams.length > 0 && (
+        {summary.lama > 0 && (
+          <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+            <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>
+              Ada {summary.lama} akun lama dari masa pendaftaran kelompok peserta. Nonaktifkan atau hapus bila tidak
+              dipakai lagi; titik tanam yang sudah dicatat tetap tersimpan.
+            </span>
+          </div>
+        )}
+
+        {teams.length > 3 && (
           <div className="relative max-w-sm">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari kelompok, lokasi, anggota, username…"
+              placeholder="Cari akun, kawasan, nama fasilitator…"
               className={`${inputCls} pl-9`}
             />
           </div>
@@ -783,24 +576,23 @@ export default function TeamManager({ token, notify, onUnauthorized, onCountChan
         <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">{error}</div>
       )}
 
-      {/* Team list */}
       {teams.length === 0 && !loading ? (
         <div className="bg-white rounded-2xl p-10 text-center border-2 border-dashed border-gray-200 space-y-3">
           <Users className="w-10 h-10 text-gray-400 mx-auto" />
-          <h4 className="text-sm font-bold text-gray-700">Belum ada kelompok terdaftar</h4>
+          <h4 className="text-sm font-bold text-gray-700">Belum ada akun fasilitator</h4>
           <p className="text-xs text-gray-500 max-w-md mx-auto">
-            Klik <strong>Tempel dari WhatsApp</strong> untuk mendaftarkan banyak kelompok sekaligus dari pesan daftar anggota,
-            atau <strong>Daftarkan Kelompok</strong> untuk mengisi satu per satu.
+            Tekan <strong>Generate Akun Fasilitator</strong> untuk membuat akun Guo1, Guo2, dan BatuBusuak dengan kata
+            sandi FTH1, FTH2, dan FTH3.
           </p>
         </div>
       ) : filtered.length === 0 && query ? (
         <div className="bg-white rounded-2xl p-8 text-center border border-gray-200 text-sm text-gray-500">
-          Tidak ada kelompok yang cocok dengan “{query}”.
+          Tidak ada akun yang cocok dengan “{query}”.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filtered.map((team) => (
-            <TeamCard
+            <AkunCard
               key={team.id}
               team={team}
               busy={busyId === team.id}
@@ -813,16 +605,13 @@ export default function TeamManager({ token, notify, onUnauthorized, onCountChan
         </div>
       )}
 
-      {formTeam !== undefined && (
-        <TeamFormModal
+      {formTeam && (
+        <FasilitatorFormModal
           team={formTeam}
           saving={saving}
-          onClose={() => setFormTeam(undefined)}
+          onClose={() => setFormTeam(null)}
           onSubmit={handleSubmitForm}
         />
-      )}
-      {importOpen && (
-        <ImportModal saving={saving} onClose={() => setImportOpen(false)} onSubmit={handleImport} />
       )}
       {credentials && (
         <CredentialsModal items={credentials} onClose={() => setCredentials(null)} />
