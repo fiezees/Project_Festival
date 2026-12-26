@@ -5,11 +5,15 @@ const FOTO_HERO = 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?
 
 // Tinggi dasar logo diambil dari kelas `sm:h-N` di data sponsor (N × 4 px), lalu
 // diperkecil lewat CSS agar proporsi emblem dan wordmark tetap seimbang.
-function LogoMitra({ name, src, h }) {
-  const n = Number((/sm:h-(\d+)/.exec(h) || /h-(\d+)/.exec(h) || [])[1]) || 10;
-  return (
-    <img src={src} alt={name} title={name} decoding="async" style={{ '--tinggi': n * 4 }} />
+// Di atas foto: pakai varian reverse resmi bila ada; tanpa itu, logo asli diberi
+// pelat netral (`latar`). Logo lain tampil apa adanya.
+function LogoMitra({ name, src, h, reverse, hReverse, latar }) {
+  const kelas = reverse ? hReverse || h : h;
+  const n = Number((/sm:h-(\d+)/.exec(kelas) || /h-(\d+)/.exec(kelas) || [])[1]) || 10;
+  const logo = (
+    <img src={reverse || src} alt={name} title={name} decoding="async" style={{ '--tinggi': n * 4 }} />
   );
+  return latar ? <span className="ft-mitra__pelat">{logo}</span> : logo;
 }
 
 export default function Hero({ onNavigateToMap, onScrollToTimeline }) {

@@ -82,8 +82,9 @@
 }
 .gp-hero .ft-hero__meta { color: rgba(247, 243, 232, 0.8); }
 
-/* Logo pendukung menyatu di bagian bawah foto hero: lapisan krem tembus pandang. */
-/* Logo pendukung di sudut kanan foto hero, tanpa kotak latar dan dengan warna asli. */
+/* Logo pendukung di sudut kanan foto hero. Perlakuan campuran: varian reverse resmi
+   bila instansi menyediakannya, pelat netral untuk logo gelap tanpa varian itu, dan
+   warna asli untuk sisanya. Tidak ada filter warna pada logo. */
 /* Ruang bawah untuk deret mitra, yang duduk di atas tombol "Profil" yang melayang. */
 .ft-hero .gp-hero__content { padding-bottom: clamp(150px, 19svh, 176px); }
 .ft-mitra {
@@ -118,6 +119,8 @@
   object-fit: contain;
 }
 .ft-mitra--atas .ft-mitra__logo img { height: calc(var(--tinggi, 40) * 0.95px); }
+/* Pelat netral minimalis untuk logo tanpa varian reverse resmi (BUMN). */
+.ft-mitra__pelat { display: block; padding: 6px 10px; background: rgba(247, 243, 232, 0.94); }
 
 /* ── Pita gelap: angka festival ────────────────────────────────────────── */
 .ft-pita { padding-block: clamp(56px, 6vw, 88px); }
@@ -744,6 +747,7 @@
   .ft-mitra__logo { gap: 8px 16px; }
   .ft-mitra__logo img { height: calc(var(--tinggi, 40) * 0.6px); }
   .ft-mitra--atas .ft-mitra__logo img { height: calc(var(--tinggi, 40) * 0.62px); }
+  .ft-mitra__pelat { padding: 4px 7px; }
 
   .ft-grid-berita { grid-template-columns: minmax(0, 1fr); }
   .ft-rd-section { padding-block: 44px; }
