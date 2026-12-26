@@ -6,7 +6,7 @@ const KATEGORI_BERITA = [
   ['Koordinasi & Audiensi', 'koordinasi-audiensi', 'Tahap 2 · 9–23 September 2026', '#0B5D4B'],
   ['Workshop Teknis', 'workshop-teknis', 'Tahap 3 · 5 Oktober 2026', '#2E8068'],
   ['Sosialisasi & Pendaftaran', 'sosialisasi-pendaftaran', 'Tahap 4 · 10–24 Oktober 2026', '#3F7D5C'],
-  ['Pembekalan Peminat', 'pembekalan-peminat', 'Tahap 5 · 26 November 2026', '#5B7F2A'],
+  ['Pembekalan Peminat', 'pembekalan-peminat', 'Tahap 5 · 28 November 2026', '#5B7F2A'],
   ['Aksi Tanam', 'aksi-tanam', 'Tahap 6 · 14–31 Desember 2026', '#A8650F'],
   ['Perawatan & Pemantauan', 'perawatan-pemantauan', 'Tahap 7 · 1 Januari – 31 Maret 2027', '#2C5F7C'],
   ['Insentif Tanaman', 'insentif-tanaman', 'Tahap 8 · April 2027', '#7A4E00'],

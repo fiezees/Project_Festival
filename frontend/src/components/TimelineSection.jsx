@@ -42,6 +42,16 @@ function KartuTahap({ item, onNavigateToNews, onBukaLaporan }) {
 
         <h3 className="text-lg sm:text-xl font-semibold text-[#063F35] leading-snug">{item.title}</h3>
         <p className="mt-2 text-[#374151] text-sm leading-relaxed">{item.description}</p>
+        {item.sorotan && (
+          <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+            {item.sorotan.map(([nilai, ket]) => (
+              <div key={ket} className="flex items-baseline gap-1.5">
+                <dt className="text-lg font-bold text-[#063F35] tabular-nums">{nilai}</dt>
+                <dd className="text-[13px] text-[#52615B]">{ket}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </div>
 
       {(item.laporan || adaDokumentasi) && (

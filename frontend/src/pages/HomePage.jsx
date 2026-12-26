@@ -2,6 +2,7 @@ import React from 'react';
 import Hero from '../components/Hero';
 import StatsSection from '../components/StatsSection';
 import AboutSection from '../components/AboutSection';
+import KenalHuluSection from '../components/KenalHuluSection';
 import LocationsSection from '../components/LocationsSection';
 import TimelineSection from '../components/TimelineSection';
 import NewsSection from '../components/NewsSection';
@@ -29,6 +30,8 @@ export default function HomePage({
       <StatsSection onNavigateToMap={onNavigateToMap} />
 
       <AboutSection />
+
+      <KenalHuluSection />
 
       <LocationsSection
         onSelectLocationMap={onSelectLocationMap}

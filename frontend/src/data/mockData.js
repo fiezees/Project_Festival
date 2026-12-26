@@ -81,6 +81,7 @@ export const TIMELINE_DATA = [
     laporanJudul: "Laporan Audiensi dan Koordinasi Stakeholder",
     laporanUrl: "/dokumen/msr-2-audiensi-koordinasi-stakeholder.pdf",
     kategori: "Koordinasi & Audiensi",
+    sorotan: [["10", "pihak ditemui langsung"], ["4", "kelurahan diundang"]],
     description: "Koordinasi dan audiensi stakeholder adalah bagian dari Klaster Konsolidasi. Kegiatan ini dilakukan sebagai persiapan menuju Workshop Persiapan Teknis. Melalui kegiatan ini Galapagos memperkenalkan Festival Tanam Hulu sekaligus menghimpun masukan teknis dan data pendukung dari instansi pemerintah, akademisi, dan NGO.",
     icon: "Users"
   },
@@ -94,6 +95,7 @@ export const TIMELINE_DATA = [
     laporanJudul: "Laporan Workshop Persiapan Teknis",
     laporanUrl: "/dokumen/msr-3-workshop-persiapan-teknis.pdf",
     kategori: "Workshop Teknis",
+    sorotan: [["42", "partisipan"], ["3", "kelompok diskusi"], ["4", "rumusan acuan"]],
     description: "Secara teknis, workshop menjadi forum untuk menyatukan data spasial, pengetahuan restorasi lahan dan tutupan, serta pengetahuan lokal yang relevan. Workshop Persiapan Teknis menghasilkan acuan pelaksanaan Klaster Edukasi dan Klaster Aksi Tanam.",
     icon: "ClipboardList"
   },
@@ -111,13 +113,14 @@ export const TIMELINE_DATA = [
   {
     step: 5,
     title: "Pembekalan Peminat Aksi Tanam",
-    date: "26 November 2026",
-    mulai: "2026-11-26",
-    selesai: "2026-11-26",
+    date: "28 November 2026",
+    mulai: "2026-11-28",
+    selesai: "2026-11-28",
     laporan: "MSR-4",
     laporanJudul: "Laporan Sosialisasi dan Pembekalan Peminat",
     laporanUrl: "/dokumen/msr-4-pembekalan-peminat.pdf",
     kategori: "Pembekalan Peminat",
+    sorotan: [["36", "partisipan"], ["19", "peminat dari 3 kelompok"], ["3", "narasumber"]],
     description: "Kegiatan ini menyasar peminat Aksi Tanam Hulu DAS Batang Kuranji yang telah mendaftarkan minat sebelumnya. Peminat Aksi Tanam dibekali pengetahuan teknik restorasi lahan dan tutupan hulu DAS untuk pengurangan risiko bencana (PRB). Peminat Aksi Tanam juga dipandu menyusun Usulan Minat sesuai format yang tersedia.",
     icon: "GraduationCap"
   },

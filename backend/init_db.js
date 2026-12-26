@@ -416,6 +416,12 @@ async function initDatabase() {
       console.log(`[DB] ${baru.length} liputan dari pedoman timeline dimasukkan.`);
     });
 
+    // Pembekalan peminat berlangsung Sabtu, 28 November 2026 (Laporan MSR-4), bukan tanggal 26.
+    await jalankanSekali('kategori-pembekalan-28-november', async () => {
+      const kat = KATEGORI_BERITA.find(([, slug]) => slug === 'pembekalan-peminat');
+      await pool.query('UPDATE kategori_berita SET deskripsi = ? WHERE slug = ?', [kat[2], kat[1]]);
+    });
+
     // Data awal sebelumnya tersimpan 7 jam terlalu maju (WIB terbaca sebagai UTC); betulkan sekali.
     await jalankanSekali('berita-awal-zona-waktu-2026-12', async () => {
       for (const a of [...BERITA_AWAL, ...BERITA_INSTAGRAM, ...BERITA_MEDIA_TAMBAHAN]) {
