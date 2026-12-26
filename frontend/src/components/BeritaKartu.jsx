@@ -1,12 +1,11 @@
 import React from 'react';
-import { ExternalLink, ChevronRight } from 'lucide-react';
 import { warnaKategori, fotoGagal, dariInstagram } from '../data/berita';
 
 /**
  * Pembungkus kartu berita. Berita dari media lain (punya sumberUrl) dibuka langsung di
  * situs aslinya pada tab baru; berita tulisan sendiri dibuka lewat onOpen.
  */
-export function TautanBerita({ article, onOpen, className, children }) {
+export function TautanBerita({ article, onOpen, className = '', children }) {
   if (article.eksternal) {
     return (
       <a
@@ -27,33 +26,29 @@ export function TautanBerita({ article, onOpen, className, children }) {
   );
 }
 
+/** Nama tahap/kategori: label huruf kapital dengan kotak warna kategori di depannya. */
 export function LencanaKategori({ nama, kecil = false }) {
   return (
-    <span
-      className={`inline-block text-white font-bold uppercase tracking-wide rounded ${
-        kecil ? 'text-[9px] px-2 py-0.5' : 'text-[10px] px-2.5 py-1'
-      }`}
-      style={{ backgroundColor: warnaKategori(nama) }}
-    >
+    <span className="ft-kat" style={kecil ? { fontSize: 10 } : undefined}>
+      <i aria-hidden="true" style={{ backgroundColor: warnaKategori(nama) }} />
       {nama}
     </span>
   );
 }
 
-/** Baris bawah kartu: "Baca di ANTARA Sumbar ↗" atau "Baca artikel ›". */
+/** Ajakan di kartu: "Baca di ANTARA Sumbar ↗" atau "Baca artikel →". */
 export function AjakanBaca({ article }) {
   if (article.eksternal) {
     return (
-      <span className="inline-flex items-center gap-1 font-semibold text-[#2E8068] group-hover:text-[#063F35]">
+      <span className="ft-ajak">
         {dariInstagram(article) ? 'Lihat di Instagram' : `Baca di ${article.sumberNama}`}
-        <ExternalLink className="w-3.5 h-3.5" />
+        <span aria-hidden="true">↗</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 font-semibold text-[#2E8068] group-hover:text-[#063F35]">
-      Baca artikel
-      <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+    <span className="ft-ajak">
+      Baca artikel <span aria-hidden="true">→</span>
     </span>
   );
 }
@@ -62,42 +57,31 @@ export function AjakanBaca({ article }) {
 export function LencanaSumber({ article }) {
   if (!article.eksternal) return null;
   return (
-    <span className="inline-flex items-center gap-1 bg-white/95 text-[#063F35] text-[10px] font-bold px-2 py-0.5 rounded shadow-sm">
-      <ExternalLink className="w-3 h-3" />
-      {article.sumberNama}
+    <span className="ft-sumber">
+      {article.sumberNama} <span aria-hidden="true">↗</span>
     </span>
   );
 }
 
-
 /**
  * Foto kartu berita. Gambar Instagram (sering potret 9:16 dengan judul di atas) ditampilkan
  * utuh di atas latar buram dari gambar yang sama, supaya tulisannya tidak terpotong.
+ * `children` ditaruh di atas foto (mis. label sumber).
  */
-export function FotoBerita({ article, className = '' }) {
+export function FotoBerita({ article, className = '', children }) {
   if (dariInstagram(article)) {
     return (
-      <div className={`relative overflow-hidden bg-[#063F35] ${className}`}>
-        <img src={article.image} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-60" />
-        <img
-          src={article.image}
-          alt=""
-          loading="lazy"
-          onError={fotoGagal}
-          className="absolute inset-0 w-full h-full object-contain group-hover:scale-[1.03] transition-transform duration-500"
-        />
+      <div className={`ft-foto ft-foto--ig ${className}`}>
+        <img src={article.image} alt="" aria-hidden="true" className="ft-foto__latar" />
+        <img src={article.image} alt="" loading="lazy" onError={fotoGagal} className="ft-foto__isi" />
+        {children}
       </div>
     );
   }
   return (
-    <div className={`overflow-hidden bg-gray-100 ${className}`}>
-      <img
-        src={article.image}
-        alt=""
-        loading="lazy"
-        onError={fotoGagal}
-        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-      />
+    <div className={`ft-foto ${className}`}>
+      <img src={article.image} alt="" loading="lazy" onError={fotoGagal} />
+      {children}
     </div>
   );
 }

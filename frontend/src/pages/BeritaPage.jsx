@@ -1,13 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Newspaper, Search, ArrowLeft, Calendar, User, Clock, 
-  X, Tag, Share2, Eye, Check, ExternalLink
-} from 'lucide-react';
+import { Search, X, Share2, Check, ExternalLink } from 'lucide-react';
 import { getNews, getNewsCategories, getNewsDetail } from '../services/api';
 import { NEWS_DATA } from '../data/mockData';
 import { fotoBySrc } from '../data/fotoSementara';
 import { KATEGORI_BERITA, formatBerita, urutkanKategori } from '../data/berita';
 import { TautanBerita, LencanaKategori, LencanaSumber, AjakanBaca, FotoBerita } from '../components/BeritaKartu';
+import { useReveal } from '../components/profile/profileNav';
 
 const KATEGORI_TETAP = KATEGORI_BERITA.map((k) => k.nama);
 
@@ -21,6 +19,8 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
   const [fullArticleDetail, setFullArticleDetail] = useState(null);
   const barisKategori = useRef(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const rootRef = useRef(null);
+  useReveal(rootRef, true, 'berita');
 
   // Load news and categories on mount
   useEffect(() => {
@@ -135,44 +135,35 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F5EF] text-[#1a1a1a] py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-8">
-        
-        {/* Header Breadcrumb */}
-        <div className="border-b border-[#e5e7eb] pb-6 space-y-4">
-          <button
-            onClick={onNavigateHome}
-            className="inline-flex items-center gap-2 text-[#2E8068] hover:text-[#0B5D4B] text-sm font-semibold transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Kembali ke Beranda
+    <main ref={rootRef} className="gp-motion ft-halaman">
+      <div className="gp-wrap">
+        <header className="ft-halaman__kepala ft-reveal">
+          <button type="button" onClick={onNavigateHome} className="gp-link">
+            <span aria-hidden="true">←</span> Kembali ke Beranda
           </button>
-          
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#063F35]">
-            Berita &amp; Dokumentasi
-          </h1>
-        </div>
+          <div className="gp-head__rule">
+            <p className="gp-label">Festival Tanam Hulu</p>
+            <p className="gp-label">{loading ? '…' : `${newsList.length} kabar`}</p>
+          </div>
+          <h1 className="gp-h2">Berita &amp; Dokumentasi</h1>
+        </header>
 
-        {/* Filter & Search Bar */}
-        <div className="space-y-4">
-
-          <div className="relative max-w-xl">
-            <Search className="w-4 h-4 text-[#6b7280] absolute left-3.5 top-1/2 -translate-y-1/2" />
+        {/* Pencarian & kategori */}
+        <div className="ft-reveal">
+          <label className="ft-cari">
+            <span className="sr-only">Cari berita</span>
+            <Search className="w-4 h-4" aria-hidden="true" />
             <input
               type="text"
               placeholder="Cari judul, nama media, atau penulis..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-white border border-[#d1d5db] rounded-xl pl-10 pr-4 py-2.5 text-sm text-[#1a1a1a] placeholder-[#9ca3af] focus:outline-none focus:border-[#2E8068] focus:ring-1 focus:ring-[#2E8068]/30 shadow-xs"
             />
-          </div>
+          </label>
 
           {/* Kategori = tahapan timeline. Di HP satu baris yang bisa digeser; di layar lebar membungkus. */}
-          <div className="relative -mx-4 sm:mx-0">
-            <div
-              ref={barisKategori}
-              className="flex gap-2 overflow-x-auto px-4 pb-1 sm:px-0 sm:pb-0 sm:flex-wrap sm:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
+          <div className="ft-tab">
+            <div ref={barisKategori} className="ft-tab__daftar">
               {categories.map((cat) => {
                 const tahap = KATEGORI_BERITA.find((k) => k.nama === cat)?.tahap;
                 const aktif = activeCategory === cat;
@@ -184,268 +175,154 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
                     data-aktif={aktif || undefined}
                     onClick={() => setActiveCategory(cat)}
                     aria-pressed={aktif}
-                    className={`shrink-0 inline-flex items-center gap-2 h-9 px-3.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors cursor-pointer border ${
-                      aktif
-                        ? 'bg-[#063F35] border-[#063F35] text-white'
-                        : jumlah > 0
-                          ? 'bg-white border-[#e5e7eb] text-[#1f2937] hover:border-[#2E8068]/50'
-                          : 'bg-white/60 border-[#eceae4] text-[#9ca3af] hover:text-[#6b7280]'
-                    }`}
+                    className={jumlah > 0 ? undefined : 'is-kosong'}
                   >
-                    {tahap && (
-                      <span className={`text-[11px] font-semibold tabular-nums ${aktif ? 'text-[#F4B91F]' : 'text-[#2E8068]'}`}>
-                        {String(tahap).padStart(2, '0')}
-                      </span>
-                    )}
+                    {tahap && <span className="ft-tab__no">{String(tahap).padStart(2, '0')}</span>}
                     {cat}
-                    <span
-                      className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-semibold tabular-nums flex items-center justify-center ${
-                        aktif ? 'bg-white/15 text-white' : 'bg-[#F7F5EF] text-[#6b7280]'
-                      }`}
-                    >
-                      {jumlah}
-                    </span>
+                    <span className="ft-tab__jml">({jumlah})</span>
                   </button>
                 );
               })}
             </div>
-            {/* Tanda masih ada kategori di kanan (hanya di HP) */}
-            <div className="pointer-events-none absolute right-0 top-0 bottom-1 w-10 bg-gradient-to-l from-[#F7F5EF] to-transparent sm:hidden" aria-hidden="true" />
           </div>
-
         </div>
 
-        {loading && (
-          <div className="py-20 text-center space-y-3">
-            <div className="w-8 h-8 border-3 border-[#2E8068] border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-sm text-gray-500">Memuat berita...</p>
-          </div>
-        )}
+        <div style={{ marginTop: 'clamp(40px, 5vw, 64px)' }}>
+          {loading && (
+            <p className="ft-kosong" role="status">
+              <span className="gp-label">Memuat berita...</span>
+            </p>
+          )}
 
-        {!loading && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredNews.map((article) => (
-              <TautanBerita
-                key={article.id || article.slug}
-                article={article}
-                onOpen={setSelectedArticle}
-                className="cursor-pointer bg-white border border-[#e5e7eb] rounded-2xl overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1"
-              >
-                <div>
-                  <div className="relative h-48">
-                    <FotoBerita article={article} className="w-full h-full" />
-                    <div className="absolute top-3 left-3">
+          {!loading && filteredNews.length > 0 && (
+            <ul className="ft-grid-berita">
+              {filteredNews.map((article) => (
+                <li key={article.id || article.slug} style={{ display: 'flex' }}>
+                  <TautanBerita article={article} onOpen={setSelectedArticle} className="ft-kartu">
+                    <FotoBerita article={article}>
+                      <span className="ft-foto__sumber">
+                        <LencanaSumber article={article} />
+                      </span>
+                    </FotoBerita>
+                    <div className="ft-kartu__isi">
                       <LencanaKategori nama={article.category} />
+                      <p className="ft-meta" style={{ marginTop: 12 }}>
+                        <span>{article.date}</span>
+                        <span>{article.readTime}</span>
+                        {!article.eksternal && article.viewsCount > 0 && <span>{article.viewsCount} pembaca</span>}
+                      </p>
+                      <h3 className="ft-kartu__judul">{article.title}</h3>
+                      <p className="ft-kartu__ringkas">{article.summary}</p>
+                      <div className="ft-kartu__kaki">
+                        <span>{article.author}</span>
+                        <AjakanBaca article={article} />
+                      </div>
                     </div>
-                    <div className="absolute top-3 right-3">
-                      <LencanaSumber article={article} />
-                    </div>
-                  </div>
+                  </TautanBerita>
+                </li>
+              ))}
+            </ul>
+          )}
 
-                  <div className="p-5 space-y-3">
-                    <div className="flex items-center gap-3 text-xs text-[#6b7280]">
-                      <span className="flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5 text-[#2E8068]" />
-                        {article.date}
-                      </span>
-                      <span>•</span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-[#2E8068]" />
-                        {article.readTime}
-                      </span>
-                      {!article.eksternal && article.viewsCount > 0 && (
-                        <>
-                          <span>•</span>
-                          <span className="flex items-center gap-1 text-gray-400">
-                            <Eye className="w-3.5 h-3.5" />
-                            {article.viewsCount}
-                          </span>
-                        </>
-                      )}
-                    </div>
+          {!loading && filteredNews.length === 0 && (
+            <div className="ft-kosong">
+              {searchTerm ? (
+                <>
+                  <h3>Tidak ada berita yang cocok</h3>
+                  <p>Coba kata kunci lain atau pilih kategori Semua.</p>
+                </>
+              ) : (
+                <>
+                  <h3>Dokumentasi tahap ini belum tersedia</h3>
+                  <p>Berita dan foto kegiatan akan ditambahkan di sini setelah tersedia.</p>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
 
-                    <h3 className="text-lg font-bold text-[#063F35] group-hover:text-[#2E8068] transition-colors line-clamp-3 leading-snug">
-                      {article.title}
-                    </h3>
+      {/* Artikel lengkap (tulisan sendiri) */}
+      {selectedArticle && (
+        <div
+          className="ft-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ft-artikel-judul"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedArticle(null);
+          }}
+        >
+          <article className="ft-modal__panel">
+            <button type="button" className="ft-modal__tutup" onClick={() => setSelectedArticle(null)}>
+              Tutup <X className="w-4 h-4" aria-hidden="true" />
+            </button>
 
-                    <p className="text-[#374151] text-xs sm:text-sm line-clamp-3 leading-relaxed">
-                      {article.summary}
-                    </p>
-                  </div>
-                </div>
+            <div className="ft-modal__foto">
+              <img src={activeArticle.image} alt={activeArticle.title} />
+            </div>
 
-                <div className="px-5 py-4 border-t border-[#f3f4f6] flex items-center justify-between gap-3 text-xs">
-                  <span className="flex items-center gap-1.5 text-[#374151] truncate min-w-0">
-                    <User className="w-3.5 h-3.5 text-[#6b7280] shrink-0" />
-                    <span className="truncate">{article.author}</span>
-                  </span>
-                  <span className="shrink-0">
-                    <AjakanBaca article={article} />
-                  </span>
-                </div>
-              </TautanBerita>
-            ))}
-          </div>
-        )}
-
-        {!loading && filteredNews.length === 0 && (
-          <div className="text-center py-16 bg-white rounded-2xl border border-[#e5e7eb] shadow-xs">
-            <Newspaper className="w-12 h-12 text-[#9ca3af] mx-auto mb-3" />
-            {searchTerm ? (
-              <>
-                <h3 className="text-lg font-bold text-[#063F35]">Tidak ada berita yang cocok</h3>
-                <p className="text-[#6b7280] text-xs sm:text-sm mt-1">Coba kata kunci lain atau pilih kategori Semua.</p>
-              </>
-            ) : (
-              <>
-                <h3 className="text-lg font-bold text-[#063F35]">Dokumentasi tahap ini belum tersedia</h3>
-                <p className="text-[#6b7280] text-xs sm:text-sm mt-1">
-                  Berita dan foto kegiatan akan ditambahkan di sini setelah tersedia.
-                </p>
-              </>
-            )}
-          </div>
-        )}
-
-        {/* Full Article Modal Viewer with Real API Data */}
-        {selectedArticle && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/75 backdrop-blur-sm overflow-y-auto animate-fade-in">
-            <div className="relative w-full max-w-3xl bg-white rounded-2xl shadow-2xl overflow-hidden text-[#1a1a1a] my-8 flex flex-col max-h-[90vh]">
-              
-              <button
-                onClick={() => setSelectedArticle(null)}
-                className="absolute top-4 right-4 z-20 p-2 rounded-full bg-black/50 hover:bg-black/80 text-white shadow-md transition-colors cursor-pointer"
-                title="Tutup Berita"
-              >
-                <X className="w-5 h-5" />
-              </button>
-
-              <div className="relative h-60 sm:h-72 shrink-0 overflow-hidden bg-gray-900">
-                <img
-                  src={activeArticle.image}
-                  alt={activeArticle.title}
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                <div className="absolute bottom-4 left-6 right-6">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="bg-[#F4B91F] text-[#063F35] text-[10px] font-extrabold px-2.5 py-0.5 rounded-md uppercase tracking-wider">
-                      {activeArticle.category}
-                    </span>
-                    {activeArticle.isFeatured && (
-                      <span className="bg-amber-400 text-amber-950 text-[10px] font-black px-2 py-0.5 rounded-md flex items-center gap-1">
-                        📌 Berita Utama
-                      </span>
-                    )}
-                  </div>
-                  <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-white leading-tight">
-                    {activeArticle.title}
-                  </h2>
-                </div>
-              </div>
-
-              <div className="p-6 sm:p-8 space-y-6 overflow-y-auto flex-1">
-                {activeFoto?.credit && (
-                  <p className="-mt-2 text-[11px] text-[#6b7280] leading-snug">
-                    {activeFoto.caption}. Foto: {activeFoto.credit.artist} via{' '}
-                    <a
-                      href={activeFoto.credit.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="underline underline-offset-2 hover:text-[#2E8068]"
-                    >
-                      {activeFoto.credit.via}
-                    </a>
-                  </p>
-                )}
-
-                <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#6b7280] pb-4 border-b border-[#e5e7eb]">
-                  <div className="flex flex-wrap items-center gap-4">
-                    <span className="flex items-center gap-1.5 font-semibold text-[#063F35]">
-                      <User className="w-3.5 h-3.5 text-[#2E8068]" />
-                      Oleh: {activeArticle.author}
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-[#6b7280]" />
-                      {activeArticle.date}
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-[#6b7280]" />
-                      {activeArticle.readTime}
-                    </span>
-                    {activeArticle.viewsCount > 0 && (
-                      <span className="flex items-center gap-1.5 text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md">
-                        <Eye className="w-3.5 h-3.5" />
-                        {activeArticle.viewsCount} pembaca
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Share buttons */}
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={handleShareWhatsApp}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
-                      title="Bagikan ke WhatsApp"
-                    >
-                      <Share2 className="w-3 h-3" />
-                      <span>WhatsApp</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleCopyLink}
-                      className="px-2.5 py-1 rounded-lg border border-gray-200 hover:bg-gray-100 text-gray-700 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
-                      title="Salin tautan artikel"
-                    >
-                      {copiedLink ? <Check className="w-3 h-3 text-emerald-600" /> : <ExternalLink className="w-3 h-3" />}
-                      <span>{copiedLink ? 'Tersalin!' : 'Salin'}</span>
-                    </button>
-                  </div>
-                </div>
-
-                {loadingDetail && (
-                  <div className="py-6 text-center text-xs text-gray-400">
-                    Memperbarui konten artikel lengkap...
-                  </div>
-                )}
-
-                <div className="text-[#374151] text-sm sm:text-base leading-relaxed whitespace-pre-line space-y-4">
-                  {activeArticle.content}
-                </div>
-
-                {activeArticle.eksternal && (
-                  <a
-                    href={activeArticle.sumberUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 bg-[#2E8068] hover:bg-[#063F35] text-white font-semibold px-4 py-2 rounded-xl text-sm"
-                  >
-                    Baca berita lengkap di {activeArticle.sumberNama}
-                    <ExternalLink className="w-4 h-4" />
+            <div className="ft-modal__isi">
+              {activeFoto?.credit && (
+                <p className="ft-kredit" style={{ marginTop: 0, marginBottom: 20 }}>
+                  {activeFoto.caption}. Foto: {activeFoto.credit.artist} via{' '}
+                  <a href={activeFoto.credit.url} target="_blank" rel="noopener noreferrer">
+                    {activeFoto.credit.via}
                   </a>
-                )}
+                </p>
+              )}
 
-                <div className="pt-6 border-t border-[#e5e7eb] flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <div className="flex items-center gap-2 text-xs text-[#6b7280] font-medium">
-                    <Tag className="w-3.5 h-3.5 text-[#2E8068]" />
-                    <span>Festival Tanam Hulu • Konservasi Air &amp; Vegetasi Pauh &amp; Kuranji</span>
-                  </div>
-                  <button
-                    onClick={() => setSelectedArticle(null)}
-                    className="w-full sm:w-auto bg-[#063F35] hover:bg-[#0B5D4B] text-white font-bold px-6 py-2 rounded-xl text-xs sm:text-sm transition-all cursor-pointer"
-                  >
-                    Tutup Artikel
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 20px' }}>
+                <LencanaKategori nama={activeArticle.category} />
+                {activeArticle.isFeatured && <span className="ft-sumber">📌 Berita Utama</span>}
+              </div>
+              <h2 id="ft-artikel-judul" className="ft-modal__judul">{activeArticle.title}</h2>
+
+              <div className="ft-modal__baris">
+                <p className="ft-meta" style={{ marginTop: 0 }}>
+                  <strong style={{ color: 'var(--gp-ink)' }}>Oleh: {activeArticle.author}</strong>
+                  <span>{activeArticle.date}</span>
+                  <span>{activeArticle.readTime}</span>
+                  {activeArticle.viewsCount > 0 && <span>{activeArticle.viewsCount} pembaca</span>}
+                </p>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button type="button" onClick={handleShareWhatsApp} className="ft-btn-kecil ft-btn-kecil--isi" title="Bagikan ke WhatsApp">
+                    <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    WhatsApp
+                  </button>
+                  <button type="button" onClick={handleCopyLink} className="ft-btn-kecil" title="Salin tautan artikel">
+                    {copiedLink ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />}
+                    {copiedLink ? 'Tersalin!' : 'Salin'}
                   </button>
                 </div>
-
               </div>
 
-            </div>
-          </div>
-        )}
+              {loadingDetail && (
+                <p className="gp-label" style={{ marginTop: 24 }}>
+                  Memperbarui konten artikel lengkap...
+                </p>
+              )}
 
-      </div>
-    </div>
+              <div className="ft-modal__teks">{activeArticle.content}</div>
+
+              {activeArticle.eksternal && (
+                <div className="gp-actions">
+                  <a href={activeArticle.sumberUrl} target="_blank" rel="noopener noreferrer" className="gp-btn ft-btn-isi">
+                    Baca berita lengkap di {activeArticle.sumberNama} <span aria-hidden="true">↗</span>
+                  </a>
+                </div>
+              )}
+
+              <div className="ft-modal__kaki">
+                <p className="gp-label">Festival Tanam Hulu • Konservasi Air &amp; Vegetasi Pauh &amp; Kuranji</p>
+                <button type="button" onClick={() => setSelectedArticle(null)} className="gp-btn ft-btn-isi">
+                  Tutup Artikel
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+      )}
+    </main>
   );
 }

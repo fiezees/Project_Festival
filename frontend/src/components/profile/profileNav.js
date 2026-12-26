@@ -44,10 +44,13 @@ const REVEAL_BLOCKS = [
   // beranda
   '.gp-fth__top', '.gp-fth__head', '.gp-fth__photo', '.gp-fth__intro > *', '.gp-partners__inner',
   '.gp-gallery__track', '.gp-quote figure', '.gp-cta > *', '.gp-support',
+  // situs Festival Tanam Hulu
+  '.ft-reveal',
 ].join(', ');
 const REVEAL_LISTS = [
   '.gp-facts', '.gp-list', '.gp-years', '.gp-people', '.gp-others', '.gp-lineage',
   '.gp-fth__figures', '.gp-journal', '.gp-stats', '.gp-pillars', '.gp-news',
+  '.ft-stagger',
 ].join(', ');
 const STAGGER_S = 0.08;
 

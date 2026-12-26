@@ -1,197 +1,122 @@
-import React, { useState } from 'react';
-import { Sprout, Menu, X, Lock } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useEffect, useRef, useState } from 'react';
+import { Sprout, Lock } from 'lucide-react';
 
+const NAV_ITEMS = [
+  { id: 'home', label: 'Beranda' },
+  { id: 'peta', label: 'Peta WebGIS' },
+  { id: 'berita', label: 'Berita & Kabar' },
+];
+
+/** Header situs Festival Tanam Hulu, memakai gaya header situs Galapagos. */
 export default function Navbar({ activePage, setActivePage }) {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const headerRef = useRef(null);
 
-  const navItems = [
-    { id: 'home',   label: 'Beranda' },
-    { id: 'peta',   label: 'Peta WebGIS' },
-    { id: 'berita', label: 'Berita & Kabar' },
-  ];
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setDrawerOpen(false); };
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [drawerOpen]);
 
-  const handleNavClick = (id) => {
+  const go = (id) => {
+    setDrawerOpen(false);
     setActivePage(id);
-    setIsMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-[#063F35] border-b border-white/10 text-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 md:h-20">
+    <header ref={headerRef} className="gp-header">
+      <div className="gp-wrap gp-header__inner">
+        <button type="button" className="gp-brand" onClick={() => go('home')} aria-label="Festival Tanam Hulu — Beranda">
+          <img className="gp-brand__logo ft-brand__logo" src="/logo-festival.png" alt="" width="44" height="44" />
+          <span className="gp-brand__name">Festival Tanam Hulu</span>
+          <span className="gp-brand__est">Kota Padang</span>
+        </button>
 
-          {/* Logo Brand */}
-          <div
-            onClick={() => handleNavClick('home')}
-            className="flex items-center gap-3 cursor-pointer group"
+        <nav className="gp-nav" aria-label="Navigasi Festival Tanam Hulu">
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-current={activePage === item.id ? 'page' : undefined}
+              onClick={() => go(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="ft-header__aksi">
+          <button
+            type="button"
+            className="ft-header__admin"
+            onClick={() => go('admin')}
+            title="Panel masuk panitia"
           >
-            <div className="w-11 h-11 md:w-12 md:h-12 bg-white rounded-full p-1 shadow-md border-2 border-[#F4B91F]/50 flex items-center justify-center transition-transform duration-200 group-hover:scale-105 shrink-0 overflow-hidden">
-              <img
-                src="/logo-festival.png"
-                alt="Logo Festival Tanam Hulu"
-                className="w-full h-full object-contain"
-              />
-            </div>
-            <div>
-              <span className="text-lg md:text-xl font-bold tracking-tight text-white block leading-tight">
-                Festival Tanam Hulu
-              </span>
-              <span className="text-sm font-medium text-white/70 block">
-                Kota Padang
-              </span>
-            </div>
-          </div>
-
-          {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-6">
-            {navItems.map((item) => {
-              const isActive = activePage === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => handleNavClick(item.id)}
-                  className={`relative px-2 py-2 text-sm font-medium transition-colors duration-200 cursor-pointer ${
-                    isActive
-                      ? 'text-[#F4B91F]'
-                      : 'text-white hover:text-[#F4B91F]'
-                  }`}
-                >
-                  {item.label}
-                  {/* Animated underline */}
-                  <motion.span
-                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#F4B91F] rounded-full"
-                    initial={false}
-                    animate={{ scaleX: isActive ? 1 : 0 }}
-                    transition={{ duration: 0.25, ease: 'easeInOut' }}
-                    style={{ transformOrigin: 'left' }}
-                  />
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* CTA & Admin Button */}
-          <div className="flex items-center gap-3">
-            {/* Team Portal Button */}
-            <button
-              onClick={() => handleNavClick('tim')}
-              className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-emerald-900/60 hover:bg-emerald-800 border border-emerald-400/30 text-emerald-100 transition-all duration-200 cursor-pointer"
-              title="Halaman User untuk kelompok peserta"
-            >
-              <Sprout className="w-4 h-4 text-[#F4B91F]" />
-              <span className="hidden lg:inline">User</span>
-            </button>
-
-            {/* Admin Portal Button */}
-            <button
-              onClick={() => handleNavClick('admin')}
-              className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-emerald-950/60 hover:bg-emerald-900 border border-white/20 text-[#F4B91F] transition-all duration-200 cursor-pointer"
-              title="Panel Masuk Panitia"
-            >
-              <Lock className="w-3.5 h-3.5 text-[#F4B91F]" />
-              <span className="hidden sm:inline">Admin</span>
-            </button>
-
-
-            {/* Mobile hamburger toggle */}
-            <button
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="md:hidden p-2 text-white hover:text-[#F4B91F] focus:outline-none transition-colors duration-200"
-              aria-label="Toggle menu"
-              aria-expanded={isMobileMenuOpen}
-            >
-              <AnimatePresence mode="wait" initial={false}>
-                {isMobileMenuOpen ? (
-                  <motion.span
-                    key="close"
-                    initial={{ rotate: -90, opacity: 0 }}
-                    animate={{ rotate: 0,   opacity: 1 }}
-                    exit={{   rotate:  90, opacity: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="block"
-                  >
-                    <X className="w-6 h-6" />
-                  </motion.span>
-                ) : (
-                  <motion.span
-                    key="open"
-                    initial={{ rotate: 90, opacity: 0 }}
-                    animate={{ rotate: 0,  opacity: 1 }}
-                    exit={{   rotate: -90, opacity: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="block"
-                  >
-                    <Menu className="w-6 h-6" />
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </button>
-          </div>
+            <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+            Admin
+          </button>
+          <button
+            type="button"
+            className="gp-header__cta ft-header__user"
+            onClick={() => go('tim')}
+            title="Halaman User untuk kelompok peserta"
+            aria-label="Halaman User untuk kelompok peserta"
+          >
+            <Sprout className="w-4 h-4" aria-hidden="true" />
+            <span className="ft-header__user-teks">User</span>
+          </button>
         </div>
+
+        <button
+          type="button"
+          className="gp-header__menu"
+          aria-expanded={drawerOpen}
+          aria-controls="ft-drawer"
+          onClick={() => setDrawerOpen((v) => !v)}
+        >
+          {drawerOpen ? 'Tutup' : 'Menu'}
+        </button>
       </div>
 
-      {/* ── Mobile Drawer Menu ── */}
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <motion.div
-            key="mobile-menu"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{   opacity: 0, height: 0 }}
-            transition={{ duration: 0.3, ease: 'easeInOut' }}
-            className="md:hidden overflow-hidden bg-[#063F35] border-t border-white/10"
-          >
-            <div className="px-4 pt-4 pb-6 space-y-4">
-              <nav className="flex flex-col space-y-1">
-                {navItems.map((item, idx) => {
-                  const isActive = activePage === item.id;
-                  return (
-                    <motion.button
-                      key={item.id}
-                      initial={{ opacity: 0, x: -16 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: idx * 0.06, duration: 0.25, ease: 'easeOut' }}
-                      onClick={() => handleNavClick(item.id)}
-                      className={`text-left px-4 py-3 text-base font-medium rounded-lg transition-colors duration-200 ${
-                        isActive
-                          ? 'bg-white/10 text-[#F4B91F]'
-                          : 'text-white hover:bg-white/5'
-                      }`}
-                    >
-                      {item.label}
-                    </motion.button>
-                  );
-                })}
-
-                <motion.button
-                  initial={{ opacity: 0, x: -16 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.18, duration: 0.25, ease: 'easeOut' }}
-                  onClick={() => handleNavClick('tim')}
-                  className="flex items-center gap-2 text-left px-4 py-3 text-base font-semibold rounded-lg bg-emerald-900/60 text-emerald-100 border border-emerald-400/30"
+      {/* Menu layar penuh (HP & tablet) */}
+      <div id="ft-drawer" className="gp-drawer" hidden={!drawerOpen}>
+        <div className="gp-wrap">
+          <p className="gp-label">Festival Tanam Hulu</p>
+          <ul className="gp-drawer__list">
+            {NAV_ITEMS.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  aria-current={activePage === item.id ? 'page' : undefined}
+                  onClick={() => go(item.id)}
                 >
-                  <Sprout className="w-5 h-5 text-[#F4B91F]" />
-                  <span>User</span>
-                </motion.button>
-
-                <motion.button
-                  initial={{ opacity: 0, x: -16 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.2, duration: 0.25, ease: 'easeOut' }}
-                  onClick={() => handleNavClick('admin')}
-                  className="flex items-center gap-2 text-left px-4 py-3 text-base font-semibold rounded-lg bg-emerald-950/60 text-[#F4B91F]"
-                >
-                  <Lock className="w-4 h-4 text-[#F4B91F]" />
-                  <span>Panel Admin</span>
-                </motion.button>
-              </nav>
-
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                  {item.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="gp-label">Halaman khusus</p>
+          <ul className="gp-drawer__list gp-drawer__list--small">
+            <li>
+              <button type="button" onClick={() => go('tim')}>
+                User — kelompok peserta <span aria-hidden="true">→</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" onClick={() => go('admin')}>
+                Panel Admin <span aria-hidden="true">→</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </div>
     </header>
   );
 }

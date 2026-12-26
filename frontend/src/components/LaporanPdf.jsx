@@ -31,7 +31,7 @@ export default function LaporanPdf({ judul, kode, url, onClose }) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/60 p-3 sm:p-6"
+      className="fixed inset-0 z-[1000] flex items-center justify-center bg-[#13241B]/80 p-3 sm:p-6"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -40,12 +40,12 @@ export default function LaporanPdf({ judul, kode, url, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="laporan-pdf-judul"
-        className="flex w-full max-w-4xl h-[86vh] sm:h-[82vh] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+        className="flex w-full max-w-4xl h-[86vh] sm:h-[82vh] flex-col overflow-hidden bg-[#F7F3E8]"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[#e5e7eb] px-4 py-3 sm:px-5">
+        <div className="flex items-center justify-between gap-3 bg-[#1B3226] px-4 py-3 text-[#F7F3E8] sm:px-5">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#2E8068]">Laporan {kode}</p>
-            <h2 id="laporan-pdf-judul" className="truncate text-sm font-semibold text-[#063F35] sm:text-base">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#FEF400]">Laporan {kode}</p>
+            <h2 id="laporan-pdf-judul" className="mt-1 truncate text-sm font-extrabold sm:text-base">
               {judul}
             </h2>
           </div>
@@ -54,7 +54,7 @@ export default function LaporanPdf({ judul, kode, url, onClose }) {
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-[#2E8068] hover:bg-[#2E8068]/10 sm:inline-flex"
+              className="hidden min-h-9 items-center gap-1.5 px-3 text-[11px] font-bold uppercase tracking-[0.16em] hover:bg-[#F7F3E8] hover:text-[#1B3226] sm:inline-flex"
             >
               <ExternalLink className="h-4 w-4" />
               Tab baru
@@ -62,7 +62,7 @@ export default function LaporanPdf({ judul, kode, url, onClose }) {
             <a
               href={url}
               download
-              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-[#2E8068] hover:bg-[#2E8068]/10"
+              className="inline-flex min-h-9 items-center gap-1.5 px-3 text-[11px] font-bold uppercase tracking-[0.16em] hover:bg-[#F7F3E8] hover:text-[#1B3226]"
             >
               <Download className="h-4 w-4" />
               <span className="hidden sm:inline">Unduh</span>
@@ -72,7 +72,7 @@ export default function LaporanPdf({ judul, kode, url, onClose }) {
               ref={tombolTutup}
               type="button"
               onClick={onClose}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#374151] hover:bg-[#063F35]/5"
+              className="inline-flex h-9 w-9 items-center justify-center bg-[#FEF400] text-[#1B3226] hover:bg-[#F7F3E8]"
               aria-label="Tutup laporan"
             >
               <X className="h-5 w-5" />
@@ -95,16 +95,16 @@ export default function LaporanPdf({ judul, kode, url, onClose }) {
             />
           </div>
         ) : (
-          <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-[#F7F5EF] px-6 text-center">
-            <FileText className="h-12 w-12 text-[#2E8068]" />
-            <p className="max-w-xs text-sm text-[#374151]">
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-[#F7F3E8] px-6 text-center">
+            <FileText className="h-12 w-12 text-[#1B3226]" />
+            <p className="max-w-xs text-sm text-[#4A443B]">
               Browser di perangkat ini tidak bisa menampilkan PDF di dalam halaman. Buka laporannya langsung di bawah ini.
             </p>
             <a
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#063F35] px-5 py-3 text-sm font-semibold text-white hover:bg-[#04312A]"
+              className="inline-flex min-h-12 items-center gap-2 bg-[#1B3226] px-5 text-xs font-bold uppercase tracking-[0.16em] text-[#F7F3E8] hover:bg-[#13241B]"
             >
               <ExternalLink className="h-4 w-4" />
               Buka laporan {kode}

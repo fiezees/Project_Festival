@@ -13,6 +13,8 @@ import PetaPage from './pages/PetaPage';
 import BeritaPage from './pages/BeritaPage';
 import AdminPage from './pages/AdminPage';
 import PortalTimPage from './pages/PortalTimPage';
+import './components/profile/profile.css';
+import './components/festival.css';
 
 // ── Page slide variant ────────────────────────────────────────────────────────
 const pageVariants = {
@@ -187,21 +189,21 @@ export default function App() {
   }
 
   // ── Festival Tanam Hulu WebGIS Shell ─────────────────────────────────────
+  // Memakai sistem visual situs Galapagos (profile.css) ditambah festival.css.
   return (
-    <div className="min-h-screen bg-[#F7F5EF] text-[#1a1a1a] flex flex-col justify-between selection:bg-[#2E8068] selection:text-white">
+    <div className="gp-root ft-root">
 
-      {/* Back to Yayasan Profile button — with micro-interaction */}
-      {/* Di HP dibuat ringkas supaya tidak menutupi isi halaman. */}
-      <div className="fixed bottom-3 left-3 sm:bottom-5 sm:left-5 z-[9999]">
-        <button
-          onClick={goToGalapagosHome}
-          aria-label="Kembali ke profil Perkumpulan Galapagos"
-          className="flex items-center gap-1.5 text-xs sm:text-sm font-bold px-3 py-2 sm:px-4 sm:py-2.5 rounded-full shadow-lg ring-1 ring-white/10 transition-all duration-300 ease-in-out hover:-translate-y-1 hover:shadow-xl active:scale-95 cursor-pointer"
-          style={{ background: '#1B3226', color: '#F7F3E8' }}
-        >
-          ← <span className="sm:hidden">Profil</span><span className="hidden sm:inline">Profil Perkumpulan</span>
-        </button>
-      </div>
+      {/* Kembali ke profil Perkumpulan Galapagos. Di HP dibuat ringkas. */}
+      <button
+        type="button"
+        onClick={goToGalapagosHome}
+        aria-label="Kembali ke profil Perkumpulan Galapagos"
+        className="ft-kembali"
+      >
+        <span aria-hidden="true">←</span>
+        <span className="ft-kembali__pendek">Profil</span>
+        <span className="ft-kembali__panjang">Profil Perkumpulan</span>
+      </button>
 
       {/* Header Navigation */}
       <Navbar
@@ -210,7 +212,7 @@ export default function App() {
       />
 
       {/* Main Dynamic View — AnimatePresence drives page transitions */}
-      <div className="flex-grow overflow-clip">
+      <div className="ft-main overflow-clip">
         <AnimatePresence mode="wait">
           {activePage === 'home' && (
             <motion.div

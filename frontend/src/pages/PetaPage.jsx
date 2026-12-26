@@ -2,22 +2,19 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { GeoJSON, MapContainer, TileLayer, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import {
-  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   Clock,
   ExternalLink,
   Eye,
   Filter,
-  Layers,
-  MapPin,
   Search,
   Sprout,
   X,
 } from 'lucide-react';
 import { getStats, getTanam, getWilayah, getAssetUrl } from '../services/api';
 import { LOCATIONS_DATA } from '../data/mockData';
-import ScrollReveal from '../components/ScrollReveal';
+import { useReveal } from '../components/profile/profileNav';
 
 // ── Warna & label jenis pohon (satu sumber untuk marker, filter, dan legenda) ──
 // Lima warna pertama mengikuti palet PANDUAN_REPLIKASI_PETA.md.
@@ -128,7 +125,7 @@ function infoAkurasi(meter) {
   if (meter == null) return { teks: 'Diisi manual', warna: '#6b7280' };
   const m = Number(meter);
   if (m <= 5) return { teks: `±${m} m`, warna: '#1F6B55' };
-  if (m <= 10) return { teks: `±${m} m`, warna: '#2E8068' };
+  if (m <= 10) return { teks: `±${m} m`, warna: '#5C7457' };
   if (m <= 30) return { teks: `±${m} m`, warna: '#865600' };
   return { teks: `±${m} m`, warna: '#A2341F' };
 }
@@ -164,7 +161,7 @@ function createPointPopupHtml(p) {
         </span>
       </div>
 
-      <div style="font-weight: 800; font-size: 13px; color: #063F35; margin-bottom: 2px; line-height: 1.3;">
+      <div style="font-weight: 800; font-size: 13px; color: #1B3226; margin-bottom: 2px; line-height: 1.3;">
         ${pesertaName}
       </div>
 
@@ -193,7 +190,7 @@ function createPointPopupHtml(p) {
           afterUrl
             ? `<div style="position: relative; border-radius: 6px; overflow: hidden; aspect-ratio: 3/4; background: #f1f5f9; border: 1px solid #e2e8f0;">
                 <img src="${afterUrl}" alt="After (6 Bulan)" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'100\\' height=\\'133\\' fill=\\'%23f1f5f9\\'><text x=\\'50%\\' y=\\'50%\\' dominant-baseline=\\'middle\\' text-anchor=\\'middle\\' font-size=\\'10\\' fill=\\'%2394a3b8\\'>After</text></svg>'" />
-                <span style="position: absolute; bottom: 2px; left: 2px; background: rgba(6,63,53,0.85); color: #F4B91F; font-size: 8px; font-weight: 700; padding: 1px 4px; border-radius: 3px;">After · 6 Bln</span>
+                <span style="position: absolute; bottom: 2px; left: 2px; background: rgba(27,50,38,0.85); color: #FEF400; font-size: 8px; font-weight: 700; padding: 1px 4px; border-radius: 3px;">After · 6 Bln</span>
               </div>`
             : `<div style="position: relative; border-radius: 6px; aspect-ratio: 3/4; background: #f8fafc; border: 1px dashed #cbd5e1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px; text-align: center;">
                 <span style="font-size: 9px; font-weight: 700; color: #475569; line-height: 1.2;">After (6 Bln)</span>
@@ -358,7 +355,7 @@ function AdaptivePhotoPair({
                 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400" fill="%23f1f5f9"><rect width="300" height="400" fill="%23f1f5f9"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="12" fill="%2394a3b8">🌱 Foto Belum Ada</text></svg>';
             }}
           />
-          <span className="absolute bottom-1.5 left-1.5 bg-emerald-950/85 backdrop-blur-xs text-[#F4B91F] text-[9px] font-bold px-1.5 py-0.5 rounded">
+          <span className="absolute bottom-1.5 left-1.5 bg-emerald-950/85 backdrop-blur-xs text-[#FEF400] text-[9px] font-bold px-1.5 py-0.5 rounded">
             After (6 Bln)
           </span>
           <span className="absolute top-1.5 right-1.5 bg-black/60 text-white text-[8px] px-1 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-0.5">
@@ -385,6 +382,8 @@ function AdaptivePhotoPair({
 }
 
 export default function PetaPage({ onNavigateHome, selectedLocation }) {
+  const rootRef = useRef(null);
+  useReveal(rootRef, true, 'peta');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterJenis, setFilterJenis] = useState('Semua');
   const [selectedAreaId, setSelectedAreaId] = useState(selectedLocation?.id || '');
@@ -543,49 +542,31 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F5EF] text-[#1a1a1a]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <main ref={rootRef} className="gp-motion ft-halaman">
+      <div className="gp-wrap">
 
         {/* ── Header ── */}
-        <ScrollReveal>
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-[#e5e7eb]">
-            <div className="space-y-1.5">
-              <button
-                onClick={onNavigateHome}
-                className="inline-flex items-center gap-1.5 text-[#2E8068] hover:text-[#063F35] text-xs font-semibold uppercase tracking-wide mb-2 transition-colors cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                Kembali ke Beranda
-              </button>
-
-              <h1 className="text-2xl sm:text-3xl font-bold text-[#063F35] leading-tight">
-                Peta WebGIS Konservasi
-              </h1>
-              <p className="text-[#6b7280] text-xs sm:text-sm max-w-xl">
-                Sistem Informasi Geografis pemantauan titik tanam pohon di Kecamatan Pauh &amp; Kuranji, Kota Padang.
-              </p>
-            </div>
-
-            {/* Status Badge */}
-            <div className="flex items-center gap-3 bg-white border border-[#e5e7eb] px-4 py-2.5 rounded-xl shadow-xs text-xs sm:text-sm shrink-0">
-              <span className="relative flex h-2.5 w-2.5 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-600"></span>
-              </span>
-              <div>
-                <div className="font-bold text-[#063F35]">Data WebGIS Terverifikasi</div>
-                <div className="text-[11px] text-[#6b7280]">Titik Tanam Pauh &amp; Kuranji</div>
-              </div>
-            </div>
+        <header className="ft-halaman__kepala ft-reveal" style={{ marginBottom: 'clamp(32px, 4vw, 48px)' }}>
+          <button type="button" onClick={onNavigateHome} className="gp-link">
+            <span aria-hidden="true">←</span> Kembali ke Beranda
+          </button>
+          <div className="gp-head__rule">
+            <p className="gp-label">WebGIS Festival Tanam Hulu</p>
+            <p className="gp-label ft-status-data" title="Titik Tanam Pauh & Kuranji">Data WebGIS Terverifikasi</p>
           </div>
-        </ScrollReveal>
+          <h1 className="gp-h2">Peta WebGIS Konservasi</h1>
+          <p className="gp-body">
+            Sistem Informasi Geografis pemantauan titik tanam pohon di Kecamatan Pauh &amp; Kuranji, Kota Padang.
+            <span className="sr-only"> Titik Tanam Pauh &amp; Kuranji.</span>
+          </p>
+        </header>
 
         {/* ── Search & Filter Controls ── */}
-        <ScrollReveal delay={0.05}>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 bg-white border border-[#e5e7eb] p-3.5 rounded-2xl shadow-xs">
-            {/* Search */}
-            <div className="relative md:col-span-2">
-              <Search className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="ft-filter ft-reveal">
+          <div>
+            <span className="gp-label" aria-hidden="true" style={{ display: 'block', marginBottom: 6 }}>Cari titik</span>
+            <label className="ft-cari">
+              <Search className="w-4 h-4" aria-hidden="true" />
               <input
                 type="search"
                 enterKeyHint="search"
@@ -601,114 +582,79 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                   const persis = filteredFeatures.find((f) => kunci && kunciCari(kodeTitik(f.properties)) === kunci);
                   handleSelectPoint(persis || filteredFeatures[0]);
                 }}
-                className="w-full border border-[#e5e7eb] rounded-xl pl-9 pr-4 py-2 text-xs sm:text-sm text-[#1a1a1a] placeholder-[#9ca3af] focus:outline-none focus:border-[#2E8068] focus:ring-1 focus:ring-[#2E8068]/30 transition-colors"
               />
-            </div>
-
-            {/* Area filter */}
-            <div className="flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-[#F4B91F] shrink-0" />
-              <select
-                aria-label="Pilih daerah penempatan"
-                value={selectedAreaId}
-                onChange={(e) => setSelectedAreaId(e.target.value)}
-                className="w-full border border-[#e5e7eb] rounded-xl px-3 py-2 text-xs sm:text-sm text-[#1a1a1a] focus:outline-none focus:border-[#2E8068] transition-colors bg-white font-medium cursor-pointer"
-              >
-                <option value="">Semua Kawasan (Guo & Batu Busuak)</option>
-                {LOCATIONS_DATA.map((loc) => (
-                  <option key={loc.id} value={loc.id}>
-                    {loc.name} — Kec. {loc.kecamatan}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Class filter */}
-            <div className="flex items-center gap-2">
-              <Filter className="w-4 h-4 text-[#9ca3af] shrink-0" />
-              <select
-                aria-label="Pilih jenis pohon"
-                value={filterJenis}
-                onChange={(e) => setFilterJenis(e.target.value)}
-                className="w-full border border-[#e5e7eb] rounded-xl px-3 py-2 text-xs sm:text-sm text-[#1a1a1a] focus:outline-none focus:border-[#2E8068] transition-colors bg-white cursor-pointer"
-              >
-                <option value="Semua">Semua Jenis Pohon</option>
-                {treeTypes.map((t) => (
-                  <option key={t.label} value={t.label}>
-                    {t.label} ({t.count})
-                  </option>
-                ))}
-              </select>
-            </div>
+            </label>
           </div>
-        </ScrollReveal>
 
-        {/* ── Parameter GIS Titik Tanam (Sleek Horizontal Metric Strip) ── */}
-        <ScrollReveal delay={0.08}>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div className="bg-white border border-[#e5e7eb] px-3.5 py-2.5 rounded-xl shadow-xs flex items-center justify-between">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">Titik Terfilter</span>
-                <span className="text-base font-extrabold text-[#063F35]">
-                  {filteredFeatures.length}{' '}
-                  <span className="text-xs font-normal text-gray-400">/ {stats?.total ?? 102}</span>
-                </span>
-              </div>
-              <div className="w-8 h-8 rounded-lg bg-emerald-50 text-[#2E8068] flex items-center justify-center">
-                <Sprout className="w-4 h-4" />
-              </div>
-            </div>
+          {/* Area filter */}
+          <label className="ft-field">
+            <span className="gp-label">Kawasan</span>
+            <select
+              aria-label="Pilih daerah penempatan"
+              value={selectedAreaId}
+              onChange={(e) => setSelectedAreaId(e.target.value)}
+            >
+              <option value="">Semua Kawasan (Guo & Batu Busuak)</option>
+              {LOCATIONS_DATA.map((loc) => (
+                <option key={loc.id} value={loc.id}>
+                  {loc.name} — Kec. {loc.kecamatan}
+                </option>
+              ))}
+            </select>
+          </label>
 
-            <div className="bg-white border border-[#e5e7eb] px-3.5 py-2.5 rounded-xl shadow-xs flex items-center justify-between">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">Luas Wilayah</span>
-                <span className="text-base font-extrabold text-[#063F35]">{stats ? `${stats.luas_ha} ha` : '—'}</span>
-              </div>
-              <div className="w-8 h-8 rounded-lg bg-amber-50 text-[#F4B91F] flex items-center justify-center">
-                <Layers className="w-4 h-4" />
-              </div>
-            </div>
+          {/* Class filter */}
+          <label className="ft-field">
+            <span className="gp-label">Jenis pohon</span>
+            <select
+              aria-label="Pilih jenis pohon"
+              value={filterJenis}
+              onChange={(e) => setFilterJenis(e.target.value)}
+            >
+              <option value="Semua">Semua Jenis Pohon</option>
+              {treeTypes.map((t) => (
+                <option key={t.label} value={t.label}>
+                  {t.label} ({t.count})
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
 
-            <div className="bg-white border border-[#e5e7eb] px-3.5 py-2.5 rounded-xl shadow-xs flex items-center justify-between">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">Daerah Sasaran</span>
-                <span className="text-xs font-bold text-[#063F35] truncate block max-w-[125px]">
-                  {selectedArea ? selectedArea.name : 'Semua (2 Kawasan)'}
-                </span>
-              </div>
-              <div className="w-8 h-8 rounded-lg bg-emerald-50 text-[#2E8068] flex items-center justify-center">
-                <MapPin className="w-4 h-4" />
-              </div>
-            </div>
-
-            <div className="bg-white border border-[#e5e7eb] px-3.5 py-2.5 rounded-xl shadow-xs flex items-center justify-between">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">Jenis Pohon</span>
-                <span className="text-xs font-bold text-[#063F35] block truncate max-w-[125px]">
-                  {filterJenis === 'Semua' ? `Semua (${treeTypes.length} jenis)` : filterJenis}
-                </span>
-              </div>
-              <div className="w-8 h-8 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center">
-                <Filter className="w-4 h-4" />
-              </div>
-            </div>
+        {/* ── Parameter GIS Titik Tanam ── */}
+        <div className="ft-metrik ft-reveal">
+          <div>
+            <span className="gp-label">Titik Terfilter</span>
+            <b className="tabular-nums">
+              {filteredFeatures.length} <small>/ {stats?.total ?? 102}</small>
+            </b>
           </div>
-        </ScrollReveal>
+          <div>
+            <span className="gp-label">Luas Wilayah</span>
+            <b className="tabular-nums">{stats ? `${stats.luas_ha} ha` : '—'}</b>
+          </div>
+          <div>
+            <span className="gp-label">Daerah Sasaran</span>
+            <b>{selectedArea ? selectedArea.name : 'Semua (2 Kawasan)'}</b>
+          </div>
+          <div>
+            <span className="gp-label">Jenis Pohon</span>
+            <b>{filterJenis === 'Semua' ? `Semua (${treeTypes.length} jenis)` : filterJenis}</b>
+          </div>
+        </div>
 
         {/* ── Error Banner ── */}
         {error && (
-          <ScrollReveal delay={0.05}>
-            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs sm:text-sm text-red-700">
-              {error}. Pastikan backend dan database aktif.
-            </div>
-          </ScrollReveal>
+          <p className="ft-galat" role="alert">
+            {error}. Pastikan backend dan database aktif.
+          </p>
         )}
 
         {/* ── Unified GIS Workspace: Map (Left) + Inspector (Right) ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div className="ft-ruang">
 
           {/* Left: Interactive Leaflet Map */}
-          <div className="lg:col-span-7 xl:col-span-7 h-[480px] sm:h-[540px] lg:h-[640px] xl:h-[680px] rounded-2xl overflow-hidden border border-[#d1d5db] shadow-sm relative isolate bg-gray-100">
+          <div className="ft-ruang__peta">
             <MapContainer
               center={defaultCenter}
               zoom={defaultZoom}
@@ -745,7 +691,7 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                       const w = feature.properties;
                       layer.bindPopup(
                         `<div style="font-family: system-ui, sans-serif; min-width: 160px;">
-                          <div style="font-weight: 800; font-size: 13px; color: #063F35;">${escapeHtml(w.nama_wilayah)}</div>
+                          <div style="font-weight: 800; font-size: 13px; color: #1B3226;">${escapeHtml(w.nama_wilayah)}</div>
                           <div style="font-size: 11px; color: #64748b; margin-top: 2px;">Kota Padang</div>
                           <div style="font-size: 11px; color: #334155; margin-top: 4px;">Luas: <strong>${escapeHtml(Number(w.luas_ha).toLocaleString('id-ID'))} ha</strong></div>
                         </div>`,
@@ -796,7 +742,7 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                   onClick={() => setActiveBasemap(bm.id)}
                   className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     activeBasemap === bm.id
-                      ? 'bg-[#063F35] text-[#F4B91F] shadow-xs'
+                      ? 'bg-[#1B3226] text-[#FEF400] shadow-xs'
                       : 'text-gray-700 hover:bg-gray-100'
                   }`}
                   title={bm.attribution}
@@ -845,13 +791,13 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
           </div>
 
           {/* Right: Unified WebGIS Inspector Panel (Eye-Level Synchronized, No Page Scroll) */}
-          <div className="lg:col-span-5 xl:col-span-5 flex flex-col bg-white border border-[#e5e7eb] rounded-2xl shadow-sm h-[540px] sm:h-[600px] lg:h-[640px] xl:h-[680px] overflow-hidden">
+          <div className="ft-ruang__panel">
 
             {/* Inspector Top Bar: View Mode Controls */}
             <div className="p-3.5 border-b border-[#e5e7eb] flex items-center justify-between bg-gray-50/70 shrink-0">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse shrink-0" />
-                <h3 className="font-bold text-[#063F35] text-sm truncate">
+                <h3 className="font-bold text-[#1B3226] text-sm truncate">
                   {selectedFeature
                     ? `Titik ${kodeTitik(selectedFeature.properties)}`
                     : selectedRegion
@@ -866,7 +812,7 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                   type="button"
                   onClick={() => setInspectorMode('split')}
                   className={`px-2 py-0.5 rounded font-semibold transition-colors cursor-pointer ${
-                    inspectorMode === 'split' ? 'bg-[#063F35] text-[#F4B91F]' : 'text-gray-600 hover:text-black'
+                    inspectorMode === 'split' ? 'bg-[#1B3226] text-[#FEF400]' : 'text-gray-600 hover:text-black'
                   }`}
                   title="Tampilan Terpadu (Detail & Daftar bersamaan)"
                 >
@@ -877,7 +823,7 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                   onClick={() => setInspectorMode('detail')}
                   disabled={!selectedFeature}
                   className={`px-2 py-0.5 rounded font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                    inspectorMode === 'detail' ? 'bg-[#063F35] text-[#F4B91F]' : 'text-gray-600 hover:text-black'
+                    inspectorMode === 'detail' ? 'bg-[#1B3226] text-[#FEF400]' : 'text-gray-600 hover:text-black'
                   }`}
                   title="Fokus Foto & Detail Penuh"
                 >
@@ -887,7 +833,7 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                   type="button"
                   onClick={() => setInspectorMode('list')}
                   className={`px-2 py-0.5 rounded font-semibold transition-colors cursor-pointer ${
-                    inspectorMode === 'list' ? 'bg-[#063F35] text-[#F4B91F]' : 'text-gray-600 hover:text-black'
+                    inspectorMode === 'list' ? 'bg-[#1B3226] text-[#FEF400]' : 'text-gray-600 hover:text-black'
                   }`}
                   title="Daftar Lengkap Semua Titik"
                 >
@@ -904,10 +850,10 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                 <div className="p-4 border-b border-[#e5e7eb] bg-emerald-50/50 space-y-2.5 shrink-0 animate-fade-in">
                   <div className="flex items-start justify-between">
                     <div>
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#2E8068] block">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#5C7457] block">
                         Batas Kecamatan
                       </span>
-                      <h4 className="font-extrabold text-[#063F35] text-base">
+                      <h4 className="font-extrabold text-[#1B3226] text-base">
                         {selectedRegion.nama_wilayah}
                       </h4>
                       <p className="text-xs text-gray-600 mt-0.5">
@@ -932,9 +878,9 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                         key={l.id}
                         type="button"
                         onClick={() => setSelectedAreaId(l.id)}
-                        className="py-1.5 px-3 bg-[#063F35] text-white hover:bg-[#2E8068] text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        className="py-1.5 px-3 bg-[#1B3226] text-white hover:bg-[#5C7457] text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
                       >
-                        <Filter className="w-3.5 h-3.5 text-[#F4B91F]" />
+                        <Filter className="w-3.5 h-3.5 text-[#FEF400]" />
                         {l.name}
                       </button>
                     ))}
@@ -963,7 +909,7 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                           {kodeTitik(selectedFeature.properties)}
                         </span>
                       </div>
-                      <h4 className="font-extrabold text-[#063F35] text-sm sm:text-base leading-snug truncate mt-0.5">
+                      <h4 className="font-extrabold text-[#1B3226] text-sm sm:text-base leading-snug truncate mt-0.5">
                         {selectedFeature.properties.nama_peserta}
                       </h4>
                     </div>
@@ -1016,13 +962,13 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                   <div className="grid grid-cols-2 gap-1.5 text-[11px] text-gray-700 pt-1">
                     <div className="bg-gray-50 p-2 rounded-lg border border-gray-100">
                       <span className="text-[9px] text-gray-400 font-bold block uppercase">Kawasan Hulu</span>
-                      <span className="font-semibold text-[#063F35] truncate block">
+                      <span className="font-semibold text-[#1B3226] truncate block">
                         📍 {selectedFeature.properties.lokasi_nama}
                       </span>
                     </div>
                     <div className="bg-gray-50 p-2 rounded-lg border border-gray-100">
                       <span className="text-[9px] text-gray-400 font-bold block uppercase">Umur &amp; Estimasi</span>
-                      <span className="font-semibold text-[#063F35] block">
+                      <span className="font-semibold text-[#1B3226] block">
                         🌱 {selectedFeature.properties.umur_tanam_bulan} bln · ⏳ {selectedFeature.properties.jangka_hidup_tahun} thn
                       </span>
                     </div>
@@ -1064,8 +1010,8 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
               {inspectorMode !== 'detail' && (
                 <div className="flex-1 flex flex-col min-h-0 bg-gray-50/40">
                   <div className="px-3.5 py-2 border-b border-[#e5e7eb] bg-white flex items-center justify-between text-xs shrink-0">
-                    <span className="font-bold text-[#063F35] flex items-center gap-1.5">
-                      <Sprout className="w-3.5 h-3.5 text-[#2E8068]" />
+                    <span className="font-bold text-[#1B3226] flex items-center gap-1.5">
+                      <Sprout className="w-3.5 h-3.5 text-[#5C7457]" />
                       Daftar Titik ({filteredFeatures.length})
                     </span>
                     <span className="text-[10px] text-gray-400">
@@ -1097,12 +1043,12 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
                             }}
                             className={`p-2.5 rounded-xl border text-xs transition-all cursor-pointer group select-none ${
                               isSelected
-                                ? 'bg-emerald-50/90 border-[#2E8068] ring-2 ring-[#2E8068]/30 shadow-xs'
-                                : 'bg-white border-[#e5e7eb] hover:border-[#2E8068] hover:bg-emerald-50/20'
+                                ? 'bg-emerald-50/90 border-[#5C7457] ring-2 ring-[#5C7457]/30 shadow-xs'
+                                : 'bg-white border-[#e5e7eb] hover:border-[#5C7457] hover:bg-emerald-50/20'
                             }`}
                           >
-                            <div className="flex items-center justify-between font-semibold text-[#063F35] mb-1">
-                              <span className={`truncate pr-2 ${isSelected ? 'text-[#063F35] font-extrabold' : 'group-hover:text-[#2E8068]'}`}>
+                            <div className="flex items-center justify-between font-semibold text-[#1B3226] mb-1">
+                              <span className={`truncate pr-2 ${isSelected ? 'text-[#1B3226] font-extrabold' : 'group-hover:text-[#5C7457]'}`}>
                                 {isSelected && <span className="mr-1">📍</span>}
                                 {kodeTitik(p)} — {p.nama_peserta}
                               </span>
@@ -1159,6 +1105,6 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
           </div>
         </div>
       )}
-    </div>
+    </main>
   );
 }
