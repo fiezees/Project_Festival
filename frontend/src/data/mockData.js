@@ -21,6 +21,7 @@ export const LOCATIONS_DATA = [
     coordinates: [-0.87936, 100.42284],
     description: "Kampung di Kelurahan Kuranji, Kecamatan Kuranji, di hulu DAS Batang Kuranji. Lokasi penanaman perdana Festival Tanam Hulu pada 9 September 2026.",
     disaster2025: {
+      ringkas: "Banjir bandang November 2025 merusak sekitar 17 rumah warga di Kampung Guo.",
       summary: "Banjir bandang Kamis malam, 27 November 2025, merusak sekitar 17 rumah warga di Kampung Guo, Kelurahan Kuranji.",
       sourceLabel: "tirto.id, November 2025",
       sourceUrl: "https://tirto.id/masjid-taqwa-guo-tetap-kokoh-meski-diterjang-banjir-di-padang-hnEm"
@@ -41,6 +42,7 @@ export const LOCATIONS_DATA = [
     coordinates: [-0.9085, 100.4532],
     description: "Kampung di Kelurahan Lambung Bukit, Kecamatan Pauh, di kaki Bukit Barisan. Sungainya berhulu di hutan perbukitan dan kerap dilanda banjir bandang.",
     disaster2025: {
+      ringkas: "Banjir November 2025 berdampak pada 327 jiwa; 172 jiwa mengungsi.",
       summary: "Data khusus banjir Batu Busuak (Pauh), 25 November 2025: 327 jiwa (110 KK) terdampak; 172 jiwa (77 KK) mengungsi; dua rumah hanyut.",
       sourceLabel: "ANTARA Sumbar, 26 Nov 2025",
       sourceUrl: "https://sumbar.antaranews.com/berita/729125/setelah-relawan-pt-semen-padang-kirim-bantuan-untuk-dapur-umum-korban-banjir-batu-busuak"

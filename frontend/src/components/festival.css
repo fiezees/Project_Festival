@@ -167,77 +167,85 @@
 .ft-kredit a:hover { text-decoration-color: currentColor; }
 
 /* ── Kawasan ───────────────────────────────────────────────────────────── */
-.ft-kawasan__kepala .gp-head { margin-bottom: 40px; }
-.ft-kawasan__angka {
+/* Pemilih kawasan: dua tab berdampingan, angka titik tanam di dalamnya. */
+.ft-pilih { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.ft-pilih__tab {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-bottom: clamp(40px, 5vw, 64px);
-  max-width: 560px;
-  border-top: 1px solid var(--gp-line);
+  gap: 4px;
+  padding: 20px 24px 22px;
+  border: 1px solid var(--gp-line);
+  background: var(--gp-cream);
+  color: var(--gp-forest);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
 }
-.ft-kawasan__angka > li { padding: 20px 24px 4px; border-left: 1px solid var(--gp-line); }
-.ft-kawasan__angka > li:first-child { padding-left: 0; border-left: 0; }
-.ft-kawasan__angka b { display: block; font-size: clamp(40px, 4vw, 60px); font-weight: 800; line-height: 0.95; letter-spacing: -0.04em; }
-.ft-kawasan__angka span { display: block; margin-top: 8px; font-size: 15px; color: var(--gp-muted); }
+.ft-pilih__tab:hover { border-color: var(--gp-forest); }
+.ft-pilih__tab.is-aktif { background: var(--gp-forest); border-color: var(--gp-forest); color: var(--gp-cream); }
+.ft-pilih__nama { font-size: clamp(22px, 2vw, 28px); font-weight: 800; line-height: 1.15; letter-spacing: -0.015em; }
+.ft-pilih__kec { font-size: 14px; color: var(--gp-muted); }
+.ft-pilih__tab.is-aktif .ft-pilih__kec { color: rgba(247, 243, 232, 0.74); }
+.ft-pilih__titik { margin-top: 8px; font-size: 16px; font-weight: 800; }
+.ft-pilih__tab.is-aktif .ft-pilih__titik { color: var(--gp-yellow); }
 
+/* Panel kawasan: citra udara di kiri, foto & keterangan di kanan. */
 .ft-kawasan {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: clamp(28px, 4vw, 56px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px clamp(24px, 3vw, 40px);
   align-items: start;
 }
-.ft-kawasan__peta { position: sticky; top: calc(var(--gp-header-h) + 24px); }
 .ft-peta {
   position: relative;
   z-index: 0;
-  height: clamp(340px, 62vh, 640px);
-  border: 1px solid var(--gp-line);
-  background: var(--gp-sand);
+  aspect-ratio: 4 / 3;
+  background: var(--gp-forest-deep);
 }
-.ft-peta__bar {
+.ft-peta .leaflet-container { background: var(--gp-forest-deep); cursor: default; }
+.ft-peta__label {
   position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 16px;
+  left: 12px;
+  bottom: 12px;
   z-index: 400;
+  padding: 6px 12px;
+  background: var(--gp-forest);
+  color: var(--gp-cream);
+  font-size: 14px;
+  font-weight: 700;
+}
+.ft-peta__webgis {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 14px 16px;
-  background: var(--gp-cream);
-  border: 1px solid var(--gp-line);
-}
-.ft-peta__bar strong { font-weight: 800; }
-.ft-peta__bar .gp-btn { min-height: 44px; }
-
-.ft-lokasi { border-top: 1px solid var(--gp-line); }
-.ft-lokasi > li { border-bottom: 1px solid var(--gp-line); }
-.ft-lokasi__item {
-  display: block;
   width: 100%;
-  padding-block: 28px 32px;
+  min-height: 56px;
+  margin-top: 12px;
+  padding: 0 20px;
+  border: 1px solid var(--gp-forest);
+  background: var(--gp-forest);
+  color: var(--gp-cream);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
   cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
 }
-.ft-lokasi__item.is-aktif { box-shadow: inset 0 3px 0 var(--gp-forest) !important; }
-.ft-lokasi__foto { aspect-ratio: 16 / 7; }
-.ft-lokasi__foto > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.ft-lokasi__nama {
-  margin-top: 20px;
-  font-size: clamp(30px, 3vw, 44px);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.025em;
-}
-.ft-lokasi__item.is-aktif .ft-lokasi__nama,
-.ft-lokasi__item:hover .ft-lokasi__nama { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 8px; }
-.ft-lokasi__wilayah { margin-top: 10px; }
-.ft-lokasi__bencana { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--gp-line); }
-.ft-lokasi__bencana .gp-body { margin-top: 8px; font-size: 16px; }
-.ft-lokasi__sumber { display: inline-block; margin-top: 10px; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; color: var(--gp-muted); }
-.ft-lokasi__sumber:hover { color: var(--gp-forest); }
-.ft-lokasi__kaki { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 24px; }
-.ft-lokasi__titik { font-size: 15px; font-weight: 700; }
+.ft-peta__webgis:hover { background: var(--gp-yellow); border-color: var(--gp-yellow); color: var(--gp-forest); }
+.ft-pin--aktif { outline: 6px solid rgba(254, 244, 0, 0.35); }
+.ft-kawasan__foto { aspect-ratio: 16 / 9; }
+.ft-kawasan__foto > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ft-kawasan__nama { margin-top: 20px; font-size: clamp(26px, 2.4vw, 34px); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
+.ft-kawasan__wilayah { margin-top: 8px; }
+.ft-kawasan__bencana { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--gp-line); }
+.ft-kawasan__judul-bencana { display: flex; align-items: center; gap: 8px; }
+.ft-kawasan__bencana .gp-body { margin-top: 8px; font-size: 17px; }
+.ft-kawasan__lengkap { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--gp-line); }
+.ft-kawasan__lengkap .gp-body { font-size: 16px; }
+.ft-kawasan__sumber { display: inline-block; margin-top: 10px; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; color: var(--gp-muted); }
+.ft-kawasan__sumber:hover { color: var(--gp-forest); }
+.ft-kawasan__toggle { margin-top: 16px; }
 
 /* ── Timeline ──────────────────────────────────────────────────────────── */
 /* Alur berliku: baris 1 tahap 1–4 ke kanan, lengkung, baris 2 tahap 5–8 ke kiri. */
@@ -612,7 +620,6 @@
 
 @media (max-width: 1023px) {
   .ft-angka__utama, .ft-utama, .ft-kawasan, .ft-ruang { grid-template-columns: minmax(0, 1fr); }
-  .ft-kawasan__peta { position: relative; top: 0; }
   .ft-kepala__isi, .ft-tentang__isi { grid-template-columns: minmax(0, 1fr); align-items: start; }
 
   /* Alur menjadi daftar tegak; detail terbuka di bawah tahap yang dipilih. */
@@ -667,8 +674,10 @@
   .ft-mitra__logo img { max-height: 36px; }
 
   .ft-grid-berita { grid-template-columns: minmax(0, 1fr); }
-  .ft-peta__bar { flex-direction: column; align-items: stretch; left: 10px; right: 10px; bottom: 10px; padding: 12px; }
-  .ft-lokasi__kaki { flex-wrap: wrap; }
+  .ft-pilih { gap: 8px; }
+  .ft-pilih__tab { padding: 14px 14px 16px; }
+  .ft-pilih__kec { font-size: 12px; }
+  .ft-pilih__titik { margin-top: 4px; font-size: 14px; }
   .ft-filter { grid-template-columns: minmax(0, 1fr); }
   .ft-metrik > div { padding: 16px 14px 18px; }
   .ft-metrik b { font-size: 20px; white-space: normal; }
