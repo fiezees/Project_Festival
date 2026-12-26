@@ -4,7 +4,7 @@ const pool = require('./db');
 const { hashPassword } = require('./utils/auth');
 const { getProposalsUploadDir } = require('./utils/storagePaths');
 const { performDatabaseBackup } = require('./utils/backupService');
-const { KATEGORI_BERITA, KATEGORI_LAMA, SLUG_CONTOH, BERITA_AWAL, BERITA_INSTAGRAM, BERITA_MEDIA_TAMBAHAN } = require('./data/beritaAwal');
+const { KATEGORI_BERITA, KATEGORI_LAMA, SLUG_CONTOH, BERITA_AWAL, BERITA_INSTAGRAM, BERITA_MEDIA_TAMBAHAN, BERITA_PEDOMAN } = require('./data/beritaAwal');
 
 const LEGACY_PROPOSAL_TABLES = ['pendaftaran_proposal', 'proposals'];
 
@@ -404,6 +404,16 @@ async function initDatabase() {
     await jalankanSekali('berita-media-tambahan-2026-12', async () => {
       await masukkanBerita(BERITA_MEDIA_TAMBAHAN);
       console.log(`[DB] ${BERITA_MEDIA_TAMBAHAN.length} liputan media tambahan dimasukkan.`);
+    });
+
+    // Liputan dari Pedoman Tampilan Timeline. Tautan yang sudah ada di tabel berita dilewati supaya
+    // tidak dobel, meski ditambahkan admin lewat panel dengan slug lain.
+    await jalankanSekali('berita-pedoman-timeline-2026-12', async () => {
+      const [ada] = await pool.query('SELECT sumber_url FROM berita WHERE sumber_url IS NOT NULL');
+      const sudah = new Set(ada.map((r) => r.sumber_url));
+      const baru = BERITA_PEDOMAN.filter((a) => !sudah.has(a.sumber_url));
+      await masukkanBerita(baru);
+      console.log(`[DB] ${baru.length} liputan dari pedoman timeline dimasukkan.`);
     });
 
     // Data awal sebelumnya tersimpan 7 jam terlalu maju (WIB terbaca sebagai UTC); betulkan sekali.

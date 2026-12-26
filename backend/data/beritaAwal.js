@@ -382,4 +382,149 @@ const BERITA_MEDIA_TAMBAHAN = [
   }
 ];
 
-module.exports = { KATEGORI_BERITA, KATEGORI_LAMA, SLUG_CONTOH, BERITA_AWAL, BERITA_INSTAGRAM, BERITA_MEDIA_TAMBAHAN };
+// Liputan media yang dicantumkan di "Pedoman Tampilan Timeline" dari panitia, dikelompokkan per tahap.
+// Tautan yang sudah ada di daftar lain (mis. Harian Singgalang 254024) tidak dimasukkan lagi.
+const BERITA_PEDOMAN = [
+  {
+    "slug": "media-fixsumbar-peluncuran",
+    "judul": "Galapagos Luncurkan Festival Tanam Hulu di Padang, Targetkan Penanaman 60 Ribu Pohon",
+    "ringkasan": "Penanaman perdana di Guo, Kelurahan Kuranji, menandai dimulainya Festival Tanam Hulu sebagai langkah pelestarian lingkungan dan pengurangan risiko bencana di hulu DAS Batang Kuranji.",
+    "konten": "Acara dirangkai dengan penandatanganan MoU dan PKS kolaborasi pengelolaan Tahura Dr. Mohammad Hatta. Ketua Perkumpulan Galapagos Lestari Indonesia, Hendra Amriz, menyebut festival ini kegiatan multi-event sekitar 30 minggu yang ditopang klaster konsolidasi, edukasi, dan aksi tanam, dengan geotagging pada setiap pohon yang ditanam.",
+    "gambar_url": "/foto/berita-fixsumbar.jpg",
+    "sumber_url": "https://www.fixsumbar.com/berita/43070/galapagos-luncurkan-festival-tanam-hulu-di-padang-targetkan-penanaman-60-ribu-pohon",
+    "sumber_nama": "FixSumbar.com",
+    "kategori": "Peluncuran Festival",
+    "penulis": "Fardianto",
+    "waktu_baca": "3 menit",
+    "is_featured": 0,
+    "published_at": "2026-09-09 19:30:00"
+  },
+  {
+    "slug": "media-sumbarnet-mitigasi-penghijauan",
+    "judul": "Mitigasi Bencana Lewat Penghijauan, Galapagos Mulai Festival Tanam Hulu di Kota Padang",
+    "ringkasan": "Sumbarnet melaporkan penanaman perdana Festival Tanam Hulu di Guo, Kuranji, yang dihadiri Wakil Ketua Komisi VI DPR RI Andre Rosiade dan Wali Kota Padang Fadly Amran.",
+    "konten": "Festival difokuskan di hulu DAS Batang Kuranji yang mencakup Kecamatan Kuranji dan Pauh, dengan melibatkan pemerintah, akademisi, perguruan tinggi, NGO, dan masyarakat setempat.",
+    "gambar_url": "/foto/berita-sumbarnet-mitigasi.jpg",
+    "sumber_url": "https://www.sumbarnet.id/2026/09/mitigasi-bencana-lewat-penghijauan_0129776935.html",
+    "sumber_nama": "Sumbarnet",
+    "kategori": "Peluncuran Festival",
+    "penulis": "Redaksi Sumbarnet",
+    "waktu_baca": "3 menit",
+    "is_featured": 0,
+    "published_at": "2026-09-09 19:45:00"
+  },
+  {
+    "slug": "media-andalastime-mitigasi-penghijauan",
+    "judul": "Mitigasi Bencana Lewat Penghijauan, Galapagos Mulai Festival Tanam Hulu di Kota Padang",
+    "ringkasan": "Andalas Time mencatat penanaman perdana Festival Tanam Hulu di kawasan Guo sebagai langkah awal penguatan kawasan hulu DAS Batang Kuranji.",
+    "konten": "Kegiatan dirangkai dengan penandatanganan nota kesepahaman dan perjanjian kerja sama pengelolaan Tahura Dr. Mohammad Hatta, disaksikan unsur DPR RI, Pemerintah Kota Padang, DPRD, kepolisian, dan BUMN.",
+    "gambar_url": "/foto/berita-andalastime.jpg",
+    "sumber_url": "https://andalastime.com/2026/09/09/mitigasi-bencana-lewat-penghijauan-galapagos-mulai-festival-tanam-hulu-di-kota-padang/",
+    "sumber_nama": "Andalas Time",
+    "kategori": "Peluncuran Festival",
+    "penulis": "Redaksi Andalas Time",
+    "waktu_baca": "3 menit",
+    "is_featured": 0,
+    "published_at": "2026-09-09 21:40:00"
+  },
+  {
+    "slug": "media-92news-mitigasi-penghijauan",
+    "judul": "Mitigasi Bencana Lewat Penghijauan, Galapagos Mulai Festival Tanam Hulu di Kota Padang",
+    "ringkasan": "92news.id meliput penanaman perdana Festival Tanam Hulu di Guo, Kuranji, yang menjadi awal program pelestarian lingkungan dan pengurangan risiko bencana di hulu DAS Batang Kuranji.",
+    "konten": "Panitia mendukung kebutuhan peserta mulai dari penyiapan lahan, pengangkutan bibit, penanaman, hingga perawatan. Setiap pohon dan rumpun bambu yang ditanam dicatat dengan geotagging agar pemantauannya terukur.",
+    "gambar_url": "/foto/berita-92news.jpg",
+    "sumber_url": "https://92news.id/mitigasi-bencana-lewat-penghijauan-galapagos-mulai-festival-tanam-hulu-di-kota-padang/",
+    "sumber_nama": "92news.id",
+    "kategori": "Peluncuran Festival",
+    "penulis": "Ade Suharmansyah",
+    "waktu_baca": "3 menit",
+    "is_featured": 0,
+    "published_at": "2026-09-09 23:18:00"
+  },
+  {
+    "slug": "media-mimbarsumbar-danantara-bumn",
+    "judul": "Didukung Danantara dan BUMN, Festival Tanam Hulu Targetkan 60 Ribu Bibit di Padang",
+    "ringkasan": "Mimbarsumbar.id menyoroti dukungan Danantara dan BUMN dalam peluncuran Festival Tanam Hulu di kawasan Guo, Kelurahan Kuranji.",
+    "konten": "Penanaman perdana dirangkai dengan penandatanganan MoU dan PKS pengelolaan Tahura Dr. Mohammad Hatta. Festival melibatkan pemerintah, akademisi, NGO, dan masyarakat di Kecamatan Kuranji dan Pauh.",
+    "gambar_url": "/foto/berita-mimbarsumbar-danantara.jpg",
+    "sumber_url": "https://mimbarsumbar.id/didukung-danantara-dan-bumn-festival-tanam-hulu-targetkan-60-ribu-bibit-di-padang/",
+    "sumber_nama": "Mimbarsumbar.id",
+    "kategori": "Peluncuran Festival",
+    "penulis": "Redaksi Mimbarsumbar",
+    "waktu_baca": "3 menit",
+    "is_featured": 0,
+    "published_at": "2026-09-10 03:01:00"
+  },
+  {
+    "slug": "media-andalaspos-pulihkan-hulu",
+    "judul": "Walikota Fadly Amran Gandeng Andre Rosiade dan Galapagos Pulihkan Hulu Batang Kuranji",
+    "ringkasan": "Wali Kota Padang Fadly Amran menegaskan bahwa pengurangan risiko banjir tidak cukup bertumpu pada beton dan normalisasi sungai, tetapi juga perlu pemulihan hulu lewat penghijauan.",
+    "konten": "Fadly menyebut kawasan seperti Guo dan Lambung Bukit perlu dihijaukan kembali secara konsisten. Ia mengapresiasi kolaborasi dengan masyarakat, dunia usaha, lembaga sosial, dan TNI-Polri dalam Festival Tanam Hulu.",
+    "gambar_url": "/foto/berita-andalaspos.jpg",
+    "sumber_url": "https://andalaspos.com/walikota-fadly-amran-gandeng-andre-rosiade-dan-galapagos-pulihkan-hulu-batang-kuranji/",
+    "sumber_nama": "Andalas Pos",
+    "kategori": "Peluncuran Festival",
+    "penulis": "Redaksi Andalas Pos",
+    "waktu_baca": "3 menit",
+    "is_featured": 0,
+    "published_at": "2026-09-10 18:09:00"
+  },
+  {
+    "slug": "media-detik-andre-rosiade",
+    "judul": "Andre Rosiade, Pemko Padang-Galapagos Tanam 60 Ribu Bibit Pohon",
+    "ringkasan": "detikNews memberitakan dorongan Wakil Ketua Komisi VI DPR RI Andre Rosiade untuk memperkuat kawasan hulu DAS Batang Kuranji melalui gerakan penanaman pohon bersama Pemko Padang dan Galapagos.",
+    "konten": "Dorongan itu disampaikan saat Festival Tanam Hulu bertajuk \"Menyemai Lereng, Selamatkan Padang\", sekaligus penandatanganan MoU dan PKS antara Pemko Padang dan Yayasan Galapagos.",
+    "gambar_url": "/foto/berita-detik.jpg",
+    "sumber_url": "https://news.detik.com/berita/d-8656141/andre-rosiade-pemko-padang-galapagos-tanam-60-ribu-bibit-pohon",
+    "sumber_nama": "detikNews",
+    "kategori": "Peluncuran Festival",
+    "penulis": "Mega Putra Ratya",
+    "waktu_baca": "3 menit",
+    "is_featured": 0,
+    "published_at": "2026-09-09 21:39:00"
+  },
+  {
+    "slug": "media-taranews-fgd-workshop",
+    "judul": "Yayasan Galapagos Lestari Indonesia Melaksanakan Focus Group Discussion (FGD) Festival Tanam Hulu, Menyemai Lereng Selamatkan Padang",
+    "ringkasan": "FGD Festival Tanam Hulu di Padang pada 5 Oktober 2026 menghasilkan pedoman pelaksanaan kegiatan edukasi dan aksi tanam di hulu DAS Batang Kuranji.",
+    "konten": "Tujuannya menyepakati peta kawasan tanam hulu, teknik restorasi yang direkomendasikan, aturan peserta, cara penilaian, dan pembekalan peminat. Peserta berasal dari pemerintah, BUMN, akademisi, Forum DAS, tokoh masyarakat, Walhi Sumbar, WRI Indonesia, KKI Warsi, KPA Bias, dan kelompok tani.",
+    "gambar_url": "/foto/berita-taranews.jpg",
+    "sumber_url": "https://taranews.id/daerah/4508/yayasan-galapagos-lestari-indonesia-melaksanakan-fokus-group-discusion-fgd-festival-tanam-hulu-menyemai-selamatkan-padang/",
+    "sumber_nama": "taranews.id",
+    "kategori": "Workshop Teknis",
+    "penulis": "Redaksi taranews.id",
+    "waktu_baca": "3 menit",
+    "is_featured": 0,
+    "published_at": "2026-10-05 13:00:00"
+  },
+  {
+    "slug": "media-mimbarsumbar-insentif-pohon-hidup",
+    "judul": "Bukan Sekadar Menanam: Warga Hulu Batang Kuranji Bakal Terima Insentif per Pohon yang Hidup",
+    "ringkasan": "Pada pembekalan di Aula Kantor Camat Pauh, kelompok Perempuan Batu Busuk Bangkit dan Pokdakan Bioflok Berkah Mandiri dari Kuranji merampungkan Usulan Minat untuk Aksi Tanam Hulu.",
+    "konten": "Ketua Umum Galapagos Hendra Amriz menegaskan festival ini bukan lomba seremonial: kelompok menerima insentif untuk setiap pohon yang bertahan hidup di akhir festival, karena pohon yang tumbuhlah yang menahan air dan melindungi Padang.",
+    "gambar_url": "/foto/berita-mimbarsumbar-insentif.jpg",
+    "sumber_url": "https://mimbarsumbar.id/bukan-sekadar-menanam-warga-hulu-batang-kuranji-bakal-terima-insentif-per-pohon-yang-hidup/",
+    "sumber_nama": "Mimbarsumbar.id",
+    "kategori": "Pembekalan Peminat",
+    "penulis": "Redaksi Mimbarsumbar",
+    "waktu_baca": "3 menit",
+    "is_featured": 0,
+    "published_at": "2026-11-30 18:47:00"
+  },
+  {
+    "slug": "media-sumbarnet-das-kritis",
+    "judul": "Lebih Separuh DAS Batang Kuranji Kritis, Restorasi Berbasis Pohon Hidup Dimulai",
+    "ringkasan": "Lebih dari separuh DAS Batang Kuranji seluas 21.328 hektare berstatus lahan agak kritis. Festival Tanam Hulu menjawabnya dengan insentif berdasarkan jumlah pohon yang terverifikasi hidup.",
+    "konten": "Sebanyak 19 peserta dari kelompok masyarakat Kuranji dan Pauh merampungkan dokumen Usulan Minat dalam pembekalan di Aula Kantor Camat Pauh. Project Manager Festival Tanam Hulu, Aldes Fitriadi, menyebut pembekalan membekali peserta dengan teknik restorasi lahan dan tutupan vegetasi di hulu DAS.",
+    "gambar_url": "/foto/berita-sumbarnet-kritis.jpg",
+    "sumber_url": "https://www.sumbarnet.id/2026/11/lebih-separuh-das-batang-kuranji-kritis.html",
+    "sumber_nama": "Sumbarnet",
+    "kategori": "Pembekalan Peminat",
+    "penulis": "Redaksi Sumbarnet",
+    "waktu_baca": "3 menit",
+    "is_featured": 0,
+    "published_at": "2026-11-30 19:26:00"
+  }
+];
+
+module.exports = { KATEGORI_BERITA, KATEGORI_LAMA, SLUG_CONTOH, BERITA_AWAL, BERITA_INSTAGRAM, BERITA_MEDIA_TAMBAHAN, BERITA_PEDOMAN };

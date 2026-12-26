@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   Calendar, Flag, Users, ClipboardList, Megaphone, GraduationCap, Sprout, MapPin, Award,
   Check, FileText, ArrowRight,
 } from 'lucide-react';
 import { TIMELINE_DATA, statusTahap } from '../data/mockData';
 import ScrollReveal from './ScrollReveal';
+import LaporanPdf from './LaporanPdf';
 
 const IKON = { Flag, Users, ClipboardList, Megaphone, GraduationCap, Sprout, MapPin, Award };
 
@@ -14,7 +15,7 @@ const STATUS = {
   mendatang: { label: 'Mendatang', kelas: 'bg-[#063F35]/5 text-[#6b7280]' },
 };
 
-function KartuTahap({ item, onNavigateToNews }) {
+function KartuTahap({ item, onNavigateToNews, onBukaLaporan }) {
   const st = STATUS[item.status];
   const berlangsung = item.status === 'berlangsung';
   const adaDokumentasi = onNavigateToNews && item.status !== 'mendatang';
@@ -45,7 +46,17 @@ function KartuTahap({ item, onNavigateToNews }) {
 
       {(item.laporan || adaDokumentasi) && (
         <div className="px-4 sm:px-6 py-3 border-t border-[#e5e7eb] flex items-center justify-between gap-3 text-[13px] sm:text-sm whitespace-nowrap">
-          {item.laporan ? (
+          {item.laporan && item.laporanUrl ? (
+            <button
+              type="button"
+              onClick={() => onBukaLaporan(item)}
+              className="inline-flex items-center gap-1.5 font-semibold text-[#063F35] hover:text-[#2E8068] underline decoration-[#063F35]/25 underline-offset-4 hover:decoration-[#2E8068] cursor-pointer"
+              aria-label={`Baca Laporan ${item.laporan}: ${item.laporanJudul}`}
+            >
+              <FileText className="w-4 h-4 shrink-0" />
+              Laporan {item.laporan}
+            </button>
+          ) : item.laporan ? (
             <span className="inline-flex items-center gap-1.5 text-[#6b7280]">
               <FileText className="w-4 h-4 shrink-0" />
               Laporan {item.laporan}
@@ -72,6 +83,8 @@ function KartuTahap({ item, onNavigateToNews }) {
 
 export default function TimelineSection({ onNavigateToNews }) {
   const tahapan = TIMELINE_DATA.map((t) => ({ ...t, status: statusTahap(t) }));
+  const [laporan, setLaporan] = useState(null);
+  const tutupLaporan = useCallback(() => setLaporan(null), []);
 
   return (
     <section id="timeline-section" className="py-16 lg:py-24 bg-white text-[#1a1a1a] relative border-t border-[#e5e7eb]">
@@ -116,7 +129,7 @@ export default function TimelineSection({ onNavigateToNews }) {
 
                     {/* Kartu: selang-seling kiri dan kanan di desktop */}
                     <div className={`pl-14 lg:pl-0 lg:row-start-1 ${kiri ? 'lg:col-start-1' : 'lg:col-start-3'}`}>
-                      <KartuTahap item={item} onNavigateToNews={onNavigateToNews} />
+                      <KartuTahap item={item} onNavigateToNews={onNavigateToNews} onBukaLaporan={setLaporan} />
                     </div>
                   </div>
                 </ScrollReveal>
@@ -125,6 +138,15 @@ export default function TimelineSection({ onNavigateToNews }) {
           })}
         </ol>
       </div>
+
+      {laporan && (
+        <LaporanPdf
+          kode={laporan.laporan}
+          judul={laporan.laporanJudul}
+          url={laporan.laporanUrl}
+          onClose={tutupLaporan}
+        />
+      )}
     </section>
   );
 }

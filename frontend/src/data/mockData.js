@@ -55,6 +55,8 @@ export const LOCATIONS_DATA = [
 // Delapan tahap Festival Tanam Hulu. Status (selesai / berlangsung / mendatang) dihitung
 // dari tanggal hari ini, jadi tidak perlu diubah manual. `kategori` = kategori Berita & Kabar
 // tempat dokumentasi tahap itu dikumpulkan; `laporan` = kode laporan kegiatan (MSR).
+// Uraian tiap tahap mengikuti "Pedoman Tampilan Timeline" dari panitia. Laporan MSR tersimpan di
+// /public/dokumen dan dibuka dalam jendela pop-up dari kartu tahap.
 export const TIMELINE_DATA = [
   {
     step: 1,
@@ -63,8 +65,10 @@ export const TIMELINE_DATA = [
     mulai: "2026-09-09",
     selesai: "2026-09-09",
     laporan: "MSR-1",
+    laporanJudul: "Laporan Penanaman Perdana Festival Tanam Hulu",
+    laporanUrl: "/dokumen/msr-1-penanaman-perdana.pdf",
     kategori: "Peluncuran Festival",
-    description: "Pembukaan festival sekaligus penanaman perdana di Guo, Kuranji, bersama Pemerintah Kota Padang dan para mitra.",
+    description: "Dilaksanakan dalam bentuk penanaman pohon secara simbolis. Peluncuran Festival Tanam Hulu dilakukan di kawasan Guo, Kec. Kuranji. Lokasi penanaman adalah bekas longsoran akibat bencana hidrometeorologi November 2025, yang berada dekat permukiman. Ikut melakukan penanaman secara simbolis antara lain Bapak Andre Rosiade, Anggota DPR RI, dan Bapak Fadly Amran, Wali Kota Padang.",
     icon: "Flag"
   },
   {
@@ -74,8 +78,10 @@ export const TIMELINE_DATA = [
     mulai: "2026-09-09",
     selesai: "2026-09-23",
     laporan: "MSR-2",
+    laporanJudul: "Laporan Audiensi dan Koordinasi Stakeholder",
+    laporanUrl: "/dokumen/msr-2-audiensi-koordinasi-stakeholder.pdf",
     kategori: "Koordinasi & Audiensi",
-    description: "Bertemu pemerintah, kelurahan, tokoh masyarakat, dan mitra untuk menyamakan rencana, izin lahan, dan pembagian peran.",
+    description: "Koordinasi dan audiensi stakeholder adalah bagian dari Klaster Konsolidasi. Kegiatan ini dilakukan sebagai persiapan menuju Workshop Persiapan Teknis. Melalui kegiatan ini Galapagos memperkenalkan Festival Tanam Hulu sekaligus menghimpun masukan teknis dan data pendukung dari instansi pemerintah, akademisi, dan NGO.",
     icon: "Users"
   },
   {
@@ -85,8 +91,10 @@ export const TIMELINE_DATA = [
     mulai: "2026-10-05",
     selesai: "2026-10-05",
     laporan: "MSR-3",
+    laporanJudul: "Laporan Workshop Persiapan Teknis",
+    laporanUrl: "/dokumen/msr-3-workshop-persiapan-teknis.pdf",
     kategori: "Workshop Teknis",
-    description: "Diskusi bersama pakar dan para pihak untuk menyusun pedoman, peta kawasan tanam, dan cara penilaian tanaman.",
+    description: "Secara teknis, workshop menjadi forum untuk menyatukan data spasial, pengetahuan restorasi lahan dan tutupan, serta pengetahuan lokal yang relevan. Workshop Persiapan Teknis menghasilkan acuan pelaksanaan Klaster Edukasi dan Klaster Aksi Tanam.",
     icon: "ClipboardList"
   },
   {
@@ -97,7 +105,7 @@ export const TIMELINE_DATA = [
     selesai: "2026-10-24",
     laporan: null,
     kategori: "Sosialisasi & Pendaftaran",
-    description: "Mengenalkan aksi tanam ke warga dan kelompok di Kuranji dan Pauh, lalu membuka pendaftaran bagi yang berminat ikut menanam.",
+    description: "Sosialisasi Aksi Tanam dilakukan secara online, melalui penyebaran media sosialisasi, dan tatap muka di tingkat kelurahan. Sosialisasi ditujukan untuk menjaring peminat Aksi Tanam.",
     icon: "Megaphone"
   },
   {
@@ -107,8 +115,10 @@ export const TIMELINE_DATA = [
     mulai: "2026-11-26",
     selesai: "2026-11-26",
     laporan: "MSR-4",
+    laporanJudul: "Laporan Sosialisasi dan Pembekalan Peminat",
+    laporanUrl: "/dokumen/msr-4-pembekalan-peminat.pdf",
     kategori: "Pembekalan Peminat",
-    description: "Peserta dibekali cara menanam, menyusun Usulan Minat (sketsa lahan dan daftar tanaman), serta mencatat titik tanam lewat ponsel.",
+    description: "Kegiatan ini menyasar peminat Aksi Tanam Hulu DAS Batang Kuranji yang telah mendaftarkan minat sebelumnya. Peminat Aksi Tanam dibekali pengetahuan teknik restorasi lahan dan tutupan hulu DAS untuk pengurangan risiko bencana (PRB). Peminat Aksi Tanam juga dipandu menyusun Usulan Minat sesuai format yang tersedia.",
     icon: "GraduationCap"
   },
   {
@@ -119,7 +129,7 @@ export const TIMELINE_DATA = [
     selesai: "2026-12-31",
     laporan: null,
     kategori: "Aksi Tanam",
-    description: "Kelompok menanam di Guo dan Batu Busuak. Setiap pohon dicatat koordinat dan fotonya, lalu langsung tampil di peta.",
+    description: "Ini merupakan kegiatan puncak Festival Tanam Hulu. Setiap Usulan Minat yang telah melewati seleksi difasilitasi oleh panitia untuk melakukan pemulihan atau pengayaan vegetasi. Dukungan tersebut berupa bibit, biaya penanaman, biaya perawatan, dan insentif untuk setiap pohon yang berpotensi tumbuh. Penghitungan dan pemberian insentif dilakukan pada akhir Festival.",
     icon: "Sprout"
   },
   {
@@ -130,7 +140,7 @@ export const TIMELINE_DATA = [
     selesai: "2027-03-31",
     laporan: null,
     kategori: "Perawatan & Pemantauan",
-    description: "Kelompok merawat tanaman selama tiga bulan. Kondisi tanaman dipantau berkala lewat titik yang tercatat di peta.",
+    description: "Kegiatan ini dilakukan di tingkat peserta dengan dukungan teknis oleh fasilitator pendamping. Setelah seluruh bibit selesai ditanam oleh peserta, dilakukan geo-tagging terhadap setiap pohon yang ditanam. Geo-tagging ini untuk memberikan informasi koordinat lubang tanam pohon kepada pihak yang membutuhkan. Bagi panitia, geo-tagging menjadi pedoman penetapan biaya perawatan, dan selanjutnya untuk penelusuran pohon yang berpotensi tumbuh sebagai pedoman penghitungan insentif.",
     icon: "MapPin"
   },
   {
@@ -141,7 +151,7 @@ export const TIMELINE_DATA = [
     selesai: "2027-04-30",
     laporan: null,
     kategori: "Insentif Tanaman",
-    description: "Tanaman diverifikasi, lalu insentif diberikan kepada kelompok sesuai jumlah pohon yang hidup dan berpotensi tumbuh.",
+    description: "Setiap pohon yang memiliki potensi tumbuh, yang dinilai pada akhir Festival, diberikan insentif kepada peserta yang menanam dan merawatnya. Insentif ini ditujukan sebagai dukungan biaya perawatan pasca Festival.",
     icon: "Award"
   }
 ];
