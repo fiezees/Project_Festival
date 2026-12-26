@@ -3,8 +3,13 @@ import { GLOBAL_SPONSORS, LOCAL_SPONSORS } from '../data/sponsors';
 
 const FOTO_HERO = 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=2000&q=85';
 
+// Tinggi dasar logo diambil dari kelas `sm:h-N` di data sponsor (N × 4 px), lalu
+// diperkecil lewat CSS agar proporsi emblem dan wordmark tetap seimbang.
 function LogoMitra({ name, src, h }) {
-  return <img src={src} alt={name} title={name} loading="lazy" decoding="async" className={h} />;
+  const n = Number((/sm:h-(\d+)/.exec(h) || /h-(\d+)/.exec(h) || [])[1]) || 10;
+  return (
+    <img src={src} alt={name} title={name} decoding="async" style={{ '--tinggi': n * 4 }} />
+  );
 }
 
 export default function Hero({ onNavigateToMap, onScrollToTimeline }) {
@@ -35,21 +40,17 @@ export default function Hero({ onNavigateToMap, onScrollToTimeline }) {
         </p>
       </div>
 
-      {/* Logo pendukung menyatu di bagian bawah foto latar, di atas lapisan krem tembus pandang. */}
-      <div className="ft-mitra" role="group" aria-label="Pendukung Festival Tanam Hulu">
-        <div className="gp-wrap ft-mitra__isi">
-          <div className="ft-mitra__grup">
-            <p className="ft-mitra__label">Didukung oleh</p>
-            <div className="ft-mitra__logo">
-              {GLOBAL_SPONSORS.map((s) => <LogoMitra key={s.name} {...s} />)}
-            </div>
-          </div>
-          <div className="ft-mitra__grup">
-            <p className="ft-mitra__label">Mitra &amp; pendukung</p>
-            <div className="ft-mitra__logo">
-              {LOCAL_SPONSORS.map((s) => <LogoMitra key={s.name} {...s} />)}
-            </div>
-          </div>
+      {/* Logo pendukung di sudut kanan foto: BUMN & Danantara di atas, mitra lain di bawah. */}
+      <div className="ft-mitra ft-mitra--atas" role="group" aria-label="Didukung oleh">
+        <p className="ft-mitra__label">Didukung oleh</p>
+        <div className="ft-mitra__logo">
+          {GLOBAL_SPONSORS.map((s) => <LogoMitra key={s.name} {...s} />)}
+        </div>
+      </div>
+      <div className="ft-mitra ft-mitra--bawah" role="group" aria-label="Mitra dan pendukung">
+        <p className="ft-mitra__label">Mitra &amp; pendukung</p>
+        <div className="ft-mitra__logo">
+          {LOCAL_SPONSORS.map((s) => <LogoMitra key={s.name} {...s} />)}
         </div>
       </div>
     </section>

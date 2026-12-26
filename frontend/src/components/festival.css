@@ -25,13 +25,16 @@
 .ft-reveal { will-change: auto; }
 
 /* ── Header ────────────────────────────────────────────────────────────── */
+/* Logo festival di lencana bulat krem, seperti logo aslinya (pengecualian dari sudut tegas). */
 .ft-brand__logo {
   width: 44px;
   height: 44px;
-  padding: 3px;
+  padding: 6px;
   background: var(--gp-cream);
   object-fit: contain;
 }
+.gp-root .ft-brand__logo,
+.gp-root .ft-footer__logo { border-radius: 50% !important; }
 .ft-header__aksi { display: flex; align-items: center; gap: 20px; }
 .ft-header__admin {
   display: inline-flex;
@@ -80,28 +83,26 @@
 .gp-hero .ft-hero__meta { color: rgba(247, 243, 232, 0.8); }
 
 /* Logo pendukung menyatu di bagian bawah foto hero: lapisan krem tembus pandang. */
-.ft-hero .gp-hero__content { padding-bottom: clamp(28px, 5svh, 64px); }
+/* Logo pendukung di sudut kanan foto hero, di atas lapisan krem tembus pandang. */
+/* Ruang bawah untuk panel mitra, yang duduk di atas tombol "Profil" yang melayang. */
+.ft-hero .gp-hero__content { padding-bottom: clamp(150px, 19svh, 176px); }
 .ft-mitra {
-  position: relative;
-  z-index: 1;
+  position: absolute;
+  right: var(--gp-pad);
+  z-index: 2;
+  display: grid;
+  gap: 6px;
+  padding: 8px 14px 10px;
   background: rgba(247, 243, 232, 0.9);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   color: var(--gp-forest);
-  border-top: 1px solid rgba(247, 243, 232, 0.5);
 }
-.ft-mitra__isi {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: 16px 0;
-  padding-block: 18px 20px;
-}
-.ft-mitra__grup { display: flex; flex-direction: column; gap: 12px; padding-right: clamp(24px, 3vw, 48px); }
-.ft-mitra__grup + .ft-mitra__grup { flex: 1 1 520px; padding-left: clamp(24px, 3vw, 48px); padding-right: 0; border-left: 1px solid var(--gp-line); }
-.ft-mitra__label { font-size: 11px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gp-muted); }
-.ft-mitra__logo { display: flex; flex-wrap: wrap; align-items: center; gap: 14px clamp(20px, 2.6vw, 40px); }
-.ft-mitra__logo img { display: block; width: auto; max-height: 44px; object-fit: contain; }
+.ft-mitra--atas { top: 20px; }
+.ft-mitra--bawah { bottom: 68px; max-width: min(560px, calc(100% - 2 * var(--gp-pad))); }
+.ft-mitra__label { font-size: 9px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gp-muted); }
+.ft-mitra__logo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.ft-mitra__logo img { display: block; width: auto; height: calc(var(--tinggi, 40) * 0.6px); object-fit: contain; }
 
 /* ── Pita gelap: angka festival ────────────────────────────────────────── */
 .ft-pita { padding-block: clamp(56px, 6vw, 88px); }
@@ -657,7 +658,7 @@
 .ft-btn-isi:hover { background: transparent; color: var(--gp-forest); }
 
 /* ── Footer ────────────────────────────────────────────────────────────── */
-.ft-footer__logo { padding: 6px; background: var(--gp-cream); object-fit: contain; }
+.ft-footer__logo { padding: 13px; background: var(--gp-cream); object-fit: contain; }
 .ft-footer__admin { text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .ft-footer__admin:hover { color: var(--gp-cream); }
 
@@ -698,7 +699,6 @@
     padding: 20px;
   }
   .ft-grid-berita { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ft-mitra__grup + .ft-mitra__grup { flex-basis: 100%; padding-left: 0; border-left: 0; padding-top: 14px; border-top: 1px solid var(--gp-line); }
   .ft-filter { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .ft-filter > :first-child { grid-column: 1 / -1; }
   .ft-metrik { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -707,7 +707,7 @@
 }
 
 @media (max-width: 767px) {
-  .ft-brand__logo { width: 36px; height: 36px; padding: 2px; }
+  .ft-brand__logo { width: 38px; height: 38px; padding: 5px; }
   .ft-root .gp-brand__name { font-size: 12px; letter-spacing: 0.12em; }
   .ft-header__user { min-height: 36px; padding: 0 12px; font-size: 11px; letter-spacing: 0.12em; }
   .ft-kembali { right: 10px; bottom: 10px; min-height: 34px; padding: 0 12px; font-size: 10px; letter-spacing: 0.14em; }
@@ -718,9 +718,13 @@
   .ft-angka__list > li { padding: 24px 0 28px; border-left: 0; border-top: 1px solid var(--gp-line); }
   .ft-angka__list > li:first-child { border-top: 0; }
 
-  .ft-mitra__isi { padding-block: 14px 16px; }
-  .ft-mitra__logo { gap: 12px 20px; }
-  .ft-mitra__logo img { max-height: 36px; }
+  /* Di HP: sudut atas tetap di kanan atas; mitra lain mengikuti alur di bawah teks. */
+  .ft-hero .gp-hero__content { padding-top: 92px; padding-bottom: 20px; }
+  .ft-mitra { padding: 6px 10px 8px; gap: 4px; }
+  .ft-mitra--atas { top: 12px; }
+  .ft-mitra--bawah { position: relative; right: auto; bottom: auto; align-self: flex-end; margin: 0 var(--gp-pad) 56px; max-width: none; }
+  .ft-mitra__logo { gap: 6px 12px; }
+  .ft-mitra__logo img { height: calc(var(--tinggi, 40) * 0.5px); }
 
   .ft-grid-berita { grid-template-columns: minmax(0, 1fr); }
   .ft-rd-section { padding-block: 44px; }

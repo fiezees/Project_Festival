@@ -555,10 +555,6 @@ export default function PetaPage({ onNavigateHome, selectedLocation }) {
             <p className="gp-label ft-status-data" title="Titik Tanam Pauh & Kuranji">Data WebGIS Terverifikasi</p>
           </div>
           <h1 className="gp-h2">Peta WebGIS Konservasi</h1>
-          <p className="gp-body">
-            Sistem Informasi Geografis pemantauan titik tanam pohon di Kecamatan Pauh &amp; Kuranji, Kota Padang.
-            <span className="sr-only"> Titik Tanam Pauh &amp; Kuranji.</span>
-          </p>
         </header>
 
         {/* ── Search & Filter Controls ── */}
