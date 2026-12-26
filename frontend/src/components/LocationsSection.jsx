@@ -1,7 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { MapContainer, TileLayer, Marker, CircleMarker, useMap } from 'react-leaflet';
+import React, { useEffect, useState } from 'react';
+import { MapContainer, TileLayer, Marker, Tooltip, CircleMarker, useMap } from 'react-leaflet';
 import L from 'leaflet';
-import { AlertTriangle } from 'lucide-react';
 import { LOCATIONS_DATA } from '../data/mockData';
 import { useRingkasanTanam, formatAngka } from '../data/ringkasanTanam';
 
@@ -9,12 +8,20 @@ import { useRingkasanTanam, formatAngka } from '../data/ringkasanTanam';
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=1000&q=80';
 const ZOOM_KAWASAN = 15;
 
-// Pindahkan citra udara ke kawasan yang dipilih.
+// Satu peta untuk kedua kawasan: saat kawasan diganti, peta hanya berpindah (tidak dibuat ulang).
 function MapController({ activeLoc }) {
   const map = useMap();
   useEffect(() => {
     map.flyTo(activeLoc.coordinates, ZOOM_KAWASAN, { animate: true, duration: 0.9 });
   }, [activeLoc, map]);
+  // Tinggi wadah berubah di breakpoint; beri tahu Leaflet agar ubin tidak terpotong.
+  useEffect(() => {
+    const wadah = map.getContainer();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => map.invalidateSize());
+    ro.observe(wadah);
+    return () => ro.disconnect();
+  }, [map]);
   return null;
 }
 
@@ -42,95 +49,59 @@ function createMarkerIcon(isActive) {
 
 export default function LocationsSection({ onSelectLocationMap }) {
   const [activeLocId, setActiveLocId] = useState(LOCATIONS_DATA[0].id);
-  const [selengkapnya, setSelengkapnya] = useState(false);
-  const tabRefs = useRef([]);
-
   const activeLoc = LOCATIONS_DATA.find((item) => item.id === activeLocId) || LOCATIONS_DATA[0];
+
   const { stats, titik } = useRingkasanTanam({ denganTitik: true });
   // Guo 1 dan Guo 2 dari halaman User dihitung sebagai kawasan Guo.
   const titikKawasan = (id) => titik.filter((t) => t.lokasiId === id || t.lokasiId.startsWith(`${id}-`));
-  const jumlahKawasan = (id) => stats?.per_kawasan?.[id] ?? titikKawasan(id).length;
-  const teksTitik = (id) => (stats ? `${formatAngka(jumlahKawasan(id))} titik tanam` : 'Titik tanam belum dimuat');
-
-  const pilih = (id) => {
-    setActiveLocId(id);
-    setSelengkapnya(false);
-  };
-
-  // Panah kiri/kanan berpindah antartab, sesuai pola tab ARIA.
-  const onTabKey = (event, index) => {
-    const arah = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-    if (!arah) return;
-    event.preventDefault();
-    const berikut = (index + arah + LOCATIONS_DATA.length) % LOCATIONS_DATA.length;
-    pilih(LOCATIONS_DATA[berikut].id);
-    tabRefs.current[berikut]?.focus();
-  };
+  const jumlahKawasan = (id) => (stats ? formatAngka(stats.per_kawasan?.[id] ?? titikKawasan(id).length) : '—');
 
   const bencana = activeLoc.disaster2025;
 
   return (
-    <section className="gp-section gp-sand" aria-labelledby="ft-kawasan-title">
+    <section className="ft-rd-section ft-rd-kawasan" aria-labelledby="ft-kawasan-title">
       <div className="gp-wrap">
-        <div className="ft-kepala ft-reveal">
-          <div className="gp-head__rule">
-            <p className="gp-label">Kawasan Aksi Tanam Hulu</p>
-          </div>
-          <div className="ft-kepala__isi">
-            <h2 id="ft-kawasan-title" className="gp-h2">Dua Kawasan, Satu Gerakan</h2>
-            <p className="gp-body">
-              Festival Tanam Hulu berfokus pada dua kawasan hulu: Guo di Kecamatan Kuranji dan Batu Busuak di
-              Kecamatan Pauh. Pilih kawasan untuk melihat citra udara, foto, dan kondisinya. Titik kuning di peta
-              adalah pohon yang sudah dicatat peserta.
-            </p>
-          </div>
+        <p className="ft-rd-kicker ft-reveal">Kawasan aksi tanam hulu</p>
+
+        <div className="ft-rd-area-header ft-reveal">
+          <h2 id="ft-kawasan-title">
+            Dua Kawasan,
+            <br />
+            Satu Gerakan.
+          </h2>
+          <p>Memulihkan kawasan hulu Guo dan Batu Busuak untuk menjaga tutupan lahan dan sumber air Kota Padang.</p>
         </div>
 
-        {/* Pemilih kawasan: angka titik tanam menyatu di setiap pilihan. */}
-        <div className="ft-pilih ft-reveal" role="tablist" aria-label="Pilih kawasan">
-          {LOCATIONS_DATA.map((loc, i) => {
-            const aktif = loc.id === activeLoc.id;
-            return (
-              <button
-                key={loc.id}
-                ref={(el) => { tabRefs.current[i] = el; }}
-                type="button"
-                role="tab"
-                id={`ft-tab-${loc.id}`}
-                aria-selected={aktif}
-                aria-controls="ft-kawasan-panel"
-                tabIndex={aktif ? 0 : -1}
-                className={`ft-pilih__tab${aktif ? ' is-aktif' : ''}`}
-                onClick={() => pilih(loc.id)}
-                onKeyDown={(e) => onTabKey(e, i)}
-              >
-                <span className="ft-pilih__nama">{loc.name}</span>
-                <span className="ft-pilih__kec">Kecamatan {loc.kecamatan}</span>
-                <span className="ft-pilih__titik tabular-nums">{teksTitik(loc.id)}</span>
-              </button>
-            );
-          })}
+        <div className="ft-rd-area-selector ft-reveal" role="group" aria-label="Pilih kawasan aksi tanam hulu">
+          {LOCATIONS_DATA.map((loc) => (
+            <button
+              key={loc.id}
+              type="button"
+              className="ft-rd-area-choice"
+              aria-pressed={loc.id === activeLoc.id}
+              aria-controls="ft-rd-area-panel"
+              onClick={() => setActiveLocId(loc.id)}
+            >
+              <span>
+                <span className="ft-rd-choice-name">{loc.name}</span>
+                <span className="ft-rd-choice-location">Kecamatan {loc.kecamatan}</span>
+              </span>
+              <span className="ft-rd-count">
+                <span className="ft-rd-count-value tabular-nums">{jumlahKawasan(loc.id)}</span>
+                titik tanam
+              </span>
+            </button>
+          ))}
         </div>
 
-        <div
-          className="ft-kawasan ft-reveal"
-          id="ft-kawasan-panel"
-          role="tabpanel"
-          aria-labelledby={`ft-tab-${activeLoc.id}`}
-        >
-          {/* Citra udara kawasan terpilih, bersama titik pohon yang sudah dicatat. */}
-          <div className="ft-kawasan__peta">
-            <div className="ft-peta">
+        <div className="ft-rd-area-body ft-reveal">
+          <div className="ft-rd-map-shell">
+            <div className="ft-rd-map-host" aria-label={`Peta titik tanam kawasan ${activeLoc.name}`}>
               <MapContainer
                 center={activeLoc.coordinates}
                 zoom={ZOOM_KAWASAN}
-                zoomControl={false}
                 scrollWheelZoom={false}
-                dragging={false}
-                touchZoom={false}
-                doubleClickZoom={false}
-                boxZoom={false}
-                keyboard={false}
+                dragging={!L.Browser.mobile}
                 className="w-full h-full"
               >
                 <TileLayer
@@ -152,76 +123,75 @@ export default function LocationsSection({ onSelectLocationMap }) {
                     key={loc.id}
                     position={loc.coordinates}
                     icon={createMarkerIcon(loc.id === activeLoc.id)}
-                    keyboard={false}
-                    eventHandlers={{ click: () => pilih(loc.id) }}
-                  />
+                    eventHandlers={{ click: () => setActiveLocId(loc.id) }}
+                  >
+                    <Tooltip direction="top" offset={[0, -22]} opacity={1}>
+                      <span style={{ fontWeight: 700, color: '#1B3226' }}>{loc.name}</span>
+                    </Tooltip>
+                  </Marker>
                 ))}
               </MapContainer>
-              <p className="ft-peta__label">{activeLoc.name}</p>
             </div>
-            <button type="button" className="ft-peta__webgis" onClick={() => onSelectLocationMap(activeLoc)}>
-              Buka {activeLoc.name} di WebGIS <span aria-hidden="true">↗</span>
-            </button>
+            <div className="ft-rd-map-footer">
+              <p className="ft-rd-active-label">
+                Kawasan aktif
+                <strong>{activeLoc.name} · Kec. {activeLoc.kecamatan}</strong>
+              </p>
+              <button type="button" className="ft-rd-webgis" onClick={() => onSelectLocationMap(activeLoc)}>
+                Buka WebGIS <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+            <p className="ft-rd-map-legend ft-rd-caption">
+              <span className="ft-rd-legend-dot" aria-hidden="true" />
+              Titik kuning menandai pohon yang telah dicatat peserta.
+            </p>
           </div>
 
-          <div className="ft-kawasan__info">
+          <article
+            key={activeLoc.id}
+            className="ft-rd-area-panel"
+            id="ft-rd-area-panel"
+            aria-labelledby="ft-rd-area-title"
+            aria-live="polite"
+          >
             <figure>
-              <div className="gp-frame ft-kawasan__foto">
-                <img
-                  key={activeLoc.id}
-                  src={activeLoc.image}
-                  alt={activeLoc.imageAlt || activeLoc.name}
-                  style={activeLoc.imagePosition ? { objectPosition: activeLoc.imagePosition } : undefined}
-                  loading="lazy"
-                  onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.src = FALLBACK_IMAGE;
-                  }}
-                />
-              </div>
+              <img
+                className="ft-rd-area-photo"
+                src={activeLoc.image}
+                alt={activeLoc.imageAlt || activeLoc.name}
+                style={activeLoc.imagePosition ? { objectPosition: activeLoc.imagePosition } : undefined}
+                loading="lazy"
+                decoding="async"
+                onError={(e) => {
+                  e.target.onerror = null;
+                  e.target.src = FALLBACK_IMAGE;
+                }}
+              />
               {activeLoc.imageCredit && (
-                <figcaption className="ft-kredit">
+                <figcaption className="ft-rd-caption ft-rd-photo-credit">
                   <a href={activeLoc.imageCredit.url} target="_blank" rel="noopener noreferrer">
                     Foto: {activeLoc.imageCredit.artist} · {activeLoc.imageCredit.via}
                   </a>
                 </figcaption>
               )}
             </figure>
-
-            <h3 className="ft-kawasan__nama">{activeLoc.name}</h3>
-            <p className="gp-label ft-kawasan__wilayah">
+            <h3 id="ft-rd-area-title">{activeLoc.name}</h3>
+            <p className="ft-rd-location">
               Kel. {activeLoc.kelurahan}, Kec. {activeLoc.kecamatan}
             </p>
-
-            <div className="ft-kawasan__bencana">
-              <p className="gp-label gp-label--strong ft-kawasan__judul-bencana">
-                <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                Kondisi Dampak Bencana 2025
-              </p>
-              <p className="gp-body">{bencana.ringkas || bencana.summary}</p>
-
-              {selengkapnya && (
-                <div className="ft-kawasan__lengkap" id="ft-kawasan-lengkap">
-                  <p className="gp-body">{bencana.summary}</p>
-                  <p className="gp-body">{activeLoc.description}</p>
-                  <a href={bencana.sourceUrl} target="_blank" rel="noreferrer" className="ft-kawasan__sumber">
-                    Sumber: {bencana.sourceLabel} <span aria-hidden="true">↗</span>
-                  </a>
-                </div>
-              )}
-
-              <button
-                type="button"
-                className="gp-link ft-kawasan__toggle"
-                aria-expanded={selengkapnya}
-                aria-controls="ft-kawasan-lengkap"
-                onClick={() => setSelengkapnya((v) => !v)}
-              >
-                {selengkapnya ? 'Tutup' : 'Lihat selengkapnya'}{' '}
-                <span aria-hidden="true">{selengkapnya ? '↑' : '↓'}</span>
-              </button>
+            <div className="ft-rd-impact">
+              <p className="ft-rd-impact-label">Kondisi dampak bencana 2025</p>
+              <p>{bencana.ringkas || bencana.summary}</p>
+              <details className="ft-rd-details">
+                <summary>Lihat selengkapnya</summary>
+                <p>{bencana.summary}</p>
+                <p>{activeLoc.description}</p>
+              </details>
+              <a className="ft-rd-caption ft-rd-source" href={bencana.sourceUrl} target="_blank" rel="noopener noreferrer">
+                Sumber: {bencana.sourceLabel}
+              </a>
             </div>
-          </div>
+          </article>
         </div>
       </div>
     </section>

@@ -1,57 +1,43 @@
 import React from 'react';
-import { FOTO } from '../data/fotoSementara';
 
-const foto = FOTO.fthPenanaman;
+// Tiga prinsip Festival Tanam Hulu, diringkas dari uraian program.
+const PRINSIP = [
+  ['Pulihkan lereng.', 'Vegetasi berakar kuat untuk membantu menahan erosi dan menjaga sumber air.'],
+  ['Catat setiap pohon.', 'Pemantauan titik tanam dan pertumbuhan melalui WebGIS.'],
+  ['Rawat hingga hidup.', 'Bukan sekadar jumlah yang ditanam; insentif diberikan kepada pohon yang berhasil hidup.'],
+];
 
 export default function AboutSection() {
   return (
-    <section className="gp-section gp-pb ft-tentang" aria-labelledby="ft-tentang-title">
+    <section className="ft-rd-section ft-rd-about" aria-labelledby="ft-tentang-title">
       <div className="gp-wrap">
-        <div className="ft-kepala ft-reveal">
-          <div className="gp-head__rule">
-            <p className="gp-label">Tentang Program</p>
-          </div>
-          <div className="ft-kepala__isi">
-            <h2 id="ft-tentang-title" className="gp-h2">Apa Itu Festival Tanam Hulu?</h2>
-            <p className="gp-body ft-kepala__lead">
-              Festival Tanam Hulu 2026 adalah gerakan konservasi kolaboratif yang didedikasikan untuk memulihkan dan
-              melindungi ekosistem hulu sungai. Inisiatif ini dirancang sebagai langkah mitigasi jangka panjang terhadap
-              degradasi lingkungan dan perubahan iklim di tingkat lokal.
+        <p className="ft-rd-kicker ft-reveal">Apa Itu Festival Tanam Hulu?</p>
+
+        <div className="ft-rd-manifesto ft-reveal">
+          <h2 id="ft-tentang-title">
+            Menanam di <span className="ft-rd-highlight">hulu.</span>
+            <br />
+            Menjaga
+            <br />
+            Kota Padang.
+          </h2>
+          <div className="ft-rd-manifesto__copy">
+            <h3>Gerakan konservasi bersama.</h3>
+            <p>
+              Festival Tanam Hulu memulihkan ekosistem hulu DAS Batang Kuranji dengan melibatkan masyarakat,
+              pemerintah, akademisi, dan pemuda sebagai langkah mitigasi jangka panjang.
             </p>
           </div>
         </div>
 
-        <div className="ft-tentang__isi">
-          <figure className="gp-figure ft-reveal">
-            <div className="gp-frame gp-ratio-landscape">
-              <img src={foto.src} alt={foto.alt} loading="lazy" decoding="async" />
-            </div>
-            <figcaption className="ft-kredit">
-              {foto.caption}.{' '}
-              <a href={foto.credit.url} target="_blank" rel="noopener noreferrer">
-                Foto: {foto.credit.artist} · {foto.credit.via}
-              </a>
-            </figcaption>
-          </figure>
-
-          <div className="ft-tentang__teks ft-reveal">
-            <div>
-              <p className="gp-body">
-                Penanaman dilakukan di dua kawasan aksi tanam hulu, Guo (Kecamatan Kuranji) dan Batu Busuak (Kecamatan
-                Pauh), untuk melindungi tutupan lahan dan sumber air Kota Padang. Fokusnya vegetasi berakar kuat yang
-                mampu menahan laju erosi. Jumlah pohon tidak dipatok: setiap pohon yang ditanam dicatat di peta, dan
-                insentif diberikan untuk pohon yang hidup.
-              </p>
-            </div>
-            <div>
-              <p className="gp-body">
-                Melalui kolaborasi pemerintah, masyarakat, akademisi, dan pemuda, festival ini mengintegrasikan teknologi
-                WebGIS untuk monitoring dan transparansi, memastikan setiap bibit yang ditanam dapat dipantau
-                pertumbuhannya secara real-time.
-              </p>
-            </div>
-          </div>
-        </div>
+        <ul className="ft-rd-principles ft-stagger">
+          {PRINSIP.map(([judul, isi]) => (
+            <li key={judul}>
+              <h3>{judul}</h3>
+              <p>{isi}</p>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

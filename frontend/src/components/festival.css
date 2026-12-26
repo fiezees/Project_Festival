@@ -153,99 +153,148 @@
   margin-top: clamp(24px, 2.6vw, 36px);
 }
 .ft-kepala__isi .gp-body { font-size: 18px; }
-.ft-kepala__lead { color: var(--gp-ink); }
-.ft-tentang__isi {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: 32px clamp(32px, 6vw, 96px);
-  align-items: start;
-}
-.ft-tentang__teks > div { padding-top: 20px; border-top: 1px solid var(--gp-line); }
-.ft-tentang__teks > div + div { margin-top: 32px; }
 .ft-kredit { margin-top: 12px; font-size: 13px; line-height: 1.5; color: var(--gp-muted); }
 .ft-kredit a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--gp-line); }
 .ft-kredit a:hover { text-decoration-color: currentColor; }
 
-/* ── Kawasan ───────────────────────────────────────────────────────────── */
-/* Pemilih kawasan: dua tab berdampingan, angka titik tanam di dalamnya. */
-.ft-pilih { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-.ft-pilih__tab {
+/* ── Tentang (manifesto) & Kawasan: redesain "ft-rd" ─────────────────── */
+.ft-rd-section { padding-block: clamp(54px, 6.1vw, 88px); }
+.ft-rd-about { background: var(--gp-cream); }
+.ft-rd-kawasan { background: var(--gp-sand); }
+.ft-rd-kicker {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: clamp(24px, 3.25vw, 42px);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.ft-rd-kicker::after { content: ''; flex: 1; height: 1px; background: var(--gp-line); }
+.ft-rd-caption { font-size: 12px; line-height: 1.5; color: var(--gp-muted); }
+.ft-rd-caption a, a.ft-rd-caption { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--gp-line); }
+.ft-rd-caption a:hover, a.ft-rd-caption:hover { text-decoration-color: currentColor; color: var(--gp-forest); }
+
+/* Manifesto */
+.ft-rd-manifesto {
   display: grid;
-  gap: 4px;
-  padding: 20px 24px 22px;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.8fr);
+  column-gap: clamp(38px, 7vw, 100px);
+  align-items: end;
+  margin-bottom: clamp(36px, 5.4vw, 74px);
+}
+.ft-rd-manifesto h2 { font-size: clamp(48px, 6.15vw, 90px); font-weight: 800; line-height: 1.05; letter-spacing: -0.066em; }
+.ft-rd-highlight { display: inline-block; border-bottom: 0.11em solid var(--gp-yellow); line-height: 0.98; padding-bottom: 0.035em; }
+.ft-rd-manifesto__copy { max-width: 390px; padding-bottom: 0.25em; }
+.ft-rd-manifesto__copy h3 { margin-bottom: 0.8em; font-size: clamp(18px, 1.5vw, 23px); font-weight: 700; letter-spacing: -0.03em; }
+.ft-rd-manifesto__copy p { font-size: clamp(16px, 1.28vw, 18.5px); line-height: 1.75; color: var(--gp-muted); }
+.ft-rd-principles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-top: clamp(22px, 2.6vw, 34px);
+  border-top: 1px solid var(--gp-line);
+}
+.ft-rd-principles li { padding: 0 clamp(18px, 2.7vw, 40px); border-right: 1px solid var(--gp-line); }
+.ft-rd-principles li:first-child { padding-left: 0; }
+.ft-rd-principles li:last-child { padding-right: 0; border-right: 0; }
+.ft-rd-principles h3 { margin-bottom: 0.5em; font-size: clamp(18px, 1.65vw, 23px); font-weight: 800; line-height: 1.25; letter-spacing: -0.035em; }
+.ft-rd-principles p { font-size: 15px; line-height: 1.65; color: var(--gp-muted); }
+
+/* Kawasan */
+.ft-rd-area-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.78fr);
+  align-items: end;
+  gap: 30px;
+  margin-bottom: 31px;
+}
+.ft-rd-area-header h2 { font-size: clamp(38px, 4.7vw, 68px); font-weight: 800; line-height: 1.08; letter-spacing: -0.055em; }
+.ft-rd-area-header p { max-width: 420px; font-size: 16px; line-height: 1.65; color: var(--gp-muted); }
+.ft-rd-area-selector { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 24px; }
+.ft-rd-area-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 106px;
+  padding: 16px 21px;
   border: 1px solid var(--gp-line);
-  background: var(--gp-cream);
+  background: rgba(255, 255, 255, 0.32);
   color: var(--gp-forest);
   text-align: left;
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
-.ft-pilih__tab:hover { border-color: var(--gp-forest); }
-.ft-pilih__tab.is-aktif { background: var(--gp-forest); border-color: var(--gp-forest); color: var(--gp-cream); }
-.ft-pilih__nama { font-size: clamp(22px, 2vw, 28px); font-weight: 800; line-height: 1.15; letter-spacing: -0.015em; }
-.ft-pilih__kec { font-size: 14px; color: var(--gp-muted); }
-.ft-pilih__tab.is-aktif .ft-pilih__kec { color: rgba(247, 243, 232, 0.74); }
-.ft-pilih__titik { margin-top: 8px; font-size: 16px; font-weight: 800; }
-.ft-pilih__tab.is-aktif .ft-pilih__titik { color: var(--gp-yellow); }
-
-/* Panel kawasan: citra udara di kiri, foto & keterangan di kanan. */
-.ft-kawasan {
+.ft-rd-area-choice:hover { border-color: var(--gp-forest); }
+.ft-rd-area-choice[aria-pressed='true'] { background: var(--gp-forest); border-color: var(--gp-forest); color: var(--gp-cream); }
+.ft-rd-choice-name { display: block; font-size: clamp(20px, 2vw, 28px); font-weight: 800; line-height: 1.2; letter-spacing: -0.035em; }
+.ft-rd-choice-location { display: block; margin-top: 4px; font-size: 13px; color: var(--gp-muted); }
+.ft-rd-area-choice[aria-pressed='true'] .ft-rd-choice-location { color: #D4DDCE; }
+.ft-rd-count { font-size: 14px; font-weight: 700; white-space: nowrap; text-align: right; }
+.ft-rd-area-choice[aria-pressed='true'] .ft-rd-count { color: var(--gp-yellow); }
+.ft-rd-count-value { display: block; font-size: clamp(22px, 2.7vw, 32px); font-weight: 800; line-height: 1.1; }
+.ft-rd-area-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px clamp(24px, 3vw, 40px);
+  grid-template-columns: minmax(0, 1.31fr) minmax(0, 0.88fr);
+  column-gap: clamp(24px, 4vw, 56px);
   align-items: start;
 }
-.ft-peta {
+.ft-rd-map-shell { min-width: 0; }
+.ft-rd-map-host {
   position: relative;
   z-index: 0;
-  aspect-ratio: 4 / 3;
+  width: 100%;
+  min-width: 0;
+  height: clamp(330px, 36vw, 450px);
+  overflow: hidden;
   background: var(--gp-forest-deep);
 }
-.ft-peta .leaflet-container { background: var(--gp-forest-deep); cursor: default; }
-.ft-peta__label {
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-  z-index: 400;
-  padding: 6px 12px;
-  background: var(--gp-forest);
-  color: var(--gp-cream);
-  font-size: 14px;
-  font-weight: 700;
-}
-.ft-peta__webgis {
+.ft-rd-map-host .leaflet-container { width: 100%; height: 100%; background: var(--gp-forest-deep); }
+.ft-rd-map-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  width: 100%;
-  min-height: 56px;
-  margin-top: 12px;
-  padding: 0 20px;
-  border: 1px solid var(--gp-forest);
+  gap: 15px;
+  min-height: 76px;
+  padding: 14px 16px;
+  background: var(--gp-cream);
+}
+.ft-rd-active-label { font-size: 13px; font-weight: 500; color: var(--gp-muted); }
+.ft-rd-active-label strong { display: block; font-size: 15px; font-weight: 800; color: var(--gp-forest); }
+.ft-rd-webgis {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  padding: 13px 16px;
   background: var(--gp-forest);
   color: var(--gp-cream);
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
+  font-weight: 800;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease;
+  transition: background 0.2s ease;
 }
-.ft-peta__webgis:hover { background: var(--gp-yellow); border-color: var(--gp-yellow); color: var(--gp-forest); }
+.ft-rd-webgis:hover { background: #2B4939; }
+.ft-rd-map-legend { display: flex; align-items: center; gap: 7px; margin-top: 10px; }
+.gp-root .ft-rd-legend-dot { flex: none; width: 9px; height: 9px; border: 1px solid #837E36; border-radius: 50% !important; background: var(--gp-yellow); }
 .ft-pin--aktif { outline: 6px solid rgba(254, 244, 0, 0.35); }
-.ft-kawasan__foto { aspect-ratio: 16 / 9; }
-.ft-kawasan__foto > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.ft-kawasan__nama { margin-top: 20px; font-size: clamp(26px, 2.4vw, 34px); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
-.ft-kawasan__wilayah { margin-top: 8px; }
-.ft-kawasan__bencana { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--gp-line); }
-.ft-kawasan__judul-bencana { display: flex; align-items: center; gap: 8px; }
-.ft-kawasan__bencana .gp-body { margin-top: 8px; font-size: 17px; }
-.ft-kawasan__lengkap { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--gp-line); }
-.ft-kawasan__lengkap .gp-body { font-size: 16px; }
-.ft-kawasan__sumber { display: inline-block; margin-top: 10px; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; color: var(--gp-muted); }
-.ft-kawasan__sumber:hover { color: var(--gp-forest); }
-.ft-kawasan__toggle { margin-top: 16px; }
+.ft-rd-area-panel { min-width: 0; padding-top: 16px; border-top: 3px solid var(--gp-forest); animation: ft-rd-masuk 0.24s ease both; }
+@keyframes ft-rd-masuk { from { opacity: 0.72; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+.ft-rd-area-photo { display: block; width: 100%; aspect-ratio: 2.08; object-fit: cover; background: #D6D5C9; }
+.ft-rd-photo-credit { margin-top: 6px; }
+.ft-rd-area-panel h3 { margin-top: 14px; font-size: clamp(30px, 3.35vw, 43px); font-weight: 800; line-height: 1.15; letter-spacing: -0.055em; }
+.ft-rd-location { margin-top: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gp-muted); }
+.ft-rd-impact { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--gp-line); }
+.ft-rd-impact-label { font-size: 11px; font-weight: 700; letter-spacing: 0.115em; text-transform: uppercase; }
+.ft-rd-impact p { margin-top: 8px; font-size: 15px; line-height: 1.65; color: var(--gp-muted); }
+.ft-rd-impact .ft-rd-impact-label { margin-top: 0; font-size: 11px; line-height: 1.5; color: var(--gp-forest); }
+.ft-rd-details { margin-top: 8px; }
+.ft-rd-details summary { width: fit-content; font-size: 13px; font-weight: 700; color: var(--gp-forest); cursor: pointer; }
+.ft-rd-details p { padding-block: 3px; }
+.ft-rd-source { display: block; width: fit-content; margin-top: 9px; }
 
 /* ── Timeline ──────────────────────────────────────────────────────────── */
 /* Alur berliku: baris 1 tahap 1–4 ke kanan, lengkung, baris 2 tahap 5–8 ke kiri. */
@@ -619,8 +668,8 @@
 }
 
 @media (max-width: 1023px) {
-  .ft-angka__utama, .ft-utama, .ft-kawasan, .ft-ruang { grid-template-columns: minmax(0, 1fr); }
-  .ft-kepala__isi, .ft-tentang__isi { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .ft-angka__utama, .ft-utama, .ft-ruang { grid-template-columns: minmax(0, 1fr); }
+  .ft-kepala__isi { grid-template-columns: minmax(0, 1fr); align-items: start; }
 
   /* Alur menjadi daftar tegak; detail terbuka di bawah tahap yang dipilih. */
   .ft-alur { display: block; }
@@ -674,10 +723,42 @@
   .ft-mitra__logo img { max-height: 36px; }
 
   .ft-grid-berita { grid-template-columns: minmax(0, 1fr); }
-  .ft-pilih { gap: 8px; }
-  .ft-pilih__tab { padding: 14px 14px 16px; }
-  .ft-pilih__kec { font-size: 12px; }
-  .ft-pilih__titik { margin-top: 4px; font-size: 14px; }
+  .ft-rd-section { padding-block: 44px; }
+  .ft-rd-kicker { margin-bottom: 24px; font-size: 11px; gap: 12px; }
+  .ft-rd-manifesto { grid-template-columns: minmax(0, 1fr); gap: 26px; margin-bottom: 26px; }
+  .ft-rd-manifesto h2 { font-size: clamp(46px, 10vw, 74px); }
+  .ft-rd-manifesto__copy { max-width: none; padding: 0; }
+  .ft-rd-principles { grid-template-columns: minmax(0, 1fr); padding-top: 0; }
+  .ft-rd-principles li,
+  .ft-rd-principles li:first-child,
+  .ft-rd-principles li:last-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.4fr);
+    gap: 12px;
+    align-items: start;
+    padding: 15px 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--gp-line);
+  }
+  .ft-rd-principles li:last-child { padding-bottom: 0; border-bottom: 0; }
+  .ft-rd-principles h3 { margin: 0; font-size: 17px; }
+  .ft-rd-principles p { font-size: 14px; }
+  .ft-rd-area-header { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 22px; }
+  .ft-rd-area-header h2 { font-size: clamp(38px, 7.8vw, 56px); }
+  .ft-rd-area-header p { font-size: 15px; }
+  .ft-rd-area-selector { gap: 8px; margin-bottom: 16px; }
+  .ft-rd-area-choice { grid-template-columns: minmax(0, 1fr); gap: 10px; min-height: 100px; padding: 12px 13px; }
+  .ft-rd-choice-name { font-size: 18.5px; }
+  .ft-rd-choice-location { font-size: 11.5px; }
+  .ft-rd-count { display: flex; align-items: baseline; gap: 6px; font-size: 11.5px; text-align: left; }
+  .ft-rd-count-value { font-size: 20px; }
+  .ft-rd-area-body { grid-template-columns: minmax(0, 1fr); row-gap: 23px; }
+  .ft-rd-map-host { height: 300px; }
+  .ft-rd-map-footer { gap: 8px; padding: 11px 12px; }
+  .ft-rd-webgis { gap: 8px; padding: 10px 12px; font-size: 11px; }
+  .ft-rd-active-label { font-size: 11.5px; }
+  .ft-rd-active-label strong { font-size: 13.5px; }
+  .ft-rd-area-panel h3 { font-size: 32px; }
   .ft-filter { grid-template-columns: minmax(0, 1fr); }
   .ft-metrik > div { padding: 16px 14px 18px; }
   .ft-metrik b { font-size: 20px; white-space: normal; }
@@ -688,6 +769,8 @@
 }
 
 @media (max-width: 420px) {
+  .ft-rd-manifesto h2 { font-size: 43px; }
+  .ft-rd-choice-name { font-size: 16.5px; }
   .ft-root .gp-brand__est { display: none; }
   .ft-root .gp-brand__name { font-size: 11px; letter-spacing: 0.1em; }
   .ft-header__user .ft-header__user-teks { display: none; }
@@ -705,3 +788,8 @@
 
 /* Beri ruang di bawah hak cipta agar tidak tertutup tombol "Profil" yang melayang. */
 .ft-root .gp-footer__bottom { padding-bottom: 56px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ft-rd-area-panel { animation: none; }
+  .ft-rd-area-choice, .ft-rd-webgis { transition: none; }
+}
