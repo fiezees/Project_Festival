@@ -61,6 +61,7 @@ export const TIMELINE_DATA = [
   {
     step: 1,
     title: "Peluncuran Festival Tanam Hulu",
+    singkat: "Peluncuran festival",
     date: "9 September 2026",
     mulai: "2026-09-09",
     selesai: "2026-09-09",
@@ -74,6 +75,7 @@ export const TIMELINE_DATA = [
   {
     step: 2,
     title: "Koordinasi dan Audiensi Multi Pihak",
+    singkat: "Koordinasi & audiensi",
     date: "9 – 23 September 2026",
     mulai: "2026-09-09",
     selesai: "2026-09-23",
@@ -88,6 +90,7 @@ export const TIMELINE_DATA = [
   {
     step: 3,
     title: "Workshop Persiapan Teknis",
+    singkat: "Workshop persiapan teknis",
     date: "5 Oktober 2026",
     mulai: "2026-10-05",
     selesai: "2026-10-05",
@@ -102,6 +105,7 @@ export const TIMELINE_DATA = [
   {
     step: 4,
     title: "Sosialisasi Aksi Tanam dan Pendaftaran Peminat",
+    singkat: "Sosialisasi & pendaftaran",
     date: "10 – 24 Oktober 2026",
     mulai: "2026-10-10",
     selesai: "2026-10-24",
@@ -113,6 +117,7 @@ export const TIMELINE_DATA = [
   {
     step: 5,
     title: "Pembekalan Peminat Aksi Tanam",
+    singkat: "Pembekalan peminat",
     date: "28 November 2026",
     mulai: "2026-11-28",
     selesai: "2026-11-28",
@@ -127,6 +132,7 @@ export const TIMELINE_DATA = [
   {
     step: 6,
     title: "Aksi Tanam Hulu DAS Batang Kuranji",
+    singkat: "Aksi tanam hulu DAS",
     date: "14 – 31 Desember 2026",
     mulai: "2026-12-14",
     selesai: "2026-12-31",
@@ -138,6 +144,7 @@ export const TIMELINE_DATA = [
   {
     step: 7,
     title: "Perawatan dan Pemantauan Tanaman",
+    singkat: "Perawatan & pemantauan",
     date: "1 Januari – 31 Maret 2027",
     mulai: "2027-01-01",
     selesai: "2027-03-31",
@@ -149,6 +156,7 @@ export const TIMELINE_DATA = [
   {
     step: 8,
     title: "Pemberian Insentif Tanaman Berpotensi Tumbuh",
+    singkat: "Insentif tanaman tumbuh",
     date: "April 2027",
     mulai: "2027-04-01",
     selesai: "2027-04-30",
