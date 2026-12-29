@@ -1,6 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 const sharp = require('sharp');
+// Tanpa cache berkas: di Windows libvips menahan berkas masukan sehingga berkas mentah tidak bisa dihapus.
+sharp.cache({ files: 0 });
 
 const HEIC_BRANDS = new Set(['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1', 'avif']);
 

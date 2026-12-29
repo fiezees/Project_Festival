@@ -2,14 +2,15 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   Lock, User, LogOut, Search, RefreshCw, CheckCircle2, Clock, AlertCircle,
   Trash2, Eye, ExternalLink, ArrowLeft, X, Save, Database, Users,
-  Newspaper, Pin, Archive, Plus, Edit, Upload, Tag, MessageSquare
+  Newspaper, Pin, Archive, Plus, Edit, Upload, Tag, MessageSquare, PenLine, Link2, Wand2
 } from 'lucide-react';
 import { 
   adminLogin, getAdminProfile, downloadDatabaseBackup,
   getAssetUrl,
   getAdminNews, createAdminNews, updateAdminNews, updateAdminNewsStatus,
   toggleAdminNewsFeature, deleteAdminNews, uploadAdminNewsImage,
-  getNewsCategories, createAdminNewsCategory, updateAdminNewsCategory, deleteAdminNewsCategory
+  getNewsCategories, createAdminNewsCategory, updateAdminNewsCategory, deleteAdminNewsCategory,
+  previewAdminNewsLink
 } from '../services/api';
 import { optimizeImageForWeb } from '../utils/imageOptimizer';
 import TeamManager from '../components/admin/TeamManager';
@@ -81,6 +82,11 @@ export default function AdminPage({ onNavigateHome }) {
   const [optimizingNewsThumb, setOptimizingNewsThumb] = useState(false);
   const [newsThumbStats, setNewsThumbStats] = useState(null);
   const [savingNews, setSavingNews] = useState(false);
+  // Jenis berita di editor: 'sendiri' (artikel lengkap di situs, ada komentar) atau
+  // 'tautan' (kartu yang membuka berita asli di media lain / Instagram).
+  const [newsJenis, setNewsJenis] = useState('sendiri');
+  const [newsSumberAwal, setNewsSumberAwal] = useState('');
+  const [ambilTautan, setAmbilTautan] = useState({ memuat: false, jenis: null, pesan: '' });
 
   // News Category Management Modal
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
@@ -209,6 +215,9 @@ export default function AdminPage({ onNavigateHome }) {
     setNewsThumbPreview('');
     setNewsThumbStats(null);
     setNewsThumbMode('file');
+    setNewsJenis('sendiri');
+    setNewsSumberAwal('');
+    setAmbilTautan({ memuat: false, jenis: null, pesan: '' });
     setNewsEditorModalOpen(true);
   };
 
@@ -233,7 +242,48 @@ export default function AdminPage({ onNavigateHome }) {
     setNewsThumbPreview(article.gambar_url ? getAssetUrl(article.gambar_url) : '');
     setNewsThumbStats(null);
     setNewsThumbMode(article.gambar_url?.startsWith('http') ? 'url' : 'file');
+    setNewsJenis(article.sumber_url ? 'tautan' : 'sendiri');
+    setNewsSumberAwal(article.sumber_url || '');
+    setAmbilTautan({ memuat: false, jenis: null, pesan: '' });
     setNewsEditorModalOpen(true);
+  };
+
+  // Isi otomatis dari link: judul, ringkasan, foto (diunduh ke server), nama media, tanggal, penulis.
+  const handleAmbilDariTautan = async () => {
+    const link = newsFormData.sumber_url.trim();
+    if (!/^https?:\/\//i.test(link)) {
+      setAmbilTautan({ memuat: false, jenis: 'galat', pesan: 'Tempel link lengkap yang diawali http:// atau https:// terlebih dulu.' });
+      return;
+    }
+    setAmbilTautan({ memuat: true, jenis: null, pesan: '' });
+    try {
+      const { data: d } = await previewAdminNewsLink(token, link);
+      setNewsFormData((lama) => ({
+        ...lama,
+        judul: d.judul || lama.judul,
+        ringkasan: d.ringkasan || lama.ringkasan,
+        sumber_nama: d.sumber_nama || lama.sumber_nama,
+        tanggal_terbit: d.tanggal_terbit || lama.tanggal_terbit,
+        penulis: d.penulis || d.sumber_nama || lama.penulis,
+        gambar_url: d.gambar_url || lama.gambar_url,
+      }));
+      if (d.gambar_url) {
+        setNewsThumbFile(null);
+        setNewsThumbStats(null);
+        setNewsThumbPreview(getAssetUrl(d.gambar_url));
+        setNewsThumbMode(d.gambar_tersimpan ? 'file' : 'url');
+      }
+      const kurang = [!d.tanggal_terbit && 'tanggal terbit', !d.gambar_url && 'foto', !d.ringkasan && 'ringkasan'].filter(Boolean);
+      setAmbilTautan({
+        memuat: false,
+        jenis: 'ok',
+        pesan: `Terisi dari ${d.sumber_nama}. Periksa judul, ringkasan, dan tanggal sebelum menyimpan${
+          kurang.length ? `; ${kurang.join(', ')} tidak ditemukan, isi manual` : ''
+        }.`,
+      });
+    } catch (err) {
+      setAmbilTautan({ memuat: false, jenis: 'galat', pesan: err.message || 'Gagal membaca link. Isi data secara manual.' });
+    }
   };
 
   // Handle image file selection with Universal Image Optimizer
@@ -263,15 +313,22 @@ export default function AdminPage({ onNavigateHome }) {
 
   // Save News (Create or Update)
   const handleSaveNews = async (overrideStatus = null) => {
+    const dariTautan = newsJenis === 'tautan';
+    if (dariTautan && !/^https?:\/\//i.test(newsFormData.sumber_url.trim())) {
+      alert('Link berita asli wajib diisi (diawali http:// atau https://).');
+      return;
+    }
     if (!newsFormData.judul.trim()) {
       alert('Judul berita wajib diisi.');
       return;
     }
     // Berita dari media lain cukup ringkasan; isi lengkapnya ada di tautan asli.
-    const kontenFinal = newsFormData.konten.trim() || (newsFormData.sumber_url.trim() ? newsFormData.ringkasan.trim() : '');
+    const kontenFinal = dariTautan
+      ? newsFormData.konten.trim() || newsFormData.ringkasan.trim()
+      : newsFormData.konten.trim();
     if (kontenFinal.length < 10) {
-      alert(newsFormData.sumber_url.trim()
-        ? 'Isi ringkasan (minimal 10 karakter) atau konten berita.'
+      alert(dariTautan
+        ? 'Ringkasan wajib diisi (minimal 10 karakter).'
         : 'Konten berita wajib diisi (minimal 10 karakter).');
       return;
     }
@@ -296,6 +353,10 @@ export default function AdminPage({ onNavigateHome }) {
         konten: kontenFinal,
         gambar_url: finalImageUrl,
         status: finalStatus,
+        // Tulisan sendiri tidak punya link sumber; menyimpannya di tab ini melepas link lama.
+        ...(dariTautan
+          ? { sumber_url: newsFormData.sumber_url.trim() }
+          : { sumber_url: '', sumber_nama: '', tanggal_terbit: '' }),
       };
 
       if (editingNewsId) {
@@ -831,7 +892,7 @@ export default function AdminPage({ onNavigateHome }) {
                   className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#F4B91F] bg-[#063F35] hover:bg-[#084f43] rounded-lg shadow-sm hover:shadow-md transition-all cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Tulis Berita Baru</span>
+                  <span>Tambah Berita</span>
                 </button>
               </div>
             </div>
@@ -1073,10 +1134,12 @@ export default function AdminPage({ onNavigateHome }) {
                 </div>
                 <div>
                   <h3 className="text-base sm:text-lg font-black text-[#063F35]">
-                    {editingNewsId ? 'Edit Artikel Berita' : 'Tulis Berita Baru'}
+                    {editingNewsId ? 'Edit Berita' : 'Tambah Berita'}
                   </h3>
                   <p className="text-xs text-gray-500">
-                    Publikasikan kabar terbaru aksi pelestarian ke portal publik Festival Tanam Hulu
+                    {newsJenis === 'tautan'
+                      ? 'Bagikan liputan media lain atau unggahan Instagram tentang Festival Tanam Hulu'
+                      : 'Publikasikan kabar terbaru aksi pelestarian ke portal publik Festival Tanam Hulu'}
                   </p>
                 </div>
               </div>
@@ -1092,16 +1155,100 @@ export default function AdminPage({ onNavigateHome }) {
 
             {/* Modal Body (Scrollable) */}
             <div className="overflow-y-auto flex-1 p-6 space-y-4 text-xs sm:text-sm">
+              {/* Jenis berita: tulisan sendiri atau link ke media lain */}
+              <div role="tablist" aria-label="Jenis berita" className="grid grid-cols-2 gap-2 p-1 bg-gray-100 rounded-2xl">
+                {[
+                  ['sendiri', PenLine, 'Tulis sendiri', 'Artikel lengkap di situs, ada kolom komentar'],
+                  ['tautan', Link2, 'Dari link media / Instagram', 'Kartu membuka berita asli di tab baru'],
+                ].map(([jenis, Ikon, judul, ket]) => (
+                  <button
+                    key={jenis}
+                    type="button"
+                    role="tab"
+                    aria-selected={newsJenis === jenis}
+                    onClick={() => setNewsJenis(jenis)}
+                    className={`flex items-start gap-2.5 px-3.5 py-3 rounded-xl text-left transition-all cursor-pointer ${
+                      newsJenis === jenis
+                        ? 'bg-white shadow-sm ring-1 ring-[#063F35]/15'
+                        : 'text-gray-500 hover:bg-white/60'
+                    }`}
+                  >
+                    <Ikon className={`w-4 h-4 mt-0.5 flex-shrink-0 ${newsJenis === jenis ? 'text-[#2E8068]' : 'text-gray-400'}`} />
+                    <span>
+                      <span className={`block text-xs sm:text-sm font-bold ${newsJenis === jenis ? 'text-[#063F35]' : 'text-gray-600'}`}>{judul}</span>
+                      <span className="block text-[11px] text-gray-500 mt-0.5 leading-snug">{ket}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              {newsJenis === 'tautan' ? (
+                /* Link berita asli + isi otomatis */
+                <div className="rounded-xl border border-[#2E8068]/25 bg-[#2E8068]/5 p-4 space-y-2.5">
+                  <label className="block text-xs font-bold text-gray-700 uppercase">
+                    Link berita asli <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="url"
+                      value={newsFormData.sumber_url}
+                      onChange={(e) => setNewsFormData({ ...newsFormData, sumber_url: e.target.value })}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAmbilDariTautan();
+                        }
+                      }}
+                      placeholder="https://sumbar.antaranews.com/berita/... atau https://www.instagram.com/p/..."
+                      className="flex-1 px-3.5 py-2.5 bg-white border border-gray-300 rounded-xl text-gray-800 focus:outline-none focus:border-[#063F35] text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAmbilDariTautan}
+                      disabled={ambilTautan.memuat || !newsFormData.sumber_url.trim()}
+                      className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#063F35] hover:bg-[#084f43] text-[#F4B91F] font-bold rounded-xl text-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {ambilTautan.memuat ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Wand2 className="w-3.5 h-3.5" />}
+                      <span>{ambilTautan.memuat ? 'Membaca link…' : 'Ambil dari link'}</span>
+                    </button>
+                  </div>
+                  {ambilTautan.pesan ? (
+                    <p
+                      role={ambilTautan.jenis === 'galat' ? 'alert' : 'status'}
+                      className={`text-[11px] font-semibold px-3 py-2 rounded-lg ${
+                        ambilTautan.jenis === 'galat'
+                          ? 'bg-rose-50 text-rose-800 border border-rose-200'
+                          : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                      }`}
+                    >
+                      {ambilTautan.pesan}
+                    </p>
+                  ) : (
+                    <p className="text-[11px] text-gray-500">
+                      Tempel link lalu klik <strong>Ambil dari link</strong>: judul, ringkasan, foto, nama media, dan tanggal terisi otomatis.
+                      Instagram biasanya tidak bisa dibaca otomatis; isi datanya secara manual.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                newsSumberAwal && (
+                  <p className="text-[11px] font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                    Berita ini sebelumnya terhubung ke {newsFormData.sumber_nama || newsSumberAwal}. Menyimpan di tab ini menjadikannya
+                    tulisan sendiri dan melepas link tersebut.
+                  </p>
+                )
+              )}
+
               {/* Judul Berita */}
               <div>
                 <label className="block text-xs font-bold text-gray-700 uppercase mb-1">
-                  Judul Artikel <span className="text-rose-500">*</span>
+                  Judul {newsJenis === 'tautan' ? 'Berita' : 'Artikel'} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
                   value={newsFormData.judul}
                   onChange={(e) => setNewsFormData({ ...newsFormData, judul: e.target.value })}
-                  placeholder="Contoh: Ratusan Bibit Beringin Ditanam di Hulu Sungai Batang Kuranji"
+                  placeholder={newsJenis === 'tautan' ? 'Judul sesuai berita aslinya' : 'Contoh: Ratusan Bibit Beringin Ditanam di Hulu Sungai Batang Kuranji'}
                   className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl font-bold text-gray-900 text-sm focus:outline-none focus:border-[#063F35] focus:bg-white"
                 />
               </div>
@@ -1136,92 +1283,84 @@ export default function AdminPage({ onNavigateHome }) {
 
                 <div>
                   <label className="block text-xs font-bold text-gray-700 uppercase mb-1">
-                    Nama Penulis / Redaksi
+                    {newsJenis === 'tautan' ? 'Penulis / Redaksi Media' : 'Nama Penulis / Redaksi'}
                   </label>
                   <input
                     type="text"
                     value={newsFormData.penulis}
                     onChange={(e) => setNewsFormData({ ...newsFormData, penulis: e.target.value })}
-                    placeholder="Contoh: Tim Humas Perkumpulan Galapagos"
+                    placeholder={newsJenis === 'tautan' ? 'Contoh: ANTARA Sumbar' : 'Contoh: Tim Humas Perkumpulan Galapagos'}
                     className="w-full px-3.5 py-2 bg-gray-50 border border-gray-300 rounded-xl text-gray-800 focus:outline-none focus:border-[#063F35]"
                   />
                 </div>
               </div>
 
-              {/* Berita dari media lain atau unggahan Instagram */}
-              <div className="rounded-xl border border-[#2E8068]/25 bg-[#2E8068]/5 p-4 space-y-3">
-                <div>
-                  <div className="text-xs font-bold text-gray-700 uppercase">Berita dari media lain / Instagram (opsional)</div>
-                  <p className="text-[11px] text-gray-500 mt-0.5">
-                    Isi link berita asli bila berita ini dari media atau Instagram. Di situs, kartunya langsung membuka link tersebut di tab baru.
-                    Untuk berita seperti itu, konten lengkap boleh dikosongkan.
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="sm:col-span-3">
-                    <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">Link berita asli</label>
-                    <input
-                      type="url"
-                      value={newsFormData.sumber_url}
-                      onChange={(e) => setNewsFormData({ ...newsFormData, sumber_url: e.target.value })}
-                      placeholder="https://sumbar.antaranews.com/berita/... atau https://www.instagram.com/p/..."
-                      className="w-full px-3.5 py-2 bg-white border border-gray-300 rounded-xl text-gray-800 focus:outline-none focus:border-[#063F35] text-xs"
-                    />
-                  </div>
+              {newsJenis === 'tautan' && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">Nama media</label>
+                    <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Nama Media</label>
                     <input
                       type="text"
                       value={newsFormData.sumber_nama}
                       onChange={(e) => setNewsFormData({ ...newsFormData, sumber_nama: e.target.value })}
                       placeholder="Contoh: ANTARA Sumbar, Instagram @galapagos"
-                      className="w-full px-3.5 py-2 bg-white border border-gray-300 rounded-xl text-gray-800 focus:outline-none focus:border-[#063F35] text-xs"
+                      className="w-full px-3.5 py-2 bg-gray-50 border border-gray-300 rounded-xl text-gray-800 focus:outline-none focus:border-[#063F35]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">Tanggal terbit</label>
+                    <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Tanggal Terbit</label>
                     <input
                       type="date"
                       value={newsFormData.tanggal_terbit}
                       onChange={(e) => setNewsFormData({ ...newsFormData, tanggal_terbit: e.target.value })}
-                      className="w-full px-3.5 py-2 bg-white border border-gray-300 rounded-xl text-gray-800 focus:outline-none focus:border-[#063F35] text-xs"
+                      className="w-full px-3.5 py-2 bg-gray-50 border border-gray-300 rounded-xl text-gray-800 focus:outline-none focus:border-[#063F35]"
                     />
                   </div>
                 </div>
-              </div>
+              )}
 
               {/* Ringkasan Singkat / Lead */}
               <div>
                 <label className="block text-xs font-bold text-gray-700 uppercase mb-1">
-                  Ringkasan / Sinopsis Artikel (Excerpt)
+                  {newsJenis === 'tautan' ? (
+                    <>Ringkasan di Kartu <span className="text-rose-500">*</span></>
+                  ) : (
+                    'Ringkasan / Sinopsis Artikel (Excerpt)'
+                  )}
                 </label>
                 <textarea
                   value={newsFormData.ringkasan}
                   onChange={(e) => setNewsFormData({ ...newsFormData, ringkasan: e.target.value })}
-                  rows={2}
-                  placeholder="Ringkasan singkat 1-2 kalimat yang tampil di kartu berita dan pratinjau media sosial..."
+                  rows={newsJenis === 'tautan' ? 3 : 2}
+                  placeholder={
+                    newsJenis === 'tautan'
+                      ? 'Ringkasan 1-2 kalimat dengan kata-kata sendiri, tampil di kartu berita...'
+                      : 'Ringkasan singkat 1-2 kalimat yang tampil di kartu berita dan pratinjau media sosial...'
+                  }
                   className="w-full px-3.5 py-2 bg-gray-50 border border-gray-300 rounded-xl text-gray-800 focus:outline-none focus:border-[#063F35] resize-none text-xs leading-relaxed"
                 />
               </div>
 
-              {/* Konten Lengkap Berita */}
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-bold text-gray-700 uppercase">
-                    Konten Lengkap Berita {newsFormData.sumber_url.trim() ? <span className="text-gray-400 normal-case font-medium">(opsional untuk berita dari media lain)</span> : <span className="text-rose-500">*</span>}
-                  </label>
-                  <span className="text-[11px] text-gray-400">
-                    {(newsFormData.konten || '').trim().split(/\s+/).filter(Boolean).length} kata
-                  </span>
+              {/* Konten Lengkap Berita (hanya tulisan sendiri) */}
+              {newsJenis === 'sendiri' && (
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold text-gray-700 uppercase">
+                      Konten Lengkap Berita <span className="text-rose-500">*</span>
+                    </label>
+                    <span className="text-[11px] text-gray-400">
+                      {(newsFormData.konten || '').trim().split(/\s+/).filter(Boolean).length} kata
+                    </span>
+                  </div>
+                  <textarea
+                    value={newsFormData.konten}
+                    onChange={(e) => setNewsFormData({ ...newsFormData, konten: e.target.value })}
+                    rows={10}
+                    placeholder="Tulis isi berita secara lengkap di sini. Gunakan paragraf baru dengan menekan Enter dua kali..."
+                    className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-gray-800 focus:outline-none focus:border-[#063F35] leading-relaxed font-sans text-xs sm:text-sm"
+                  />
                 </div>
-                <textarea
-                  value={newsFormData.konten}
-                  onChange={(e) => setNewsFormData({ ...newsFormData, konten: e.target.value })}
-                  rows={10}
-                  placeholder="Tulis isi berita secara lengkap di sini. Gunakan paragraf baru dengan menekan Enter dua kali..."
-                  className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-gray-800 focus:outline-none focus:border-[#063F35] leading-relaxed font-sans text-xs sm:text-sm"
-                />
-              </div>
+              )}
 
               {/* Thumbnail / Gambar Sampul */}
               <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-3">
@@ -1422,7 +1561,7 @@ export default function AdminPage({ onNavigateHome }) {
                   ) : (
                     <>
                       <Save className="w-3.5 h-3.5" />
-                      <span>{editingNewsId ? 'Simpan Perubahan' : 'Terbitkan Artikel'}</span>
+                      <span>{editingNewsId ? 'Simpan Perubahan' : 'Terbitkan'}</span>
                     </>
                   )}
                 </button>

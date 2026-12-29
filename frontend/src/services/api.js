@@ -301,6 +301,15 @@ export function postNewsComment(slugOrId, { nama, isi, situs = '' }) {
   });
 }
 
+// Isi otomatis kartu berita dari link media lain (judul, ringkasan, foto, nama media, tanggal).
+export function previewAdminNewsLink(token, url) {
+  return request('/berita/admin/pratinjau-tautan', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ url }),
+  });
+}
+
 export function getAdminNewsComments(token, id) {
   return request(`/berita/admin/${id}/komentar`, {
     headers: { Authorization: `Bearer ${token}` },

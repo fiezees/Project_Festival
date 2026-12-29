@@ -1,12 +1,14 @@
 const express = require('express');
 const multer = require('multer');
 const path = require('path');
+const fs = require('fs');
 const crypto = require('crypto');
 const pool = require('../db');
 const { requireAdminAuth } = require('../middleware/auth');
 const { uploadRateLimiter, komentarRateLimiter } = require('../middleware/rateLimiters');
 const { getBeritaUploadDir, ensureDir } = require('../utils/storagePaths');
 const { sanitizeUploadedImage, safeUnlink } = require('../utils/fileSecurity');
+const { bacaHalamanBerita, unduhGambar, GagalTautan } = require('../utils/pratinjauTautan');
 const {
   beritaCreateSchema,
   beritaUpdateSchema,
@@ -422,7 +424,8 @@ router.post('/admin', requireAdminAuth, async (req, res) => {
     const cleanRingkasan = sanitizePlainText(data.ringkasan || cleanKonten.substring(0, 180), 1000);
     const cleanSlug = createSlug(cleanJudul);
     const calculatedReadTime = data.waktu_baca ? sanitizePlainText(data.waktu_baca, 50) : estimateReadingTime(cleanKonten);
-    const publishedAt = data.status === 'published' ? data.tanggal_terbit || new Date() : null;
+    // Tanggal terbit asli (berita dari media lain) tetap disimpan walau artikel masih draf.
+    const publishedAt = data.tanggal_terbit || (data.status === 'published' ? new Date() : null);
     const gambarUrl = data.gambar_url ? sanitizePlainText(data.gambar_url, 500) : null;
     const sumberUrl = data.sumber_url || null;
     const sumberNama = sumberUrl && data.sumber_nama ? sanitizePlainText(data.sumber_nama, 150) : null;
@@ -664,6 +667,55 @@ router.post('/admin/upload-image', requireAdminAuth, uploadRateLimiter, handleNe
     console.error('Error uploading news image:', error);
     res.status(400).json({ error: error.message || 'Gagal mengunggah gambar berita.' });
   }
+});
+
+// 11b. POST /api/berita/admin/pratinjau-tautan - Isi otomatis kartu berita dari link media lain.
+// Foto sampul diunduh ke server supaya tidak bergantung pada situs asal (link CDN bisa kedaluwarsa).
+router.post('/admin/pratinjau-tautan', requireAdminAuth, uploadRateLimiter, async (req, res) => {
+  const link = sanitizePlainText(req.body?.url, 500);
+  if (!/^https?:\/\//i.test(link)) {
+    return res.status(400).json({ error: 'Masukkan link lengkap yang diawali http:// atau https://.' });
+  }
+
+  let data;
+  try {
+    data = await bacaHalamanBerita(link);
+  } catch (error) {
+    if (error instanceof GagalTautan) {
+      return res.status(422).json({ error: `${error.message} Isi data secara manual.` });
+    }
+    console.error('Error reading news link preview:', error);
+    return res.status(500).json({ error: 'Gagal membaca link berita. Isi data secara manual.' });
+  }
+
+  let gambarUrl = data.gambar || '';
+  let gambarTersimpan = false;
+  if (data.gambar) {
+    const sementara = path.join(ensureDir(newsUploadDir), `berita_tautan_${Date.now()}_${Math.round(Math.random() * 1e6)}.img`);
+    try {
+      fs.writeFileSync(sementara, await unduhGambar(data.gambar));
+      const hasil = await sanitizeUploadedImage(sementara, { maxDimension: 1600, quality: 85 });
+      if (hasil.filePath !== sementara) safeUnlink(sementara);
+      gambarUrl = `/uploads/berita/${hasil.filename}`;
+      gambarTersimpan = true;
+    } catch {
+      safeUnlink(sementara);
+      // Gagal diunduh: tetap kirim alamat aslinya; admin dapat menggantinya.
+    }
+  }
+
+  res.json({
+    success: true,
+    data: {
+      judul: data.judul,
+      ringkasan: data.ringkasan,
+      gambar_url: gambarUrl,
+      gambar_tersimpan: gambarTersimpan,
+      sumber_nama: data.sumber_nama,
+      tanggal_terbit: data.tanggal_terbit,
+      penulis: data.penulis,
+    },
+  });
 });
 
 // 12. CRUD Kategori Berita (Admin)
