@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Lock, User, LogOut, Search, RefreshCw, CheckCircle2, Clock, AlertCircle,
   Trash2, Eye, ExternalLink, ArrowLeft, X, Save, Database, Users,
-  Newspaper, Pin, Archive, Plus, Edit, Upload, Tag
+  Newspaper, Pin, Archive, Plus, Edit, Upload, Tag, MessageSquare
 } from 'lucide-react';
 import { 
   adminLogin, getAdminProfile, downloadDatabaseBackup,
@@ -13,6 +13,7 @@ import {
 } from '../services/api';
 import { optimizeImageForWeb } from '../utils/imageOptimizer';
 import TeamManager from '../components/admin/TeamManager';
+import KomentarAdminModal from '../components/admin/KomentarAdminModal';
 import { KATEGORI_BERITA } from '../data/berita';
 
 // published_at dari API → 'YYYY-MM-DD' (tanggal setempat) untuk input tanggal.
@@ -90,6 +91,12 @@ export default function AdminPage({ onNavigateHome }) {
   // Live Article Reader Preview Modal & Delete
   const [previewNewsModal, setPreviewNewsModal] = useState(null);
   const [deleteNewsConfirmId, setDeleteNewsConfirmId] = useState(null);
+  // Moderasi komentar pembaca (hanya berita tulisan sendiri).
+  const [komentarModalArt, setKomentarModalArt] = useState(null);
+  const tutupKomentarModal = useCallback(() => setKomentarModalArt(null), []);
+  const perbaruiJumlahKomentar = useCallback((id, n) => {
+    setAdminNewsList((daftar) => daftar.map((a) => (a.id === id ? { ...a, jumlah_komentar: n } : a)));
+  }, []);
 
   // Handle ESC key to close open modals
   useEffect(() => {
@@ -949,6 +956,19 @@ export default function AdminPage({ onNavigateHome }) {
                           </div>
 
                           <div className="flex flex-wrap items-center gap-1.5">
+                            {/* Komentar pembaca: hanya untuk berita tulisan sendiri */}
+                            {!art.sumber_url && (
+                              <button
+                                type="button"
+                                onClick={() => setKomentarModalArt(art)}
+                                className="px-2.5 py-1 text-xs font-semibold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+                                title="Lihat dan moderasi komentar pembaca"
+                              >
+                                <MessageSquare className="w-3.5 h-3.5 text-sky-700" />
+                                <span>Komentar ({Number(art.jumlah_komentar) || 0})</span>
+                              </button>
+                            )}
+
                             {/* Live Preview Button */}
                             <button
                               type="button"
@@ -1704,6 +1724,15 @@ export default function AdminPage({ onNavigateHome }) {
             </div>
           </div>
         </div>
+      )}
+
+      {komentarModalArt && (
+        <KomentarAdminModal
+          article={komentarModalArt}
+          token={token}
+          onClose={tutupKomentarModal}
+          onJumlah={(n) => perbaruiJumlahKomentar(komentarModalArt.id, n)}
+        />
       )}
 
       {/* ─────────────────────────────────────────────────────────────

@@ -527,4 +527,31 @@ const BERITA_PEDOMAN = [
   }
 ];
 
-module.exports = { KATEGORI_BERITA, KATEGORI_LAMA, SLUG_CONTOH, BERITA_AWAL, BERITA_INSTAGRAM, BERITA_MEDIA_TAMBAHAN, BERITA_PEDOMAN };
+// Berita tulisan redaksi sendiri (tanpa sumber_url): dibuka di situs dan punya kolom komentar.
+// Isinya disusun dari data festival yang sudah tampil di situs (timeline dan kawasan).
+const BERITA_REDAKSI = [
+  {
+    slug: 'aksi-tanam-hulu-das-batang-kuranji-guo-batu-busuak',
+    judul: 'Aksi Tanam Hulu DAS Batang Kuranji Berlangsung di Guo dan Batu Busuak',
+    ringkasan:
+      'Tahap puncak Festival Tanam Hulu berjalan 14–31 Desember 2026 di dua kawasan hulu DAS Batang Kuranji: Guo di Kuranji dan Batu Busuak di Pauh. Pohon yang ditanam dicatat koordinatnya dan dapat dipantau di Peta WebGIS.',
+    konten: [
+      'Aksi Tanam Hulu DAS Batang Kuranji, tahap keenam sekaligus kegiatan puncak Festival Tanam Hulu, berlangsung pada 14–31 Desember 2026. Penanaman dipusatkan di dua kawasan hulu: Kampung Guo di Kelurahan Kuranji, Kecamatan Kuranji, dan Kampung Batu Busuak di Kelurahan Lambung Bukit, Kecamatan Pauh.',
+      'Kedua kawasan ini terdampak langsung bencana hidrometeorologi November 2025. Banjir bandang 27 November 2025 merusak sekitar 17 rumah warga di Kampung Guo (tirto.id), sementara banjir 25 November 2025 di Batu Busuak berdampak pada 327 jiwa dan membuat 172 jiwa mengungsi (ANTARA Sumbar).',
+      'Peminat yang Usulan Minatnya lolos seleksi difasilitasi panitia untuk memulihkan atau memperkaya vegetasi di lahannya. Dukungan yang diberikan berupa bibit, biaya penanaman, biaya perawatan, serta insentif untuk setiap pohon yang berpotensi tumbuh.',
+      'Setelah bibit ditanam, fasilitator pendamping di setiap kawasan memberi geo-tag pada tiap pohon melalui Portal Tim. Koordinat lubang tanam itu tersimpan dan dapat dilihat publik di halaman Peta WebGIS.',
+      'Selepas aksi tanam, peserta merawat tanamannya pada 1 Januari – 31 Maret 2027 dengan dukungan teknis fasilitator. Pohon yang dinilai berpotensi tumbuh pada akhir festival akan mendapat insentif pada April 2027.',
+      'Punya pertanyaan, pengalaman, atau masukan tentang Aksi Tanam? Tuliskan di kolom komentar di bawah artikel ini.',
+    ].join('\n\n'),
+    gambar_url: '/foto/fth-penanaman-guo.jpg',
+    sumber_url: null,
+    sumber_nama: null,
+    kategori: 'Aksi Tanam',
+    penulis: 'Tim Redaksi Festival Tanam Hulu',
+    waktu_baca: '2 menit',
+    is_featured: 0,
+    published_at: '2026-12-29 09:00:00',
+  },
+];
+
+module.exports = { KATEGORI_BERITA, KATEGORI_LAMA, SLUG_CONTOH, BERITA_AWAL, BERITA_INSTAGRAM, BERITA_MEDIA_TAMBAHAN, BERITA_PEDOMAN, BERITA_REDAKSI };

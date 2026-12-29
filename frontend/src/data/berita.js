@@ -59,6 +59,7 @@ export function formatBerita(item, gambarCadangan) {
     sumberUrl,
     sumberNama: item.sumber_nama || (sumberUrl ? namaDomain(sumberUrl) : ''),
     eksternal: Boolean(sumberUrl),
+    jumlahKomentar: Number(item.jumlah_komentar) || 0,
   };
 }
 

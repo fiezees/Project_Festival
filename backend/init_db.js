@@ -4,7 +4,7 @@ const pool = require('./db');
 const { hashPassword } = require('./utils/auth');
 const { getProposalsUploadDir } = require('./utils/storagePaths');
 const { performDatabaseBackup } = require('./utils/backupService');
-const { KATEGORI_BERITA, KATEGORI_LAMA, SLUG_CONTOH, BERITA_AWAL, BERITA_INSTAGRAM, BERITA_MEDIA_TAMBAHAN, BERITA_PEDOMAN } = require('./data/beritaAwal');
+const { KATEGORI_BERITA, KATEGORI_LAMA, SLUG_CONTOH, BERITA_AWAL, BERITA_INSTAGRAM, BERITA_MEDIA_TAMBAHAN, BERITA_PEDOMAN, BERITA_REDAKSI } = require('./data/beritaAwal');
 
 const LEGACY_PROPOSAL_TABLES = ['pendaftaran_proposal', 'proposals'];
 
@@ -370,6 +370,23 @@ async function initDatabase() {
       }
     }
 
+    // Komentar pembaca, hanya untuk berita tulisan sendiri (sumber_url kosong). Ikut terhapus
+    // bersama beritanya. ip_hash = sidik IP yang di-hash, untuk menahan komentar ganda.
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS komentar_berita (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        berita_id INT UNSIGNED NOT NULL,
+        nama VARCHAR(60) NOT NULL,
+        isi TEXT NOT NULL,
+        ip_hash CHAR(64) NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        INDEX idx_komentar_berita (berita_id, created_at),
+        CONSTRAINT fk_komentar_berita FOREIGN KEY (berita_id) REFERENCES berita (id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+    console.log('[DB] Tabel komentar_berita siap.');
+
     // Perubahan data yang hanya boleh berjalan sekali, supaya yang sudah diubah admin
     // (mis. berita yang sengaja dihapus) tidak muncul lagi setiap server dinyalakan.
     await pool.query(`
@@ -408,6 +425,12 @@ async function initDatabase() {
 
     // Liputan dari Pedoman Tampilan Timeline. Tautan yang sudah ada di tabel berita dilewati supaya
     // tidak dobel, meski ditambahkan admin lewat panel dengan slug lain.
+    // Berita tulisan redaksi pertama, sekaligus memperlihatkan kolom komentar.
+    await jalankanSekali('berita-redaksi-aksi-tanam-2026-12', async () => {
+      await masukkanBerita(BERITA_REDAKSI);
+      console.log(`[DB] ${BERITA_REDAKSI.length} berita tulisan redaksi ditambahkan.`);
+    });
+
     await jalankanSekali('berita-pedoman-timeline-2026-12', async () => {
       const [ada] = await pool.query('SELECT sumber_url FROM berita WHERE sumber_url IS NOT NULL');
       const sudah = new Set(ada.map((r) => r.sumber_url));

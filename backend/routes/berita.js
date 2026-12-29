@@ -1,9 +1,10 @@
 const express = require('express');
 const multer = require('multer');
 const path = require('path');
+const crypto = require('crypto');
 const pool = require('../db');
 const { requireAdminAuth } = require('../middleware/auth');
-const { uploadRateLimiter } = require('../middleware/rateLimiters');
+const { uploadRateLimiter, komentarRateLimiter } = require('../middleware/rateLimiters');
 const { getBeritaUploadDir, ensureDir } = require('../utils/storagePaths');
 const { sanitizeUploadedImage, safeUnlink } = require('../utils/fileSecurity');
 const {
@@ -12,6 +13,7 @@ const {
   parsePositiveInt,
   sanitizePlainText,
   sanitizeArticleContent,
+  komentarSchema,
 } = require('../utils/validation');
 
 const router = express.Router();
@@ -68,6 +70,32 @@ function createSlug(title) {
   return `${base || 'berita'}-${Date.now().toString(36)}`;
 }
 
+// Jumlah komentar per berita, untuk dipakai di SELECT daftar berita.
+const JUMLAH_KOMENTAR = '(SELECT COUNT(*) FROM komentar_berita k WHERE k.berita_id = berita.id) AS jumlah_komentar';
+
+/**
+ * Berita terbit yang boleh dikomentari: hanya tulisan sendiri (tanpa sumber_url).
+ * Mengembalikan { id } atau null.
+ */
+async function beritaBolehKomentar(slugOrId) {
+  const kunci = sanitizePlainText(slugOrId, 255);
+  if (!kunci) return null;
+  const kolom = /^\d+$/.test(kunci) ? 'id' : 'slug';
+  const [rows] = await pool.query(
+    `SELECT id FROM berita
+     WHERE ${kolom} = ? AND status = 'published' AND (sumber_url IS NULL OR sumber_url = '')
+     LIMIT 1`,
+    [kunci]
+  );
+  return rows[0] || null;
+}
+
+// IP tidak disimpan mentah; cukup sidiknya untuk menahan komentar ganda.
+function sidikIp(req) {
+  const garam = process.env.KOMENTAR_SALT || 'komentar-festival-tanam-hulu';
+  return crypto.createHash('sha256').update(`${garam}:${req.ip || ''}`).digest('hex');
+}
+
 function estimateReadingTime(content) {
   const words = String(content || '').trim().split(/\s+/).filter(Boolean).length;
   const minutes = Math.max(1, Math.ceil(words / 180));
@@ -110,7 +138,8 @@ router.get('/', async (req, res) => {
     const total = countRows[0]?.total || 0;
 
     const [rows] = await pool.query(
-      `SELECT id, slug, judul, ringkasan, gambar_url, sumber_url, sumber_nama, kategori, penulis, waktu_baca, is_featured, views_count, published_at, created_at
+      `SELECT id, slug, judul, ringkasan, gambar_url, sumber_url, sumber_nama, kategori, penulis, waktu_baca, is_featured, views_count, published_at, created_at,
+         ${JUMLAH_KOMENTAR}
        FROM berita
        ${whereClause}
        ORDER BY is_featured DESC, published_at DESC, id DESC
@@ -171,6 +200,74 @@ router.get('/headline', async (req, res) => {
   }
 });
 
+// 3b. GET /api/berita/:slugOrId/komentar - Komentar pembaca (berita tulisan sendiri)
+router.get('/:slugOrId/komentar', async (req, res) => {
+  try {
+    const berita = await beritaBolehKomentar(req.params.slugOrId);
+    if (!berita) {
+      return res.status(404).json({ error: 'Kolom komentar tidak tersedia untuk berita ini.' });
+    }
+    const [rows] = await pool.query(
+      `SELECT id, nama, isi, created_at FROM komentar_berita
+       WHERE berita_id = ? ORDER BY created_at DESC, id DESC LIMIT 200`,
+      [berita.id]
+    );
+    res.json({ success: true, data: rows, total: rows.length });
+  } catch (error) {
+    console.error('Error fetching news comments:', error);
+    res.status(500).json({ error: 'Gagal memuat komentar.' });
+  }
+});
+
+// 3c. POST /api/berita/:slugOrId/komentar - Kirim komentar (langsung tayang, admin dapat menghapus)
+router.post('/:slugOrId/komentar', komentarRateLimiter, async (req, res) => {
+  const parsed = komentarSchema.safeParse(req.body || {});
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Komentar tidak valid.' });
+  }
+  // Jebakan bot terisi: pura-pura berhasil tanpa menyimpan apa pun.
+  if (parsed.data.situs) {
+    return res.status(201).json({ success: true, data: null });
+  }
+
+  try {
+    const berita = await beritaBolehKomentar(req.params.slugOrId);
+    if (!berita) {
+      return res.status(404).json({ error: 'Kolom komentar tidak tersedia untuk berita ini.' });
+    }
+
+    // Komentar berupa teks biasa: tag HTML dibuang (tampilan juga selalu meloloskannya sebagai teks).
+    const tanpaTag = (teks) => String(teks).replace(/<[^>]*>/g, '');
+    const nama = sanitizePlainText(tanpaTag(parsed.data.nama), 60);
+    const isi = sanitizePlainText(tanpaTag(parsed.data.isi), 1000);
+    if (nama.length < 2 || isi.length < 3) {
+      return res.status(400).json({ error: 'Nama atau komentar terlalu pendek.' });
+    }
+    const sidik = sidikIp(req);
+
+    const [ganda] = await pool.query(
+      `SELECT id FROM komentar_berita
+       WHERE berita_id = ? AND ip_hash = ? AND isi = ? AND created_at > NOW() - INTERVAL 1 DAY
+       LIMIT 1`,
+      [berita.id, sidik, isi]
+    );
+    if (ganda.length > 0) {
+      return res.status(409).json({ error: 'Komentar yang sama sudah terkirim.' });
+    }
+
+    const [hasil] = await pool.query(
+      'INSERT INTO komentar_berita (berita_id, nama, isi, ip_hash) VALUES (?, ?, ?, ?)',
+      [berita.id, nama, isi, sidik]
+    );
+    const [baru] = await pool.query('SELECT id, nama, isi, created_at FROM komentar_berita WHERE id = ?', [hasil.insertId]);
+
+    res.status(201).json({ success: true, message: 'Komentar terkirim. Terima kasih!', data: baru[0] });
+  } catch (error) {
+    console.error('Error creating news comment:', error);
+    res.status(500).json({ error: 'Gagal mengirim komentar.' });
+  }
+});
+
 // ============================================================================
 // ADMIN ROUTES (Placed BEFORE /:slugOrId so /admin/* never collides)
 // ============================================================================
@@ -207,7 +304,8 @@ router.get('/admin/list', requireAdminAuth, async (req, res) => {
     const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const [rows] = await pool.query(
-      `SELECT id, slug, judul, ringkasan, konten, gambar_url, sumber_url, sumber_nama, kategori, penulis, waktu_baca, status, is_featured, views_count, published_at, created_at, updated_at
+      `SELECT id, slug, judul, ringkasan, konten, gambar_url, sumber_url, sumber_nama, kategori, penulis, waktu_baca, status, is_featured, views_count, published_at, created_at, updated_at,
+         ${JUMLAH_KOMENTAR}
        FROM berita
        ${whereClause}
        ORDER BY is_featured DESC, updated_at DESC, id DESC`,
@@ -232,6 +330,43 @@ router.get('/admin/list', requireAdminAuth, async (req, res) => {
   } catch (error) {
     console.error('Error fetching admin news list:', error);
     res.status(500).json({ error: 'Gagal memuat data berita admin.' });
+  }
+});
+
+// 4b. GET /api/berita/admin/:id/komentar - Semua komentar satu berita (moderasi)
+router.get('/admin/:id/komentar', requireAdminAuth, async (req, res) => {
+  const id = parsePositiveInt(req.params.id);
+  if (!id) {
+    return res.status(400).json({ error: 'ID artikel berita tidak valid.' });
+  }
+  try {
+    const [rows] = await pool.query(
+      `SELECT id, nama, isi, created_at FROM komentar_berita
+       WHERE berita_id = ? ORDER BY created_at DESC, id DESC`,
+      [id]
+    );
+    res.json({ success: true, data: rows });
+  } catch (error) {
+    console.error('Error fetching admin news comments:', error);
+    res.status(500).json({ error: 'Gagal memuat komentar.' });
+  }
+});
+
+// 4c. DELETE /api/berita/admin/komentar/:komentarId - Hapus komentar
+router.delete('/admin/komentar/:komentarId', requireAdminAuth, async (req, res) => {
+  const komentarId = parsePositiveInt(req.params.komentarId);
+  if (!komentarId) {
+    return res.status(400).json({ error: 'ID komentar tidak valid.' });
+  }
+  try {
+    const [hasil] = await pool.query('DELETE FROM komentar_berita WHERE id = ?', [komentarId]);
+    if (hasil.affectedRows === 0) {
+      return res.status(404).json({ error: 'Komentar tidak ditemukan.' });
+    }
+    res.json({ success: true, message: 'Komentar dihapus.' });
+  } catch (error) {
+    console.error('Error deleting news comment:', error);
+    res.status(500).json({ error: 'Gagal menghapus komentar.' });
   }
 });
 

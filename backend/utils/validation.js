@@ -178,6 +178,14 @@ const beritaCreateSchema = z.object({
 
 const beritaUpdateSchema = z.object(beritaFields).partial();
 
+// Komentar pembaca pada berita tulisan sendiri. `situs` adalah jebakan bot: kolom tersembunyi
+// yang dibiarkan kosong oleh manusia.
+const komentarSchema = z.object({
+  nama: z.string({ error: 'Nama wajib diisi' }).trim().min(2, 'Nama minimal 2 karakter').max(60, 'Nama maksimal 60 karakter'),
+  isi: z.string({ error: 'Komentar wajib diisi' }).trim().min(3, 'Komentar minimal 3 karakter').max(1000, 'Komentar maksimal 1.000 karakter'),
+  situs: z.string().max(200).optional(),
+});
+
 module.exports = {
   sanitizePlainText,
   sanitizeArticleContent,
@@ -191,4 +199,5 @@ module.exports = {
   teamResetPasswordSchema,
   beritaCreateSchema,
   beritaUpdateSchema,
+  komentarSchema,
 };

@@ -1,11 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Search, X, Share2, Check, ExternalLink } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Search, X, Share2, Check, ExternalLink, MessageSquare } from 'lucide-react';
 import { getNews, getNewsCategories, getNewsDetail } from '../services/api';
 import { NEWS_DATA } from '../data/mockData';
 import { fotoBySrc } from '../data/fotoSementara';
 import { KATEGORI_BERITA, formatBerita, urutkanKategori } from '../data/berita';
 import { TautanBerita, LencanaKategori, LencanaSumber, AjakanBaca, FotoBerita } from '../components/BeritaKartu';
 import { useReveal } from '../components/profile/profileNav';
+import KomentarBerita from '../components/KomentarBerita';
 
 const KATEGORI_TETAP = KATEGORI_BERITA.map((k) => k.nama);
 
@@ -119,6 +120,29 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
     return acc;
   }, {});
   const activeFoto = fotoBySrc(activeArticle?.image);
+  // Berita tulisan sendiri yang datang dari server (punya slug/id) mendapat kolom komentar.
+  const kunciKomentar = activeArticle && !activeArticle.eksternal ? activeArticle.slug || activeArticle.id : null;
+  const idAktif = activeArticle?.id;
+  // Disimpan bersama id beritanya, supaya hitungan berita sebelumnya tidak terbawa.
+  const [hitunganKomentar, setHitunganKomentar] = useState({ id: null, n: null });
+  const jumlahKomentarAktif = hitunganKomentar.id === idAktif ? hitunganKomentar.n : null;
+
+  // Samakan hitungan komentar di kartu dengan yang baru dimuat/dikirim di artikel.
+  const perbaruiJumlahKomentar = useCallback(
+    (n) => {
+      setHitunganKomentar({ id: idAktif, n });
+      setNewsList((daftar) =>
+        daftar.some((a) => a.id === idAktif && a.jumlahKomentar !== n)
+          ? daftar.map((a) => (a.id === idAktif ? { ...a, jumlahKomentar: n } : a))
+          : daftar
+      );
+    },
+    [idAktif]
+  );
+
+  const keKomentar = () => {
+    document.getElementById('komentar')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const handleCopyLink = () => {
     const url = window.location.href;
@@ -210,6 +234,7 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
                         <span>{article.date}</span>
                         <span>{article.readTime}</span>
                         {!article.eksternal && article.viewsCount > 0 && <span>{article.viewsCount} pembaca</span>}
+                        {!article.eksternal && article.jumlahKomentar > 0 && <span>{article.jumlahKomentar} komentar</span>}
                       </p>
                       <h3 className="ft-kartu__judul">{article.title}</h3>
                       <p className="ft-kartu__ringkas">{article.summary}</p>
@@ -285,7 +310,13 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
                   <span>{activeArticle.readTime}</span>
                   {activeArticle.viewsCount > 0 && <span>{activeArticle.viewsCount} pembaca</span>}
                 </p>
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  {kunciKomentar && jumlahKomentarAktif !== null && (
+                    <button type="button" onClick={keKomentar} className="ft-btn-kecil" title="Lihat dan tulis komentar">
+                      <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                      Komentar ({jumlahKomentarAktif})
+                    </button>
+                  )}
                   <button type="button" onClick={handleShareWhatsApp} className="ft-btn-kecil ft-btn-kecil--isi" title="Bagikan ke WhatsApp">
                     <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
                     WhatsApp
@@ -304,6 +335,10 @@ export default function BeritaPage({ onNavigateHome, selectedArticle, setSelecte
               )}
 
               <div className="ft-modal__teks">{activeArticle.content}</div>
+
+              {kunciKomentar && (
+                <KomentarBerita key={kunciKomentar} slugOrId={kunciKomentar} onJumlah={perbaruiJumlahKomentar} />
+              )}
 
               {activeArticle.eksternal && (
                 <div className="gp-actions">

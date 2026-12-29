@@ -288,6 +288,32 @@ export function getNewsDetail(slugOrId) {
   return request(`/berita/${slugOrId}`);
 }
 
+// Komentar pembaca, hanya untuk berita tulisan sendiri.
+export function getNewsComments(slugOrId) {
+  return request(`/berita/${encodeURIComponent(slugOrId)}/komentar`);
+}
+
+export function postNewsComment(slugOrId, { nama, isi, situs = '' }) {
+  return request(`/berita/${encodeURIComponent(slugOrId)}/komentar`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nama, isi, situs }),
+  });
+}
+
+export function getAdminNewsComments(token, id) {
+  return request(`/berita/admin/${id}/komentar`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export function deleteAdminNewsComment(token, komentarId) {
+  return request(`/berita/admin/komentar/${komentarId}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
 // Admin News Endpoints
 export function getAdminNews(token, params = {}) {
   const searchParams = new URLSearchParams();

@@ -37,6 +37,19 @@ const timUploadRateLimiter = rateLimit({
   },
 });
 
+// Komentar berita: cukup longgar untuk diskusi (satu sekolah bisa berbagi satu IP), cukup
+// ketat untuk menahan banjir spam. Hanya komentar yang berhasil terkirim yang dihitung.
+const komentarRateLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000, // 10 minutes
+  max: 10,
+  skipFailedRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: 'Terlalu banyak komentar dari jaringan Anda. Harap tunggu beberapa menit lalu kirim lagi.',
+  },
+});
+
 const apiGlobalLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: 300,
@@ -51,5 +64,6 @@ module.exports = {
   loginRateLimiter,
   uploadRateLimiter,
   timUploadRateLimiter,
+  komentarRateLimiter,
   apiGlobalLimiter,
 };
