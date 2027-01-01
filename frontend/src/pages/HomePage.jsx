@@ -30,7 +30,7 @@ export default function HomePage({
         onScrollToTimeline={handleScrollToTimeline}
       />
 
-      <StatsSection onNavigateToMap={onNavigateToMap} />
+      <StatsSection />
 
       <AboutSection />
 

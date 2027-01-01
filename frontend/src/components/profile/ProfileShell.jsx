@@ -19,7 +19,6 @@ import './profile.css';
 const HOME_SECTIONS = [
   { label: 'Tentang Kami', id: 'cerita' },
   { label: 'Ruang Gerak', id: 'ruang-gerak' },
-  { label: 'Kawan', id: 'komunitas' },
   { label: 'Berita', id: 'kabar' },
 ];
 
@@ -240,7 +239,7 @@ export function Photo({ foto, ratio = 'landscape', className = '', eager = false
 }
 
 /** Hero foto penuh setinggi layar. */
-export function Hero({ foto, label, title, line, children, titleId = 'gp-title' }) {
+export function Hero({ foto, label, title, tagline, line, children, titleId = 'gp-title' }) {
   return (
     <section className="gp-hero" aria-labelledby={titleId}>
       {foto?.src && <img className="gp-hero__img" src={foto.src} alt={foto.alt} fetchpriority="high" decoding="async" />}
@@ -250,6 +249,7 @@ export function Hero({ foto, label, title, line, children, titleId = 'gp-title' 
         <h1 id={titleId} className="gp-h1">
           {title.map((t) => <span key={t}>{t}</span>)}
         </h1>
+        {tagline && <p className="gp-hero__tagline">{tagline}</p>}
         {line && <p className="gp-hero__line">{line}</p>}
         {children && <div className="gp-actions">{children}</div>}
       </div>
@@ -281,7 +281,6 @@ export function SiteFooter({ current, onNavigateTo, photos = [] }) {
     ['Cerita Kami', 'cerita'],
     ['Ruang Gerak', 'ruang-gerak'],
     ['Jejak Dampak', 'dampak'],
-    ['Kawan Galapagos', 'komunitas'],
     ['Kabar Alam', 'kabar'],
   ];
   const credits = [...new Set(photos.filter((f) => f?.credit))];

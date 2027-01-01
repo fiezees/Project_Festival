@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Tooltip, CircleMarker, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Tooltip, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { LOCATIONS_DATA } from '../data/mockData';
-import { useRingkasanTanam, formatAngka } from '../data/ringkasanTanam';
 
 // Cadangan bila foto kawasan gagal dimuat.
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=1000&q=80';
@@ -51,11 +50,6 @@ export default function LocationsSection({ onSelectLocationMap }) {
   const [activeLocId, setActiveLocId] = useState(LOCATIONS_DATA[0].id);
   const activeLoc = LOCATIONS_DATA.find((item) => item.id === activeLocId) || LOCATIONS_DATA[0];
 
-  const { stats, titik } = useRingkasanTanam({ denganTitik: true });
-  // Guo 1 dan Guo 2 dari halaman User dihitung sebagai kawasan Guo.
-  const titikKawasan = (id) => titik.filter((t) => t.lokasiId === id || t.lokasiId.startsWith(`${id}-`));
-  const jumlahKawasan = (id) => (stats ? formatAngka(stats.per_kawasan?.[id] ?? titikKawasan(id).length) : '—');
-
   const bencana = activeLoc.disaster2025;
 
   return (
@@ -86,17 +80,13 @@ export default function LocationsSection({ onSelectLocationMap }) {
                 <span className="ft-rd-choice-name">{loc.name}</span>
                 <span className="ft-rd-choice-location">Kecamatan {loc.kecamatan}</span>
               </span>
-              <span className="ft-rd-count">
-                <span className="ft-rd-count-value tabular-nums">{jumlahKawasan(loc.id)}</span>
-                titik tanam
-              </span>
             </button>
           ))}
         </div>
 
         <div className="ft-rd-area-body ft-reveal">
           <div className="ft-rd-map-shell">
-            <div className="ft-rd-map-host" aria-label={`Peta titik tanam kawasan ${activeLoc.name}`}>
+            <div className="ft-rd-map-host" aria-label={`Peta kawasan ${activeLoc.name}`}>
               <MapContainer
                 center={activeLoc.coordinates}
                 zoom={ZOOM_KAWASAN}
@@ -110,14 +100,6 @@ export default function LocationsSection({ onSelectLocationMap }) {
                   maxZoom={20}
                 />
                 <MapController activeLoc={activeLoc} />
-                {titik.map((t) => (
-                  <CircleMarker
-                    key={t.id}
-                    center={[t.lat, t.lng]}
-                    radius={4}
-                    pathOptions={{ color: '#1B3226', weight: 1, fillColor: '#FEF400', fillOpacity: 0.95 }}
-                  />
-                ))}
                 {LOCATIONS_DATA.map((loc) => (
                   <Marker
                     key={loc.id}
@@ -141,10 +123,6 @@ export default function LocationsSection({ onSelectLocationMap }) {
                 Buka WebGIS <span aria-hidden="true">↗</span>
               </button>
             </div>
-            <p className="ft-rd-map-legend ft-rd-caption">
-              <span className="ft-rd-legend-dot" aria-hidden="true" />
-              Titik kuning menandai pohon yang telah dicatat peserta.
-            </p>
           </div>
 
           <article

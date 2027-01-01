@@ -83,14 +83,6 @@ function Profile({ p, onNavigateTo }) {
           <div className="gp-split__text">
             <h2 id="tentang-title" className="gp-h2">{p.aboutTitle}</h2>
             {p.about.map((para) => <p key={para.slice(0, 32)} className="gp-body">{para}</p>)}
-            {p.founders && (
-              <div>
-                <p className="gp-label">Angkatan perintis · 1984</p>
-                <ul className="gp-names">
-                  {p.founders.map((name) => <li key={name}>{name}</li>)}
-                </ul>
-              </div>
-            )}
           </div>
         </div>
       </section>
@@ -152,22 +144,6 @@ function Profile({ p, onNavigateTo }) {
               </li>
             ))}
           </ol>
-        </div>
-      </section>
-
-      {/* 6 · Pengurus */}
-      <section className="gp-section" aria-labelledby="pengurus-title">
-        <div className="gp-wrap">
-          <SectionHead id="pengurus-title" label="Pengurus & penggerak" />
-          <ul className="gp-people">
-            {p.people.map((person) => (
-              <li key={person.role}>
-                <p className="gp-label">{person.role}</p>
-                <p className="gp-people__name">{person.name}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="gp-note">Susunan pengurus lengkap akan diperbarui oleh sekretariat Galapagos.</p>
         </div>
       </section>
 

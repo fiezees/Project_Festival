@@ -1,7 +1,7 @@
 /**
  * Profil tiga tingkatan Galapagos.
  * Semua fakta diambil dari pemberitaan & arsip publik (lihat `sources` tiap profil).
- * Susunan pengurus hanya memuat nama yang sudah disebut di sumber publik.
+ * Profil tidak memuat nama pengurus/anggota perorangan.
  */
 import {
   Sprout, Handshake, Users, Landmark, LifeBuoy, Droplets, HeartHandshake,
@@ -25,7 +25,6 @@ export const ORGANISASI_PROFILES = {
       'Yayasan Galapagos didirikan pada 20 November 2010 sebagai wadah berbadan hukum yang lebih luas bagi keluarga besar Galapagos. Dari sinilah lahir program konservasi berskala kota, salah satunya Festival Tanam Hulu untuk memulihkan hulu DAS Batang Kuranji.',
     facts: [
       ['Berdiri', '20 Nov 2010'],
-      ['Ketua Yayasan', 'Romelson Candra'],
       ['Fokus', 'Restorasi hulu DAS'],
       ['Wilayah', 'Kota Padang, Sumbar'],
     ],
@@ -72,10 +71,6 @@ export const ORGANISASI_PROFILES = {
       { date: '9 Sep 2026', title: 'Penanaman perdana', desc: 'Festival Tanam Hulu dibuka di Guo, Kuranji, disertai penandatanganan MoU dan PKS Tahura.' },
       { date: '5 Okt 2026', title: 'FGD “Menyemai Selamatkan Padang”', desc: 'Pedoman restorasi DAS Batang Kuranji dirumuskan bersama para pihak.' },
     ],
-    people: [
-      { role: 'Ketua Yayasan', name: 'Romelson Candra' },
-      { role: 'Peneliti · Perancang Festival Tanam Hulu', name: 'Aldes Firiandi' },
-    ],
     sources: [
       { label: 'Relasi Publik — Galapagos luncurkan Festival Tanam Hulu (9 Sep 2026)', url: 'https://relasipublik.com/galapagos-luncurkan-festival-tanam-hulu-di-padang-targetkan-penanaman-60-ribu-pohon/' },
       { label: 'GemaMedianet — FGD Festival Tanam Hulu (6 Okt 2026)', url: 'https://www.gemamedianet.com/2026/10/yayasan-galapagos-lestari-indonesia.html' },
@@ -100,7 +95,6 @@ export const ORGANISASI_PROFILES = {
       'Lulus dari sekolah tidak membuat mereka berhenti. Para alumni SISPALA Galapagos membentuk KPA Galapagos pada 31 Agustus 1986, yang kemudian tumbuh menjadi perkumpulan berbadan hukum dengan ratusan hingga seribuan anggota tercatat.',
     facts: [
       ['Berakar sejak', '31 Agu 1986'],
-      ['Ketua Perkumpulan', 'Hendra Amriz'],
       ['Anggota tercatat', '500 – 1.000+'],
       ['Per angkatan', '± 35 orang'],
     ],
@@ -147,9 +141,6 @@ export const ORGANISASI_PROFILES = {
       { date: '26 Apr 2025', title: 'Musyawarah Besar', desc: 'Kepengurusan baru dan ajakan kolaborasi dari Pemerintah Kota Padang.' },
       { date: '9 Sep 2026', title: 'Festival Tanam Hulu dimulai', desc: 'Perkumpulan menggelar penanaman perdana di Guo, Kuranji.' },
     ],
-    people: [
-      { role: 'Ketua Perkumpulan', name: 'Hendra Amriz' },
-    ],
     sources: [
       { label: 'Tribun Sumbar — Galapagos bangun air bersih siap diminum di Talise (2018)', url: 'https://www.tribunsumbar.com/berita/2863/galapagos-bangun-air-bersih-siap-diminum-di-talise' },
       { label: 'Benteng Sumbar — Wako Padang ajak Perkumpulan Galapagos (Apr 2025)', url: 'https://www.bentengsumbar.com/2025/04/wako-padang-ajak-perkumpulan-galapagos.html' },
@@ -184,7 +175,6 @@ export const ORGANISASI_PROFILES = {
       'Nama ini diambil dari Kepulauan Galapagos, gugusan pulau gunung api aktif di Samudra Pasifik, sekitar 1.000 km dari pantai barat Amerika Selatan. Kepulauan itu kaya akan spesies endemik dan menjadi tempat Charles Darwin meneliti seleksi alam.',
       'Seperti asal namanya, SISPALA Galapagos menjadi tempat tumbuh dan beradaptasi. Ekskul ini sempat dibekukan pihak sekolah pada 2003, tetapi semangatnya tetap hidup. Kini sekolah menyebutnya salah satu ekstrakurikuler paling menonjol di SMAN 1 Padang.',
     ],
-    founders: ['Budi Heru Subagyo', 'Aldian', 'Teddy Februardi', 'Cipta Panca Laksana', 'Benny Taslim', 'M. Dinul Akbar'],
     highlightsTitle: 'Kegiatan & tradisi',
     highlights: [
       {
@@ -222,10 +212,6 @@ export const ORGANISASI_PROFILES = {
       { date: '2003', title: 'Sempat dibekukan', desc: 'Status ekskul dibekukan sekolah, namun semangat Galapagos tetap bertahan.' },
       { date: 'Feb 2026', title: 'Batu pertama sekretariat', desc: 'Markas baru dibangun dengan dukungan alumni dan para pihak.' },
       { date: '15–17 Mei 2026', title: 'PDG ke-37', desc: '14 siswa ditempa di Hutan Biologi Unand.' },
-    ],
-    people: [
-      { role: 'Kepala Pendidikan Dasar ke-37', name: 'Irawati Meuraksa' },
-      { role: 'Steering Committee PDG ke-37', name: 'Wahyu Hidayat' },
     ],
     sources: [
       { label: 'Sakato — Mengintip “kawah candradimuka” Sispala Galapagos (Mei 2026)', url: 'https://sakato.co.id/mengintip-kawah-candradimuka-sispala-galapagos-sman-1-padang-14-siswa-digembleng-di-hutan-biologi-unand/' },

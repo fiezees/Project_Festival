@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import festivalLogo from '../assets/LogoFestival.png';
 import {
   ProfileRoot, SiteHeader, SiteFooter, Hero, Photo, SectionHead,
@@ -56,25 +56,14 @@ const STATS = [
   DATA_ASLI.jumlahNagari && { value: DATA_ASLI.jumlahNagari, unit: 'Nagari', desc: 'Komunitas Lokal Diberdayakan' },
 ].filter(Boolean);
 
+// Tiga pilar kegiatan Perkumpulan Galapagos (docs: Tawaran Struktur Organisasi).
 const PILLARS = [
-  { title: 'Konservasi & Rehabilitasi Hutan', webgis: true,
-    desc: 'Memulihkan hulu sungai seperti DAS Batang Kuranji, menghijaukan lahan kritis, dan memantau pohon bersama warga.' },
-  { title: 'Mitigasi & Tanggap Darurat Bencana',
-    desc: 'Pelatihan kesiapsiagaan, tim reaksi cepat kemanusiaan, dan pemetaan kawasan rawan bencana di Sumatera Barat.' },
-  { title: 'Edukasi & Siswa Tanggap Bencana',
-    desc: 'Membina pelajar Kota Padang agar mencintai alam dan terampil tanggap bencana sejak dini.' },
-];
-
-// `foto`: dokumentasi kegiatan yang relevan (keterangannya menyebut acaranya).
-// Tanpa foto asli yang cocok → kotak logo "Potret menyusul".
-const MEMBERS = [
-  { name: 'Romelson Candra', role: 'Ketua Yayasan', quote: 'Menjaga alam adalah bentuk syukur kita atas karunia Tuhan yang paling nyata.' },
-  { name: 'Tim Tanggap Bencana', role: 'Koordinator Lapangan', quote: 'Siap sedia sebelum bencana datang — itulah prinsip kami di setiap latihan.' },
-  { name: 'Petani Hutan Kuranji', role: 'Mitra Hulu DAS', quote: 'Bersama Galapagos, lahan kritis di hulu kami kini mulai menghijau kembali.', foto: FOTO.fthPenanaman },
-  { name: 'Relawan Sispala', role: 'Pelajar Pecinta Alam', quote: 'Di sini kami belajar bahwa mendaki gunung berarti mencintai bumi lebih dalam.', foto: FOTO.pdg37 },
-  { name: 'Tim Pemetaan WebGIS', role: 'Teknologi Konservasi', quote: 'Data pohon yang kami petakan adalah bukti nyata setiap tetes keringat di lapangan.', foto: FOTO.fgd },
-  { name: 'Warga Nagari Matur', role: 'Mitra Komunitas Lokal', quote: 'Dulu kami tak tahu cara merawat hutan. Kini kami jadi penjaganya bersama.' },
-  { name: 'Fasilitator Edukasi', role: 'Pembina Siswa Tanggap Bencana', quote: 'Anak yang belajar mencintai alam hari ini adalah penjaga bumi di masa depan.', foto: FOTO.sekretariat },
+  { title: 'Menjelajah', unit: 'G-Core',
+    desc: 'Layanan anggota dan fasilitasi kegiatan alam bebas: pendidikan anggota Sispala, standar kompetensi, serta jejaring antar anggota.' },
+  { title: 'Menjaga', unit: 'G-Earth', webgis: true,
+    desc: 'Konservasi dan lingkungan hidup: rehabilitasi hulu DAS Batang Kuranji, studi biodiversitas, dan pendidikan lingkungan bagi publik dan komunitas.' },
+  { title: 'Mengabdi', unit: 'G-ERT',
+    desc: 'Tanggap darurat dan pengurangan risiko bencana: pelatihan dan drill, misi pencarian dan pertolongan (SAR), serta respons darurat bencana alam.' },
 ];
 
 const ARTICLES = [
@@ -89,104 +78,10 @@ const ARTICLES = [
     excerpt: 'Festival Tanam Hulu mengajak relawan dan masyarakat bergerak bersama menjaga ekosistem hulu sungai dan sumber air di Sumatera Barat...' },
 ];
 
-// Kartu berfoto tampil lebih dulu; kotak logo menyusul di belakang.
-const GALLERY = [...MEMBERS.filter((m) => m.foto), ...MEMBERS.filter((m) => !m.foto)];
-
 const PAGE_PHOTOS = [
   FOTO.padangGadoGado, FOTO.fthPembukaan,
   ...MILESTONES.map((m) => m.foto),
-  ...MEMBERS.map((m) => m.foto).filter(Boolean),
 ];
-
-const pad2 = (n) => String(n).padStart(2, '0');
-
-/** Galeri Kawan Galapagos: slider foto persegi bergaya halaman member. */
-function KawanGallery({ members }) {
-  const trackRef = useRef(null);
-  const [pos, setPos] = useState({ start: 0, end: 0, atStart: true, atEnd: false });
-
-  const measure = useCallback(() => {
-    const t = trackRef.current;
-    const card = t?.firstElementChild;
-    if (!t || !card) return null;
-    const cs = getComputedStyle(t);
-    return { t, step: card.offsetWidth + (parseFloat(cs.columnGap) || 0), padL: parseFloat(cs.paddingLeft) || 0 };
-  }, []);
-
-  const update = useCallback(() => {
-    const m = measure();
-    if (!m) return;
-    const { t, step, padL } = m;
-    const n = members.length;
-    const atEnd = t.scrollLeft + t.clientWidth >= t.scrollWidth - 4;
-    const visible = Math.max(1, Math.floor((t.clientWidth - padL + 8) / step));
-    const start = atEnd ? Math.max(0, n - visible) : Math.min(n - 1, Math.round(t.scrollLeft / step));
-    setPos({ start, end: Math.min(n - 1, start + visible - 1), atStart: t.scrollLeft <= 4, atEnd });
-  }, [measure, members.length]);
-
-  // Ukur setelah tata letak selesai (lebar kartu bergantung pada viewport).
-  useEffect(() => {
-    const frame = requestAnimationFrame(update);
-    window.addEventListener('resize', update);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('resize', update);
-    };
-  }, [update]);
-
-  const move = (dir) => {
-    const m = measure();
-    if (!m) return;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    m.t.scrollBy({ left: dir * m.step, behavior: reduce ? 'auto' : 'smooth' });
-  };
-
-  const range = pos.start === pos.end ? pad2(pos.start + 1) : `${pad2(pos.start + 1)}–${pad2(pos.end + 1)}`;
-
-  return (
-    <>
-      <div className="gp-wrap">
-        <SectionHead
-          id="kawan-title"
-          label="Kawan Galapagos"
-          title="Keluarga Galapagos"
-          text="Berawal dari SISPALA, lalu melangkah bersama di Perkumpulan hingga Yayasan sebagai satu keluarga besar."
-          aside={(
-            <div className="gp-gallery__bar">
-              <p className="gp-gallery__count" aria-live="polite">{range} / {pad2(members.length)}</p>
-              <button type="button" className="gp-gallery__btn" onClick={() => move(-1)} disabled={pos.atStart} aria-label="Sebelumnya">
-                <span aria-hidden="true">←</span>
-              </button>
-              <button type="button" className="gp-gallery__btn" onClick={() => move(1)} disabled={pos.atEnd} aria-label="Berikutnya">
-                <span aria-hidden="true">→</span>
-              </button>
-            </div>
-          )}
-        />
-      </div>
-      <ul ref={trackRef} className="gp-gallery__track" onScroll={update} tabIndex={0} aria-label="Galeri Kawan Galapagos, geser ke samping">
-        {members.map((m) => (
-          <li key={m.name} className="gp-gallery__card">
-            {m.foto ? (
-              <div className="gp-gallery__photo">
-                <img src={m.foto.src} alt={m.foto.alt} loading="lazy" decoding="async" />
-              </div>
-            ) : (
-              <div className="gp-gallery__photo gp-gallery__photo--logo">
-                <img src="/logo-galapagos.png" alt="" loading="lazy" decoding="async" />
-                <span className="gp-gallery__soon">Potret menyusul</span>
-              </div>
-            )}
-            <p className="gp-gallery__name">{m.name}</p>
-            <p className="gp-label">{m.role}</p>
-            <p className="gp-gallery__quote">“{m.quote}”</p>
-            {m.foto && <p className="gp-gallery__credit">Foto: {m.foto.caption}. Sumber: {m.foto.credit.via}.</p>}
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
 
 export default function YayasanPage({ onNavigateTo }) {
   useConsumePendingAnchor();
@@ -203,6 +98,7 @@ export default function YayasanPage({ onNavigateTo }) {
           foto={FOTO.padangGadoGado}
           label="Dari Ranah Minang untuk Bumi Sejak 1986"
           title={['Halo! Kami', 'Galapagos.']}
+          tagline="Menjelajah · Menjaga · Mengabdi"
           line="Berawal dari sekumpulan kawan pecinta alam di Padang yang hobi mendaki gunung, kini kami bergerak bersama warga menjaga hutan hulu sungai, merawat lingkungan, dan bersiaga menghadapi bencana."
         >
           <button type="button" className="gp-btn gp-btn--solid" onClick={() => scrollToAnchor('cerita')}>
@@ -328,6 +224,7 @@ export default function YayasanPage({ onNavigateTo }) {
                 <li key={p.title}>
                   <p className="gp-pillars__num">{String(i + 1).padStart(2, '0')}</p>
                   <h3 className="gp-pillars__title">{p.title}</h3>
+                  <p className="gp-label">{p.unit}</p>
                   <p className="gp-body">{p.desc}</p>
                   {p.webgis && (
                     <button type="button" className="gp-link" onClick={() => onNavigateTo('peta')}>
@@ -337,26 +234,6 @@ export default function YayasanPage({ onNavigateTo }) {
                 </li>
               ))}
             </ol>
-          </div>
-        </section>
-
-        {/* ── Komunitas ────────────────────────────────────────────────── */}
-        <section id="komunitas" className="gp-section gp-pb gp-gallery" aria-labelledby="kawan-title">
-          <KawanGallery members={GALLERY} />
-        </section>
-
-        <section className="gp-section gp-dark gp-quote" aria-label="Kutipan Ketua Yayasan">
-          <div className="gp-wrap">
-            <figure>
-              <blockquote>
-                “Menjaga alam Sumatera Barat bukan perkara besar yang hanya bisa dilakukan orang-orang tertentu.
-                Ini urusan kita semua — mulai dari hal kecil, bersama-sama, dengan hati yang tulus.”
-              </blockquote>
-              <figcaption className="gp-quote__by">
-                <p className="gp-quote__name">Romelson Candra</p>
-                <p className="gp-label gp-label--strong">Ketua Yayasan Galapagos Lestari Indonesia</p>
-              </figcaption>
-            </figure>
           </div>
         </section>
 

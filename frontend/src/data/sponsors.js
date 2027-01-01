@@ -14,7 +14,7 @@ export const LOCAL_SPONSORS = [
   { name: 'Festival Tanam Hulu', src: '/logo-festival.png', h: 'h-10 sm:h-12' },
   { name: 'Pemerintah Provinsi Sumatera Barat', src: '/sponsors/sumbar.png', h: 'h-10 sm:h-12' },
   { name: 'Pemerintah Kota Padang', src: '/sponsors/padang.png', h: 'h-10 sm:h-12' },
-  { name: 'Pegadaian', src: '/sponsors/pegadaian.png', h: 'h-8 sm:h-10', reverse: '/sponsors/pegadaian-reverse.png', hReverse: 'h-5 sm:h-6' },
+  { name: 'Pegadaian', src: '/sponsors/pegadaian.png', h: 'h-8 sm:h-10', reverse: '/sponsors/pegadaian-reverse.png' },
   { name: 'Perhutani', src: '/sponsors/perhutani.png', h: 'h-6 sm:h-7', reverse: '/sponsors/perhutani-reverse.png' },
   { name: 'Pertamina', src: '/sponsors/pertamina.png', h: 'h-5 sm:h-6', reverse: '/sponsors/pertamina-reverse.svg' },
   { name: 'Galapagos SMA 1 Padang', src: '/logo-galapagos.png', h: 'h-10 sm:h-12' },
